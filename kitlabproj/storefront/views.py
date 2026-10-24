@@ -110,3 +110,36 @@ def checkout(request, package_id):
         "total": total,
     }
     return render(request, "storefront/checkout.html", context)
+
+
+# one made up booking so we can design the booking detail screen
+# later this comes from the database and belongs to the logged in customer
+SAMPLE_BOOKING = {
+    "reference": "KL-240118",
+    "status": "Confirmed",
+    "kit": "Movie Night Kit",
+    "shop": "Bright Events",
+    "address": "18 Commonwealth Avenue, #02-14, Singapore 149734",
+    "area": "Queenstown",
+    "booked_on": "18 Oct 2026",
+    "start_date": "5 Nov 2026",
+    "end_date": "7 Nov 2026",
+    "rental_days": 3,
+    "daily_charge": 50,
+    "total": 150,
+    "contents": "Projector, screen, speaker, 2 extension cables",
+    "addon": "1 x Ambient light set",
+    # newest event first, each one is shown as a step in the history
+    "history": [
+        {"title": "Booking confirmed", "note": "Simulated payment PAY-8831 recorded.", "when": "18 Oct 2026, 14:32"},
+        {"title": "Quote reviewed", "note": "$50 daily charge accepted for 3 days.", "when": "18 Oct 2026, 14:30"},
+    ],
+}
+
+
+def booking_detail(request, reference):
+    # the reference comes from the web address, which is the booking reference after /bookings/
+    # for now only the sample booking exists, anything else shows not found
+    if reference != SAMPLE_BOOKING["reference"]:
+        raise Http404("Booking not found")
+    return render(request, "storefront/booking_detail.html", {"booking": SAMPLE_BOOKING})

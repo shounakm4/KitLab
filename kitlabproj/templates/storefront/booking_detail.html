@@ -1,0 +1,106 @@
+{% extends "base.html" %}
+
+{# the booking detail page shows everything about one booking and lets the customer manage it #}
+{% block title %}Booking {{ booking.reference }} | KitLab{% endblock %}
+
+{% block content %}
+  <a class="back-link" href="{% url 'home' %}">&larr; Back to kits</a>
+
+  {# page heading with the status tag on the right #}
+  <div class="page-heading">
+    <div>
+      <p class="eyebrow">Booking {{ booking.reference }}</p>
+      <h1>{{ booking.kit }}</h1>
+      <p>{{ booking.shop }} &middot; Confirmed on {{ booking.booked_on }}</p>
+    </div>
+    <span class="badge">{{ booking.status }}</span>
+  </div>
+
+  {# two columns, the details on the left and the actions on the right #}
+  <div class="booking-detail-grid">
+    <div class="stack">
+
+      <section class="card">
+        <h2>Booking summary</h2>
+        <dl class="detail-list">
+          <div>
+            <dt>Rental dates</dt>
+            <dd>{{ booking.start_date }} to {{ booking.end_date }} ({{ booking.rental_days }} days)</dd>
+          </div>
+          <div>
+            <dt>Daily charge</dt>
+            <dd>${{ booking.daily_charge }}</dd>
+          </div>
+          <div>
+            <dt>Accepted total</dt>
+            <dd><strong>${{ booking.total }}</strong></dd>
+          </div>
+          <div>
+            <dt>Kit contents</dt>
+            <dd>{{ booking.contents }}</dd>
+          </div>
+          <div>
+            <dt>Add-on</dt>
+            <dd>{{ booking.addon }}</dd>
+          </div>
+        </dl>
+      </section>
+
+      <section class="card collection-card">
+        <div>
+          <p class="eyebrow">Collection and return</p>
+          <h2>{{ booking.shop }}</h2>
+          <p>{{ booking.address }}</p>
+        </div>
+        <div class="collection-times">
+          <strong>Collect</strong>
+          <span>{{ booking.start_date }}, from 09:00</span>
+          <strong>Return</strong>
+          <span>{{ booking.end_date }}, by 18:00</span>
+        </div>
+      </section>
+
+      <section class="card">
+        <h2>Booking history</h2>
+        {# each event in the history list becomes one dot on the timeline #}
+        <div class="timeline">
+          {% for event in booking.history %}
+            <div class="timeline-event">
+              <span class="timeline-dot"></span>
+              <div>
+                <strong>{{ event.title }}</strong>
+                <p>{{ event.note }}</p>
+                <small>{{ event.when }}</small>
+              </div>
+            </div>
+          {% endfor %}
+        </div>
+      </section>
+
+    </div>
+
+    <aside class="stack">
+      {# these three options only show the idea for now, they get wired up in later days #}
+      <section class="card">
+        <h2>Manage booking</h2>
+        <div class="action-row">
+          <strong>Extend rental</strong>
+          <small>Available only after collection</small>
+        </div>
+        <div class="action-row">
+          <strong>Cancel booking</strong>
+          <small>Full refund before the collection cutoff</small>
+        </div>
+        <div class="action-row">
+          <strong>Get support</strong>
+          <small>Open a support request</small>
+        </div>
+      </section>
+
+      <section class="card help-card">
+        <strong>Need help?</strong>
+        <p>Support requests are linked to this booking and the KitLab team can see them.</p>
+      </section>
+    </aside>
+  </div>
+{% endblock %}
