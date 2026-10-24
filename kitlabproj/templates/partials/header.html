@@ -1,3 +1,4 @@
+{# the header shows on every page, it has the logo and the main links #}
 <header class="site-header">
   <div class="header-inner">
     <a class="logo" href="{% url 'home' %}">
@@ -6,6 +7,7 @@
     </a>
     <nav class="main-nav">
       <a href="{% url 'home' %}">Browse Kits</a>
+      {# my bookings is greyed out because that page is not built yet #}
       <span class="disabled">My Bookings</span>
     </nav>
   </div>
