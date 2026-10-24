@@ -10,4 +10,6 @@ urlpatterns = [
     path("", views.home, name="home"),
     # <int:package_id> grabs the number from the address and passes it to the view
     path("kits/<int:package_id>/", views.package_detail, name="package_detail"),
+    # the checkout page for one kit
+    path("kits/<int:package_id>/checkout/", views.checkout, name="checkout"),
 ]

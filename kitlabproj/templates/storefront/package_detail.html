@@ -1,4 +1,6 @@
 {% extends "base.html" %}
+{# load static turns on the static tag, which finds our javascript file #}
+{% load static %}
 
 {# extends means this page uses base.html as its frame #}
 {% block title %}{{ package.title }} | KitLab{% endblock %}
@@ -77,6 +79,14 @@
 
         <button class="button full-width" type="submit">Check availability</button>
       </form>
+
+      {# temporary link so we can open the checkout sketch, it goes away once quotes work #}
+      <p class="sketch-link"><a href="{% url 'checkout' package.id %}">See a sample checkout</a></p>
     </aside>
   </div>
+{% endblock %}
+
+{# this script stops the end date being before the start date #}
+{% block scripts %}
+  <script src="{% static 'js/date_range.js' %}"></script>
 {% endblock %}
