@@ -7,8 +7,8 @@
     </a>
     <nav class="main-nav">
       <a href="{% url 'home' %}">Browse Kits</a>
-      {# my bookings is greyed out because that page is not built yet #}
-      <span class="disabled">My Bookings</span>
+      {# temporary, my bookings opens the sample booking until the real list page is built #}
+      <a href="{% url 'booking_detail' 'KL-240118' %}">My Bookings</a>
     </nav>
   </div>
 </header>
