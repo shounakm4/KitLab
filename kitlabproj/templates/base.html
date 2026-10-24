@@ -1,16 +1,22 @@
+{# base.html is the frame every page shares, so the header and footer are written only once #}
+{# load static turns on the static tag, which finds our css file #}
 {% load static %}
 <!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="utf-8">
+  {# the viewport line makes the page fit properly on phones #}
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  {# block title is a gap that each page fills with its own tab title #}
   <title>{% block title %}KitLab{% endblock %}</title>
   <link rel="stylesheet" href="{% static 'css/site.css' %}">
 </head>
 <body>
+  {# include pastes in another small template at this spot #}
   {% include "partials/header.html" %}
   <main>
     <div class="container">
+      {# block content is the gap where each page puts its own content #}
       {% block content %}{% endblock %}
     </div>
   </main>
