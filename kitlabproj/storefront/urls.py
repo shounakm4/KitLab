@@ -1,7 +1,13 @@
+# path links a web address to a view function
 from django.urls import path
 
 from . import views
 
+# each path has an address, the view that handles it, and a name
+# the name lets templates build links with {% url 'home' %} so links never break
 urlpatterns = [
+    # the empty address "" is the home page
     path("", views.home, name="home"),
+    # <int:package_id> grabs the number from the address and passes it to the view
+    path("kits/<int:package_id>/", views.package_detail, name="package_detail"),
 ]

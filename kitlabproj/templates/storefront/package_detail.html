@@ -1,0 +1,82 @@
+{% extends "base.html" %}
+
+{# extends means this page uses base.html as its frame #}
+{% block title %}{{ package.title }} | KitLab{% endblock %}
+
+{% block content %}
+  {# url builds the address from the name we gave it in urls.py #}
+  <a class="back-link" href="{% url 'home' %}">&larr; Back to kits</a>
+
+  <div class="detail-grid">
+    <div>
+      <div class="detail-image">{{ package.category }}</div>
+
+      <p class="eyebrow">{{ package.shop }} &middot; {{ package.area }}</p>
+      <div class="detail-title-row">
+        <div>
+          <h1>{{ package.title }}</h1>
+          <p>{{ package.description }}</p>
+        </div>
+        <div class="detail-price">
+          <strong>${{ package.price }}</strong>
+          <span>per day</span>
+        </div>
+      </div>
+
+      {# one box for each item that comes with the kit #}
+      <h2>What's included</h2>
+      <div class="included-grid">
+        {% for item in package.items %}
+          <div class="included-item">
+            <span class="quantity">{{ item.quantity }}</span>
+            <div>
+              <strong>{{ item.name }}</strong>
+              <small>{{ item.note }}</small>
+            </div>
+          </div>
+        {% endfor %}
+      </div>
+
+      <div class="shop-block">
+        <p class="eyebrow">Provided and collected from</p>
+        <h3>{{ package.shop }}</h3>
+        <p>{{ package.address }}</p>
+        <small>Collection from 09:00 &middot; Return by 18:00</small>
+      </div>
+    </div>
+
+    {# the card on the right is where the customer will pick dates and add-ons #}
+    <aside class="booking-card">
+      <h2>Check your dates</h2>
+      <p>A quote does not reserve equipment.</p>
+
+      <form method="get">
+        <div class="two-col">
+          <div class="field">
+            <label for="start">Start date</label>
+            <input id="start" type="date" name="start">
+          </div>
+          <div class="field">
+            <label for="end">End date</label>
+            <input id="end" type="date" name="end">
+          </div>
+        </div>
+
+        {# only show the add-ons box if this kit has any #}
+        {% if package.addons %}
+          <fieldset>
+            <legend>Optional add-ons</legend>
+            {% for addon in package.addons %}
+              <label class="check-row">
+                <input type="checkbox" name="addon" value="{{ addon.name }}">
+                <span>{{ addon.name }} <small>${{ addon.price }}/day</small></span>
+              </label>
+            {% endfor %}
+          </fieldset>
+        {% endif %}
+
+        <button class="button full-width" type="submit">Check availability</button>
+      </form>
+    </aside>
+  </div>
+{% endblock %}
