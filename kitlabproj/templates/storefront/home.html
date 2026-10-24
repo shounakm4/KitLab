@@ -1,5 +1,6 @@
 {% extends "base.html" %}
 
+{# extends means this page uses base.html as its frame #}
 {% block title %}Browse Kits | KitLab{% endblock %}
 
 {% block content %}
@@ -7,6 +8,8 @@
   <h1>Browse kits for your next event</h1>
   <p class="intro">Pick a ready-made kit from a local shop and collect it on the day.</p>
 
+  {# this form only shows the filter fields for now, filtering is wired up later #}
+  {# method get puts the choices in the web address, for example ?category=karaoke #}
   <form class="filter-panel" method="get">
     <div class="field">
       <label for="category">Category</label>
@@ -32,9 +35,11 @@
     <button class="button" type="submit">Apply filters</button>
   </form>
 
+  {# the length filter counts how many kits are in the list #}
   <h2>{{ packages|length }} kits available</h2>
 
   <div class="package-grid">
+    {# for repeats the card once for every kit in the list #}
     {% for package in packages %}
       {% include "partials/package_card.html" %}
     {% endfor %}

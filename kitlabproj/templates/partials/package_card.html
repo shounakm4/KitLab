@@ -1,3 +1,5 @@
+{# one kit card, the home page loops over the kits and includes this once per kit #}
+{# package here is a single kit from the list the view sent #}
 <div class="package-card">
   <div class="package-image">{{ package.category }}</div>
   <div class="package-body">
@@ -6,7 +8,7 @@
     <p class="location">{{ package.area }}</p>
     <div class="card-footer">
       <span class="price"><strong>${{ package.price }}</strong> / day</span>
-      <a class="button button-secondary" href="#">View kit</a>
+      <a class="button button-secondary" href="{% url 'package_detail' package.id %}">View kit</a>
     </div>
   </div>
 </div>

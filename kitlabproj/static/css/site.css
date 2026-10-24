@@ -1,4 +1,4 @@
-/* Colours and shared values, taken from the KitLab prototype */
+/* colours are saved once here as variables, then reused with var(--name) so changing a colour only needs one edit */
 :root {
   --navy: #142533;
   --teal: #247a73;
@@ -10,6 +10,7 @@
   --muted: #64737b;
 }
 
+/* border-box makes width include padding, so boxes do not grow past the size we set */
 * {
   box-sizing: border-box;
 }
@@ -38,14 +39,14 @@ a {
   color: var(--teal-dark);
 }
 
-/* Page width: every page content sits inside .container */
+/* every page's content sits inside .container, it keeps the width readable and centres it */
 .container {
   width: min(1160px, calc(100% - 40px));
   margin: 0 auto;
   padding: 58px 0 88px;
 }
 
-/* Header */
+/* header at the top of every page */
 .site-header {
   background: var(--white);
   border-bottom: 1px solid var(--border);
@@ -70,6 +71,7 @@ a {
   text-decoration: none;
 }
 
+/* the teal square with the letter k */
 .logo-mark {
   width: 32px;
   height: 32px;
@@ -86,6 +88,7 @@ a {
 }
 
 .main-nav a,
+/* greyed out because the page is not built yet */
 .main-nav .disabled {
   font-size: 14px;
   font-weight: 700;
@@ -101,7 +104,7 @@ a {
   opacity: 0.5;
 }
 
-/* Footer */
+/* footer at the bottom of every page */
 .site-footer {
   display: flex;
   justify-content: space-between;
@@ -116,7 +119,7 @@ a {
   font-size: 13px;
 }
 
-/* Small text above a heading */
+/* small coloured label that sits above a heading */
 .eyebrow {
   margin-bottom: 8px;
   font-size: 12px;
@@ -126,7 +129,7 @@ a {
   color: var(--teal);
 }
 
-/* Buttons */
+/* buttons, .button is the main teal one and .button-secondary is the white outline one */
 .button {
   display: inline-block;
   min-height: 42px;
@@ -157,7 +160,7 @@ a {
   color: var(--teal-dark);
 }
 
-/* Form fields */
+/* form fields, a label sits on top of each input */
 .field {
   display: flex;
   flex-direction: column;
@@ -181,7 +184,7 @@ select {
   font: inherit;
 }
 
-/* Filter panel on the catalogue page */
+/* white box with the filter fields on the browse kits page */
 .intro {
   max-width: 590px;
   margin-bottom: 32px;
@@ -200,7 +203,7 @@ select {
   background: var(--white);
 }
 
-/* Package cards */
+/* kit cards on the browse kits page, shown three across in a grid */
 .package-grid {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
@@ -214,6 +217,7 @@ select {
   background: var(--white);
 }
 
+/* grey-teal block that stands in for a photo until we add real images */
 .package-image {
   height: 180px;
   display: grid;
@@ -258,7 +262,145 @@ select {
   font-size: 23px;
 }
 
-/* Phones */
+/* package detail page, a wide column on the left and the booking card on the right */
+.back-link {
+  display: inline-block;
+  margin-bottom: 25px;
+  font-size: 13px;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.detail-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.55fr) minmax(300px, 0.8fr);
+  gap: 42px;
+  align-items: start;
+}
+
+/* placeholder block for the kit photo */
+.detail-image {
+  height: 320px;
+  display: grid;
+  place-items: center;
+  margin-bottom: 28px;
+  border-radius: 10px;
+  background: var(--teal-pale);
+  color: var(--teal-dark);
+  font-weight: 700;
+}
+
+.detail-title-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 30px;
+  margin-bottom: 28px;
+}
+
+.detail-price {
+  text-align: right;
+}
+
+.detail-price strong {
+  display: block;
+  font-size: 32px;
+}
+
+.detail-price span {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.included-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+.included-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 15px;
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  background: var(--white);
+}
+
+.included-item div {
+  display: flex;
+  flex-direction: column;
+}
+
+/* round badge showing how many of an item come in the kit */
+.quantity {
+  width: 32px;
+  height: 32px;
+  display: grid;
+  flex: none;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--teal-pale);
+  color: var(--teal-dark);
+  font-weight: 700;
+}
+
+.shop-block {
+  margin-top: 34px;
+  padding: 25px;
+  border-radius: 8px;
+  background: #eeece5;
+}
+
+.shop-block h3 {
+  margin: 0 0 4px;
+}
+
+/* booking card where the customer picks dates and add-ons */
+.booking-card {
+  padding: 25px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--white);
+}
+
+/* two fields side by side, used for the start and end dates */
+.two-col {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+fieldset {
+  margin: 23px 0;
+  padding: 0;
+  border: 0;
+}
+
+legend {
+  margin-bottom: 8px;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.check-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 13px 0;
+  border-top: 1px solid var(--border);
+}
+
+.check-row input {
+  width: 16px;
+  min-height: 16px;
+}
+
+.full-width {
+  width: 100%;
+}
+
+/* phones, these rules only apply when the screen is 700px wide or less */
 @media (max-width: 700px) {
   h1 {
     font-size: 32px;
@@ -278,5 +420,19 @@ select {
 
   .package-grid {
     grid-template-columns: 1fr;
+  }
+
+  .detail-grid,
+  .included-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .detail-title-row {
+    flex-direction: column;
+    gap: 15px;
+  }
+
+  .detail-price {
+    text-align: left;
   }
 }
