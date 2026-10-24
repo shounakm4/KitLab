@@ -400,6 +400,127 @@ legend {
   width: 100%;
 }
 
+/* checkout page, details on the left and the price box on the right */
+.checkout-grid {
+  display: grid;
+  grid-template-columns: 1.35fr 0.65fr;
+  gap: 24px;
+  align-items: start;
+}
+
+/* stack puts its children in one column with a gap between them */
+.stack {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+/* a plain white box, reused for sections on several pages */
+.card {
+  padding: 24px;
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  background: var(--white);
+}
+
+.card h2 {
+  margin: 10px 0 4px;
+}
+
+/* small coloured tag, for example the kit category */
+.badge {
+  display: inline-block;
+  padding: 4px 8px;
+  border-radius: 4px;
+  background: var(--teal-pale);
+  color: var(--teal-dark);
+  font-size: 11px;
+  font-weight: 700;
+}
+
+/* rows of label on the left and value on the right */
+.detail-list {
+  margin: 0;
+}
+
+.detail-list div,
+.price-list div {
+  display: flex;
+  justify-content: space-between;
+  gap: 15px;
+  padding: 10px 0;
+  border-top: 1px solid var(--border);
+}
+
+.detail-list div:first-child,
+.price-list div:first-child {
+  border-top: 0;
+}
+
+.detail-list dt,
+.price-list dt {
+  color: var(--muted);
+}
+
+.detail-list dd,
+.price-list dd {
+  margin: 0;
+  text-align: right;
+}
+
+/* blue-grey box for information the customer should read */
+.notice {
+  background: #eaf2f7;
+  border-color: #cadfe9;
+}
+
+.price-list {
+  margin: 0 0 18px;
+}
+
+/* the total row is bigger so it stands out */
+.price-list .total {
+  font-size: 18px;
+  font-weight: 700;
+}
+
+.price-list .total dt {
+  color: var(--navy);
+}
+
+/* dashed box reminding the customer that no real money is used */
+.simulated {
+  margin: 16px 0;
+  padding: 13px;
+  border: 1px dashed #b6c9c6;
+  border-radius: 6px;
+  background: var(--teal-pale);
+}
+
+.simulated p {
+  margin: 4px 0 0;
+  font-size: 12px;
+}
+
+.terms-check {
+  display: flex;
+  gap: 9px;
+  align-items: start;
+  margin: 18px 0;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.terms-check input {
+  width: 16px;
+  min-height: 16px;
+}
+
+.sketch-link {
+  margin: 16px 0 0;
+  font-size: 13px;
+}
+
 /* phones, these rules only apply when the screen is 700px wide or less */
 @media (max-width: 700px) {
   h1 {
@@ -423,7 +544,8 @@ legend {
   }
 
   .detail-grid,
-  .included-grid {
+  .included-grid,
+  .checkout-grid {
     grid-template-columns: 1fr;
   }
 

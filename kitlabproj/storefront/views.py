@@ -80,3 +80,33 @@ def package_detail(request, package_id):
             return render(request, "storefront/package_detail.html", {"package": package})
     # no kit had that id, so show the not found page
     raise Http404("Kit not found")
+
+
+def checkout(request, package_id):
+    # find the kit the same way the detail page does
+    package = None
+    for kit in SAMPLE_PACKAGES:
+        if kit["id"] == package_id:
+            package = kit
+    if package is None:
+        raise Http404("Kit not found")
+
+    # made up choices so we can see what the screen looks like
+    # later these come from what the customer picked on the detail page
+    addon = package["addons"][0]
+    rental_days = 3
+
+    # the server works out the price so the customer cannot change it in the browser
+    daily_charge = package["price"] + addon["price"]
+    total = daily_charge * rental_days
+
+    context = {
+        "package": package,
+        "addon": addon,
+        "start_date": "5 Nov 2026",
+        "end_date": "7 Nov 2026",
+        "rental_days": rental_days,
+        "daily_charge": daily_charge,
+        "total": total,
+    }
+    return render(request, "storefront/checkout.html", context)
