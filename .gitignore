@@ -1,0 +1,15 @@
+# Python environment and caches
+venv/
+__pycache__/
+*.py[cod]
+
+# Local settings and secrets
+.env
+
+# Local database and generated files
+*.sqlite3
+media/
+staticfiles/
+
+# macOS
+.DS_Store
