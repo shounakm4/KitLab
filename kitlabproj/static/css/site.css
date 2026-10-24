@@ -1,0 +1,142 @@
+/* Colours and shared values, taken from the KitLab prototype */
+:root {
+  --navy: #142533;
+  --teal: #247a73;
+  --teal-dark: #1b625d;
+  --teal-pale: #e8f3f0;
+  --cream: #f7f5ef;
+  --white: #ffffff;
+  --border: #dce2df;
+  --muted: #64737b;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  font-family: Arial, Helvetica, sans-serif;
+  font-size: 15px;
+  line-height: 1.55;
+  color: var(--navy);
+  background: var(--cream);
+}
+
+h1 {
+  margin: 0 0 12px;
+  font-size: 40px;
+  line-height: 1.1;
+}
+
+p {
+  margin-top: 0;
+  color: var(--muted);
+}
+
+a {
+  color: var(--teal-dark);
+}
+
+/* Page width: every page content sits inside .container */
+.container {
+  width: min(1160px, calc(100% - 40px));
+  margin: 0 auto;
+  padding: 58px 0 88px;
+}
+
+/* Header */
+.site-header {
+  background: var(--white);
+  border-bottom: 1px solid var(--border);
+}
+
+.header-inner {
+  width: min(1160px, calc(100% - 40px));
+  min-height: 72px;
+  margin: 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 48px;
+}
+
+.logo {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 21px;
+  font-weight: 700;
+  color: var(--navy);
+  text-decoration: none;
+}
+
+.logo-mark {
+  width: 32px;
+  height: 32px;
+  display: grid;
+  place-items: center;
+  border-radius: 7px;
+  background: var(--teal);
+  color: var(--white);
+}
+
+.main-nav {
+  display: flex;
+  gap: 30px;
+}
+
+.main-nav a,
+.main-nav .disabled {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--muted);
+  text-decoration: none;
+}
+
+.main-nav a:hover {
+  color: var(--navy);
+}
+
+.main-nav .disabled {
+  opacity: 0.5;
+}
+
+/* Footer */
+.site-footer {
+  display: flex;
+  justify-content: space-between;
+  gap: 20px;
+  padding: 28px 20px;
+  background: var(--white);
+  border-top: 1px solid var(--border);
+}
+
+.site-footer p {
+  margin: 0;
+  font-size: 13px;
+}
+
+/* Small text above a heading */
+.eyebrow {
+  margin-bottom: 8px;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--teal);
+}
+
+/* Phones */
+@media (max-width: 700px) {
+  h1 {
+    font-size: 32px;
+  }
+
+  .header-inner {
+    gap: 20px;
+  }
+
+  .site-footer {
+    flex-direction: column;
+  }
+}
