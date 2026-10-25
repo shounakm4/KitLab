@@ -1,7 +1,15 @@
+# decimal keeps prices exact to the cent, the team agreed all money uses it
+from decimal import Decimal
+# date makes a proper date object, which we can do maths with
+from datetime import date
+
 # http404 lets us show django's "not found" page when a kit does not exist
 from django.http import Http404
 # render fills in a template with our data and sends back the html page
 from django.shortcuts import render
+
+# get_quote works out the days and the price, see quote.py
+from .quote import get_quote
 
 # made up kits so we can design the screens before the database models exist
 # each kit is a dictionary, and the keys match what the templates ask for
@@ -14,7 +22,7 @@ SAMPLE_PACKAGES = [
         "address": "18 Commonwealth Avenue, #02-14, Singapore 149734",
         "area": "Queenstown",
         "category": "Movie night",
-        "price": 40,
+        "price": Decimal("40.00"),
         "description": "A simple cinema setup for living rooms and function rooms.",
         "items": [
             {"quantity": 1, "name": "Full HD projector", "note": "HDMI cable included"},
@@ -23,8 +31,8 @@ SAMPLE_PACKAGES = [
             {"quantity": 2, "name": "Extension cables", "note": "10 metres each"},
         ],
         "addons": [
-            {"name": "Ambient light set", "note": "2 LED lights", "price": 10},
-            {"name": "Wireless microphone", "note": "", "price": 8},
+            {"name": "Ambient light set", "note": "2 LED lights", "price": Decimal("10.00")},
+            {"name": "Wireless microphone", "note": "", "price": Decimal("8.00")},
         ],
     },
     {
@@ -34,7 +42,7 @@ SAMPLE_PACKAGES = [
         "address": "5 Bishan Street 14, #01-02, Singapore 579783",
         "area": "Bishan",
         "category": "Birthday",
-        "price": 85,
+        "price": Decimal("85.00"),
         "description": "Sound, lights and tables for a small birthday party.",
         "items": [
             {"quantity": 2, "name": "Party speakers", "note": "Bluetooth"},
@@ -42,7 +50,7 @@ SAMPLE_PACKAGES = [
             {"quantity": 3, "name": "Folding tables", "note": "6-foot"},
         ],
         "addons": [
-            {"name": "Bubble machine", "note": "", "price": 12},
+            {"name": "Bubble machine", "note": "", "price": Decimal("12.00")},
         ],
     },
     {
@@ -52,14 +60,14 @@ SAMPLE_PACKAGES = [
         "address": "18 Commonwealth Avenue, #02-14, Singapore 149734",
         "area": "Queenstown",
         "category": "Karaoke",
-        "price": 95,
+        "price": Decimal("95.00"),
         "description": "Everything for a karaoke night at home.",
         "items": [
             {"quantity": 2, "name": "Wireless microphones", "note": "Rechargeable"},
             {"quantity": 1, "name": "Karaoke speaker", "note": "Built-in screen"},
         ],
         "addons": [
-            {"name": "Disco light set", "note": "", "price": 10},
+            {"name": "Disco light set", "note": "", "price": Decimal("10.00")},
         ],
     },
 ]
@@ -93,21 +101,19 @@ def checkout(request, package_id):
 
     # made up choices so we can see what the screen looks like
     # later these come from what the customer picked on the detail page
-    addon = package["addons"][0]
-    rental_days = 3
+    start_date = date(2026, 11, 5)
+    end_date = date(2026, 11, 7)
+    addons = [package["addons"][0]]
 
     # the server works out the price so the customer cannot change it in the browser
-    daily_charge = package["price"] + addon["price"]
-    total = daily_charge * rental_days
+    # all the maths lives in get_quote, the view only asks for the answer
+    quote = get_quote(package, start_date, end_date, addons)
 
     context = {
         "package": package,
-        "addon": addon,
-        "start_date": "5 Nov 2026",
-        "end_date": "7 Nov 2026",
-        "rental_days": rental_days,
-        "daily_charge": daily_charge,
-        "total": total,
+        "quote": quote,
+        "start_date": start_date,
+        "end_date": end_date,
     }
     return render(request, "storefront/checkout.html", context)
 
@@ -125,8 +131,8 @@ SAMPLE_BOOKING = {
     "start_date": "5 Nov 2026",
     "end_date": "7 Nov 2026",
     "rental_days": 3,
-    "daily_charge": 50,
-    "total": 150,
+    "daily_charge": Decimal("50.00"),
+    "total": Decimal("150.00"),
     "contents": "Projector, screen, speaker, 2 extension cables",
     "addon": "1 x Ambient light set",
     # newest event first, each one is shown as a step in the history
