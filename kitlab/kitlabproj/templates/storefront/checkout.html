@@ -26,16 +26,20 @@
         <dl class="detail-list">
           <div>
             <dt>Rental period</dt>
-            <dd>{{ start_date }} to {{ end_date }}</dd>
+            {# the date filter turns a date into text like 5 Nov 2026, the letters inside the quotes pick the format #}
+            <dd>{{ start_date|date:"j M Y" }} to {{ end_date|date:"j M Y" }}</dd>
           </div>
           <div>
             <dt>Duration</dt>
-            <dd>{{ rental_days }} days (start and end day both count)</dd>
+            <dd>{{ quote.rental_days }} days (start and end day both count)</dd>
           </div>
-          <div>
-            <dt>Add-on</dt>
-            <dd>1 x {{ addon.name }}</dd>
-          </div>
+          {# lines holds the kit first and then each add-on, slice 1: skips the kit so only add-ons are left #}
+          {% for line in quote.lines|slice:"1:" %}
+            <div>
+              <dt>Add-on</dt>
+              <dd>1 x {{ line.name }}</dd>
+            </div>
+          {% endfor %}
         </dl>
       </section>
 
@@ -46,29 +50,28 @@
 
     </div>
 
-    {# the price box, every number here was worked out in the view #}
+    {# the price box, every number here comes from get_quote #}
     <aside class="card order-summary">
       <h2>Price summary</h2>
       <dl class="price-list">
-        <div>
-          <dt>{{ package.title }}</dt>
-          <dd>${{ package.price }}/day</dd>
-        </div>
-        <div>
-          <dt>{{ addon.name }}</dt>
-          <dd>${{ addon.price }}/day</dd>
-        </div>
+        {# one row for the kit and one for each add-on #}
+        {% for line in quote.lines %}
+          <div>
+            <dt>{{ line.name }}</dt>
+            <dd>${{ line.daily_price }}/day</dd>
+          </div>
+        {% endfor %}
         <div>
           <dt>Daily charge</dt>
-          <dd>${{ daily_charge }}</dd>
+          <dd>${{ quote.daily_charge }}</dd>
         </div>
         <div>
           <dt>Rental days</dt>
-          <dd>x {{ rental_days }}</dd>
+          <dd>x {{ quote.rental_days }}</dd>
         </div>
         <div class="total">
           <dt>Total</dt>
-          <dd>${{ total }}</dd>
+          <dd>${{ quote.total }}</dd>
         </div>
       </dl>
 
