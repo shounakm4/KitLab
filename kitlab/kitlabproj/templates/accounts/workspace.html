@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block title %}My account | KitLab{% endblock %}
+{% block content %}
+  <p class="eyebrow">My account</p>
+  <h1>Welcome, {{ user.username }}</h1>
+  <section class="card inventory-form">
+    {% if access.partner_applicant %}
+      <h2>Partner applicant</h2>
+      <p>Your account is ready. The shop application and approval workflow is planned for the next increment.</p>
+      <p>Registration does not create a shop or approve a business.</p>
+    {% else %}
+      <h2>Customer account</h2>
+      <p>You can browse kits. Booking transactions and your booking history are still being built.</p>
+    {% endif %}
+    <a class="button" href="{% url 'home' %}">Browse kits</a>
+  </section>
+{% endblock %}
