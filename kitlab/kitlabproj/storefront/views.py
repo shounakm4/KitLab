@@ -11,66 +11,102 @@ from django.shortcuts import render
 # get_quote works out the days and the price, see quote.py
 from .quote import get_quote
 
-# made up kits so we can design the screens before the database models exist
-# each kit is a dictionary, and the keys match what the templates ask for
-# this whole list gets replaced by real database data later
+# made up shops, kits and add-ons so we can design the screens before the database models exist
+# the field names match the models the team agreed on, so later we only change where the data comes from
+# a kit has a shop, and in the real database that will be a link to the shop record
+
+BRIGHT_EVENTS = {
+    "name": "Bright Events",
+    "collection_area": "Queenstown",
+    "collection_address": "18 Commonwealth Avenue, #02-14, Singapore 149734",
+}
+PARTY_PALS = {
+    "name": "Party Pals",
+    "collection_area": "Bishan",
+    "collection_address": "5 Bishan Street 14, #01-02, Singapore 579783",
+}
+
 SAMPLE_PACKAGES = [
     {
         "id": 1,
+        "shop": BRIGHT_EVENTS,
         "title": "Movie Night Kit",
-        "shop": "Bright Events",
-        "address": "18 Commonwealth Avenue, #02-14, Singapore 149734",
-        "area": "Queenstown",
         "category": "Movie night",
-        "price": Decimal("40.00"),
         "description": "A simple cinema setup for living rooms and function rooms.",
-        "items": [
-            {"quantity": 1, "name": "Full HD projector", "note": "HDMI cable included"},
-            {"quantity": 1, "name": "100-inch projector screen", "note": "Portable floor stand"},
-            {"quantity": 1, "name": "Powered speaker", "note": "Compact room coverage"},
-            {"quantity": 2, "name": "Extension cables", "note": "10 metres each"},
+        "price": Decimal("40.00"),
+        "is_published": True,
+        # components say which equipment types the kit needs and how many of each
+        "components": [
+            {"quantity": 1, "equipment_type": {"id": 1, "name": "Full HD projector", "description": "HDMI cable included"}},
+            {"quantity": 1, "equipment_type": {"id": 2, "name": "100-inch projector screen", "description": "Portable floor stand"}},
+            {"quantity": 1, "equipment_type": {"id": 3, "name": "Powered speaker", "description": "Compact room coverage"}},
+            {"quantity": 2, "equipment_type": {"id": 4, "name": "Extension cables", "description": "10 metres each"}},
         ],
         "addons": [
-            {"name": "Ambient light set", "note": "2 LED lights", "price": Decimal("10.00")},
-            {"name": "Wireless microphone", "note": "", "price": Decimal("8.00")},
+            {"id": 1, "name": "Ambient light set", "description": "2 LED lights", "quantity": 1, "price": Decimal("10.00"), "is_active": True},
+            {"id": 2, "name": "Wireless microphone", "description": "", "quantity": 1, "price": Decimal("8.00"), "is_active": True},
         ],
     },
     {
         "id": 2,
+        "shop": PARTY_PALS,
         "title": "Birthday Party Kit",
-        "shop": "Party Pals",
-        "address": "5 Bishan Street 14, #01-02, Singapore 579783",
-        "area": "Bishan",
         "category": "Birthday",
-        "price": Decimal("85.00"),
         "description": "Sound, lights and tables for a small birthday party.",
-        "items": [
-            {"quantity": 2, "name": "Party speakers", "note": "Bluetooth"},
-            {"quantity": 1, "name": "Disco light set", "note": "Remote control"},
-            {"quantity": 3, "name": "Folding tables", "note": "6-foot"},
+        "price": Decimal("85.00"),
+        "is_published": True,
+        "components": [
+            {"quantity": 2, "equipment_type": {"id": 5, "name": "Party speakers", "description": "Bluetooth"}},
+            {"quantity": 1, "equipment_type": {"id": 6, "name": "Disco light set", "description": "Remote control"}},
+            {"quantity": 3, "equipment_type": {"id": 7, "name": "Folding tables", "description": "6-foot"}},
         ],
         "addons": [
-            {"name": "Bubble machine", "note": "", "price": Decimal("12.00")},
+            {"id": 3, "name": "Bubble machine", "description": "", "quantity": 1, "price": Decimal("12.00"), "is_active": True},
         ],
     },
     {
         "id": 3,
+        "shop": BRIGHT_EVENTS,
         "title": "Karaoke Night Kit",
-        "shop": "Bright Events",
-        "address": "18 Commonwealth Avenue, #02-14, Singapore 149734",
-        "area": "Queenstown",
         "category": "Karaoke",
-        "price": Decimal("95.00"),
         "description": "Everything for a karaoke night at home.",
-        "items": [
-            {"quantity": 2, "name": "Wireless microphones", "note": "Rechargeable"},
-            {"quantity": 1, "name": "Karaoke speaker", "note": "Built-in screen"},
+        "price": Decimal("95.00"),
+        "is_published": True,
+        "components": [
+            {"quantity": 2, "equipment_type": {"id": 8, "name": "Wireless microphones", "description": "Rechargeable"}},
+            {"quantity": 1, "equipment_type": {"id": 9, "name": "Karaoke speaker", "description": "Built-in screen"}},
         ],
         "addons": [
-            {"name": "Disco light set", "note": "", "price": Decimal("10.00")},
+            {"id": 4, "name": "Disco light set", "description": "", "quantity": 1, "price": Decimal("10.00"), "is_active": True},
         ],
     },
+    {
+        # a draft kit, customers must never see it because it is not published
+        "id": 4,
+        "shop": PARTY_PALS,
+        "title": "Draft Garden Kit",
+        "category": "Birthday",
+        "description": "Still being written by the shop.",
+        "price": Decimal("60.00"),
+        "is_published": False,
+        "components": [],
+        "addons": [],
+    },
 ]
+
+
+def find_package(package_id):
+    # gives back the published kit with this id, or none if there is no such kit
+    # draft kits count as missing, so customers cannot open them by typing the address
+    for package in SAMPLE_PACKAGES:
+        if package["id"] == package_id and package["is_published"]:
+            return package
+    return None
+
+
+def published_packages():
+    # every kit a customer is allowed to see
+    return [package for package in SAMPLE_PACKAGES if package["is_published"]]
 
 
 def read_max_price(text):
@@ -90,19 +126,19 @@ def home(request):
     shop = request.GET.get("shop", "")
     max_price = read_max_price(request.GET.get("max_price", ""))
 
-    # start with every kit, then drop the ones that do not match each filter that was used
-    packages = SAMPLE_PACKAGES
+    # start with every published kit, then drop the ones that do not match each filter that was used
+    packages = published_packages()
     if category:
         packages = [kit for kit in packages if kit["category"] == category]
     if shop:
-        packages = [kit for kit in packages if kit["shop"] == shop]
+        packages = [kit for kit in packages if kit["shop"]["name"] == shop]
     if max_price is not None:
         packages = [kit for kit in packages if kit["price"] <= max_price]
 
     # the dropdowns list every category and shop, taken from all the kits and not just the filtered ones
     # set removes repeats and sorted puts them in alphabetical order
-    categories = sorted({kit["category"] for kit in SAMPLE_PACKAGES})
-    shops = sorted({kit["shop"] for kit in SAMPLE_PACKAGES})
+    categories = sorted({kit["category"] for kit in published_packages()})
+    shops = sorted({kit["shop"]["name"] for kit in published_packages()})
 
     # the start and end dates do not filter yet because checking availability needs the inventory
     # we still send them back so the boxes keep what the customer typed
@@ -121,20 +157,16 @@ def home(request):
 
 def package_detail(request, package_id):
     # package_id comes from the web address, for example /kits/2/
-    # we loop through the kits and stop at the one with the matching id
-    for package in SAMPLE_PACKAGES:
-        if package["id"] == package_id:
-            return render(request, "storefront/package_detail.html", {"package": package})
-    # no kit had that id, so show the not found page
-    raise Http404("Kit not found")
+    package = find_package(package_id)
+    # no published kit had that id, so show the not found page
+    if package is None:
+        raise Http404("Kit not found")
+    return render(request, "storefront/package_detail.html", {"package": package})
 
 
 def checkout(request, package_id):
     # find the kit the same way the detail page does
-    package = None
-    for kit in SAMPLE_PACKAGES:
-        if kit["id"] == package_id:
-            package = kit
+    package = find_package(package_id)
     if package is None:
         raise Http404("Kit not found")
 

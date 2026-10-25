@@ -13,7 +13,7 @@
     <div>
       <div class="detail-image">{{ package.category }}</div>
 
-      <p class="eyebrow">{{ package.shop }} &middot; {{ package.area }}</p>
+      <p class="eyebrow">{{ package.shop.name }} &middot; {{ package.shop.collection_area }}</p>
       <div class="detail-title-row">
         <div>
           <h1>{{ package.title }}</h1>
@@ -28,12 +28,13 @@
       {# one box for each item that comes with the kit #}
       <h2>What's included</h2>
       <div class="included-grid">
-        {% for item in package.items %}
+        {# each component says how many of one equipment type the kit contains #}
+        {% for component in package.components %}
           <div class="included-item">
-            <span class="quantity">{{ item.quantity }}</span>
+            <span class="quantity">{{ component.quantity }}</span>
             <div>
-              <strong>{{ item.name }}</strong>
-              <small>{{ item.note }}</small>
+              <strong>{{ component.equipment_type.name }}</strong>
+              <small>{{ component.equipment_type.description }}</small>
             </div>
           </div>
         {% endfor %}
@@ -41,8 +42,8 @@
 
       <div class="shop-block">
         <p class="eyebrow">Provided and collected from</p>
-        <h3>{{ package.shop }}</h3>
-        <p>{{ package.address }}</p>
+        <h3>{{ package.shop.name }}</h3>
+        <p>{{ package.shop.collection_address }}</p>
         <small>Collection from 09:00 &middot; Return by 18:00</small>
       </div>
     </div>
