@@ -1,0 +1,39 @@
+{
+  "claim": "Current inventory records and ownership match the saved Django models.",
+  "visual_form": "Chen entity-relationship diagram",
+  "source": "kitlab/kitlabproj/inventory/models.py and Django configured auth.User",
+  "metric": null,
+  "unit": null,
+  "direction": null,
+  "uncertainty": "not applicable",
+  "entities": [
+    "User",
+    "Shop",
+    "EquipmentType",
+    "EquipmentUnit"
+  ],
+  "relationships": [
+    "User owns Shop",
+    "Shop owns EquipmentType",
+    "Shop owns EquipmentUnit",
+    "EquipmentType classifies EquipmentUnit"
+  ],
+  "target_width": 1700,
+  "target_height": 1340,
+  "raster_scale": 2,
+  "exclusions": [
+    "Other auth fields omitted for clarity",
+    "Future package/booking models not implemented",
+    "FK columns represented by diamonds"
+  ],
+  "style_references": [
+    "OAI-VIS-005",
+    "OAI-VIS-105",
+    "OAI-VIS-052"
+  ],
+  "formats": [
+    "SVG",
+    "PNG",
+    "Python source"
+  ]
+}

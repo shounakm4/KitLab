@@ -617,6 +617,42 @@ legend {
   margin: 4px 0 0;
 }
 
+/* Partner inventory reuses the shared cards, colours, buttons and form fields. */
+.inventory-heading,
+.inventory-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.inventory-heading { margin-bottom: 16px; }
+.inventory-heading p { margin: 4px 0 0; }
+.inventory-heading .button { flex-shrink: 0; }
+.inventory-description { margin-top: 16px; white-space: pre-line; }
+.inventory-note { margin: 18px 0 0; font-size: 13px; }
+.inventory-types { list-style: none; margin: 0; padding: 0; }
+.inventory-types li { display: flex; justify-content: space-between; gap: 20px; padding: 14px 0; border-top: 1px solid var(--border); }
+.inventory-types p { margin: 4px 0 0; white-space: pre-line; }
+.inventory-types a { flex-shrink: 0; }
+.inventory-types li > div { min-width: 0; }
+.inventory-table-wrap { position: relative; max-width: 100%; overflow-x: auto; }
+.inventory-table { width: 100%; min-width: 480px; border-collapse: collapse; text-align: left; }
+.inventory-table th, .inventory-table td { padding: 12px 10px; border-bottom: 1px solid var(--border); }
+.inventory-form { max-width: 680px; display: grid; gap: 20px; }
+.inventory-form textarea { width: 100%; padding: 9px 11px; border: 1px solid var(--border); border-radius: 6px; font: inherit; resize: vertical; }
+.inventory-form small { color: var(--muted); }
+.inventory-actions { justify-content: start; }
+.inventory-errors, .inventory-form .errorlist { color: #8b2525; }
+.inventory-errors { padding: 12px; border: 1px solid currentColor; border-radius: 6px; }
+.inventory-form .errorlist { margin: 0; padding-left: 20px; }
+.inventory-form [aria-invalid="true"] { border-color: #8b2525; }
+.inventory-form :disabled { background: var(--cream); }
+.inventory-form :focus-visible, .inventory-table-wrap:focus-visible { outline: 3px solid var(--teal); outline-offset: 3px; }
+.inventory-types, .inventory-table, .detail-list dd { overflow-wrap: anywhere; }
+.visually-hidden { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
+
 /* phones, these rules only apply when the screen is 700px wide or less */
 @media (max-width: 700px) {
   h1 {
@@ -625,7 +661,11 @@ legend {
 
   .header-inner {
     gap: 20px;
+    flex-wrap: wrap;
+    padding: 16px 0;
   }
+
+  .main-nav { flex-wrap: wrap; gap: 12px 20px; }
 
   .site-footer {
     flex-direction: column;

@@ -1,0 +1,58 @@
+KitLab local development
+
+Imported from Danial's committed Django foundation and storefront sketches.
+This is a development readme; formal submission details remain to be supplied.
+
+Layout
+  kitlab/venv/                 Local Python virtual environment (ignored)
+  kitlab/requirements.txt     Committed dependency versions
+  kitlab/kitlabproj/manage.py Django management entry point
+  kitlab/kitlabproj/kitlabproj/ Settings package
+  kitlab/kitlabproj/storefront/ Existing customer screen sketches
+  kitlab/kitlabproj/inventory/  PAR02 shop/type/unit management
+
+Setup (from the repository root; Python 3.13)
+  python3.13 -m venv kitlab/venv
+  kitlab/venv/bin/python -m pip install -r kitlab/requirements.txt
+  kitlab/venv/bin/python kitlab/kitlabproj/manage.py check
+  kitlab/venv/bin/python kitlab/kitlabproj/manage.py migrate
+  kitlab/venv/bin/python kitlab/kitlabproj/manage.py runserver
+
+Open http://127.0.0.1:8000/ after starting the server.
+The database is local and ignored. No application seed command exists yet.
+Current storefront pages use sample data; real bookings are not implemented.
+The development server is for local use.
+
+PAR02 partner inventory
+  Open /partner/ after starting the server.
+  Local migrations have been applied; a new checkout must run migrate above.
+  No persistent demo account or shop was created by the implementation.
+  The automated tests and browser review used separate temporary databases.
+
+Until the shared registration/application flow exists, a trusted developer can
+create a local owner/shop through Django shell (not public registration).
+Do not use real passwords in source files, shell commands or Git history.
+
+  kitlab/venv/bin/python kitlab/kitlabproj/manage.py shell
+
+Then enter Python interactively, choosing your own local username/password:
+
+  from django.contrib.auth import get_user_model
+  from getpass import getpass
+  from inventory.models import Shop
+  owner = get_user_model().objects.create_user(username=input("Local username: "), password=getpass("Local password: "))
+  shop = Shop.objects.create(owner=owner, name="My local shop", contact="Local business contact", description="Local test shop", collection_address="Local collection address", collection_area="Local area")
+  exit()
+
+The shop starts Pending. Sign in at /partner/login/. A linked owner may edit
+inventory while pending, but this increment adds no publishing or booking flow.
+Do not create a second Shop if your account is already linked to one. This
+trusted setup will be replaced by Poorvek's application/account flow.
+
+Checks (from repository root)
+  kitlab/venv/bin/python kitlab/kitlabproj/manage.py test inventory
+  kitlab/venv/bin/python kitlab/kitlabproj/manage.py check
+  kitlab/venv/bin/python kitlab/kitlabproj/manage.py makemigrations --check --dry-run
+
+Design sketch: docs/design/PAR02-relationship-sketch.html at repository root.
+No full availability/reservation service or booking-history models exist yet.
