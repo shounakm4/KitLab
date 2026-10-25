@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block title %}Create an account | KitLab{% endblock %}
+{% block content %}
+  <p class="eyebrow">Your KitLab account</p>
+  <h1>Create an account</h1>
+  <form class="card inventory-form" method="post">
+    {% csrf_token %}
+    {% include "inventory/form_fields.html" %}
+    <div><button class="button" type="submit">Create account</button></div>
+    <p>Already registered? <a href="{% url 'accounts:login' %}">Sign in</a>.</p>
+  </form>
+{% endblock %}

@@ -1,0 +1,176 @@
+from unittest.mock import patch
+
+from django.contrib.auth import get_user_model
+from django.contrib.auth.models import Group
+from django.db import IntegrityError
+from django.test import Client, TestCase
+from django.urls import reverse
+
+from inventory.models import Shop
+from .access import PARTNER_APPLICANTS, PLATFORM_EMPLOYEES
+from .forms import RegistrationForm
+
+
+class AccountTests(TestCase):
+    @classmethod
+    def setUpTestData(cls):
+        User = get_user_model()
+        cls.customer = User.objects.create_user(
+            username="existing", email="existing@example.test", password="Local-test!57942"
+        )
+        cls.owner = User.objects.create_user(username="owner", password="Local-test!57942")
+        cls.shop = Shop.objects.create(owner=cls.owner, name="Owner shop")
+        cls.employee = User.objects.create_user(username="employee", password="Local-test!57942")
+        group = Group.objects.create(name=PLATFORM_EMPLOYEES)
+        cls.employee.groups.add(group)
+        cls.staff = User.objects.create_user(username="staff", is_staff=True)
+
+    def registration(self, **changes):
+        return {"username": "newuser", "email": "new@example.test", "account_type": "customer",
+                "password1": "Local-test!57942", "password2": "Local-test!57942", **changes}
+
+    def test_customer_registration_hashes_password_and_ignores_privileges(self):
+        response = self.client.post(reverse("accounts:register"), self.registration(
+            is_staff="true", is_superuser="true", groups=PLATFORM_EMPLOYEES,
+            owner=self.owner.pk, shop=self.shop.pk, approval_status="Approved",
+        ))
+        self.assertRedirects(response, reverse("accounts:workspace"))
+        user = get_user_model().objects.get(username="newuser")
+        self.assertTrue(user.check_password("Local-test!57942"))
+        self.assertNotEqual(user.password, "Local-test!57942")
+        self.assertFalse(user.is_staff or user.is_superuser or user.groups.exists())
+        self.assertFalse(Shop.objects.filter(owner=user).exists())
+        self.assertEqual(str(user.pk), self.client.session["_auth_user_id"])
+        self.assertContains(self.client.get(reverse("accounts:workspace")), "Customer account")
+        self.assertEqual(self.client.get(reverse("employee_workspace")).status_code, 403)
+
+    def test_partner_registration_creates_intent_only(self):
+        response = self.client.post(reverse("accounts:register"), self.registration(account_type="partner"))
+        self.assertRedirects(response, reverse("accounts:workspace"))
+        user = get_user_model().objects.get(username="newuser")
+        self.assertEqual(list(user.groups.values_list("name", flat=True)), [PARTNER_APPLICANTS])
+        self.assertFalse(Shop.objects.filter(owner=user).exists())
+        self.assertContains(self.client.get(reverse("accounts:workspace")), "Partner applicant")
+        self.assertEqual(self.client.get(reverse("inventory:dashboard")).status_code, 403)
+        self.assertEqual(self.client.get(reverse("employee_workspace")).status_code, 403)
+
+    def test_invalid_registration_has_no_partial_account(self):
+        for changes in [{"account_type": "employee"}, {"account_type": ""}, {"email": "invalid"},
+                        {"username": " "}, {"password2": "Different!57942"},
+                        {"password1": "123", "password2": "123"}]:
+            with self.subTest(changes=changes):
+                response = self.client.post(reverse("accounts:register"), self.registration(**changes))
+                self.assertEqual(response.status_code, 200)
+                self.assertTrue(response.context["form"].errors)
+                self.assertFalse(get_user_model().objects.filter(username="newuser").exists())
+        self.assertFalse(Group.objects.filter(name=PARTNER_APPLICANTS).exists())
+
+    def test_duplicate_username_and_email_are_explained(self):
+        for changes, field in [({"username": "existing"}, "username"),
+                               ({"email": "EXISTING@example.test"}, "email")]:
+            response = self.client.post(reverse("accounts:register"), self.registration(**changes))
+            self.assertIn(field, response.context["form"].errors)
+        self.assertEqual(get_user_model().objects.count(), 4)
+
+    def test_membership_failure_rolls_back_account(self):
+        with patch("kitlabproj.accounts.views.Group.objects.get_or_create", side_effect=RuntimeError("unavailable")):
+            with self.assertRaises(RuntimeError):
+                self.client.post(reverse("accounts:register"), self.registration(account_type="partner"))
+        self.assertFalse(get_user_model().objects.filter(username="newuser").exists())
+        self.assertNotIn("_auth_user_id", self.client.session)
+
+    def test_competing_username_returns_form_error(self):
+        original = RegistrationForm.is_valid
+
+        def validate_then_compete(form):
+            valid = original(form)
+            if valid:
+                get_user_model().objects.create_user(username="newuser")
+            return valid
+
+        with patch.object(RegistrationForm, "is_valid", validate_then_compete):
+            response = self.client.post(reverse("accounts:register"), self.registration())
+        self.assertIn("username", response.context["form"].errors)
+        self.assertEqual(get_user_model().objects.filter(username="newuser").count(), 1)
+        self.assertNotIn("_auth_user_id", self.client.session)
+
+    def test_unexpected_database_failure_is_not_mislabelled_duplicate(self):
+        with patch.object(RegistrationForm, "save", side_effect=IntegrityError("unrelated")):
+            with self.assertRaises(IntegrityError):
+                self.client.post(reverse("accounts:register"), self.registration())
+        self.assertFalse(get_user_model().objects.filter(username="newuser").exists())
+
+    def test_login_routes_each_role_to_correct_workspace(self):
+        for user, expected in [(self.customer, "Customer account"), (self.owner, "Owner shop"),
+                               (self.employee, "Employee workspace")]:
+            self.client.logout()
+            response = self.client.post(reverse("accounts:login"), {
+                "username": user.username, "password": "Local-test!57942"
+            }, follow=True)
+            self.assertContains(response, expected)
+
+    def test_wrong_password_and_inactive_account_do_not_login(self):
+        for password in ["wrong", "Local-test!57942"]:
+            if password != "wrong":
+                self.customer.is_active = False
+                self.customer.save()
+            response = self.client.post(reverse("accounts:login"), {
+                "username": "existing", "password": password
+            })
+            self.assertEqual(response.status_code, 200)
+            self.assertTrue(response.context["form"].errors)
+            self.assertNotIn("_auth_user_id", self.client.session)
+
+    def test_employee_url_checks_trusted_membership_not_staff_or_shop(self):
+        for user in [self.customer, self.owner, self.staff]:
+            self.client.force_login(user)
+            self.assertEqual(self.client.get(reverse("employee_workspace")).status_code, 403)
+        self.client.force_login(self.employee)
+        self.assertEqual(self.client.get(reverse("employee_workspace")).status_code, 200)
+        self.employee.groups.clear()
+        self.assertEqual(self.client.get(reverse("employee_workspace")).status_code, 403)
+
+    def test_anonymous_protected_pages_redirect_to_login(self):
+        for name in ["accounts:workspace", "employee_workspace"]:
+            response = self.client.get(reverse(name))
+            self.assertEqual(response.status_code, 302)
+            self.assertTrue(response.url.startswith(reverse("accounts:login")))
+
+    def test_navigation_matches_access_and_does_not_claim_sample_booking_is_owned(self):
+        response = self.client.get(reverse("home"))
+        self.assertContains(response, reverse("accounts:register"))
+        for user, partner, employee in [(self.customer, False, False), (self.owner, True, False),
+                                        (self.employee, False, True)]:
+            self.client.force_login(user)
+            response = self.client.get(reverse("home"))
+            self.assertEqual("Partner portal" in response.content.decode(), partner)
+            self.assertEqual("Employee workspace" in response.content.decode(), employee)
+            self.assertNotContains(response, "My Bookings")
+            self.assertContains(response, reverse("accounts:logout"))
+
+    def test_external_next_rejected_but_internal_next_preserved(self):
+        for target, expected in [("https://example.invalid/", reverse("accounts:workspace")),
+                                 (reverse("package_detail", args=[1]), reverse("package_detail", args=[1]))]:
+            self.client.logout()
+            response = self.client.post(reverse("accounts:login"), {
+                "username": "existing", "password": "Local-test!57942", "next": target,
+            })
+            self.assertEqual(response.url, expected)
+
+    def test_csrf_and_post_logout_end_session(self):
+        client = Client(enforce_csrf_checks=True)
+        self.assertEqual(client.post(reverse("accounts:register"), self.registration()).status_code, 403)
+        self.assertEqual(client.post(reverse("accounts:login"), {}).status_code, 403)
+        client.force_login(self.customer)
+        self.assertEqual(client.get(reverse("accounts:logout")).status_code, 405)
+        self.assertEqual(client.post(reverse("accounts:logout")).status_code, 403)
+        client.get(reverse("accounts:workspace"))
+        response = client.post(reverse("accounts:logout"), {"csrfmiddlewaretoken": client.cookies["csrftoken"].value})
+        self.assertRedirects(response, reverse("home"))
+        self.assertNotIn("_auth_user_id", client.session)
+        self.assertEqual(client.get(reverse("accounts:workspace")).status_code, 302)
+
+    def test_signed_in_registration_cannot_create_another_account(self):
+        self.client.force_login(self.customer)
+        self.assertRedirects(self.client.post(reverse("accounts:register"), self.registration()), reverse("accounts:workspace"))
+        self.assertFalse(get_user_model().objects.filter(username="newuser").exists())

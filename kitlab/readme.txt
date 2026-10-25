@@ -56,3 +56,25 @@ Checks (from repository root)
 
 Design sketch: docs/design/PAR02-relationship-sketch.html at repository root.
 No full availability/reservation service or booking-history models exist yet.
+
+ACC01 account increment (local work)
+  /accounts/register/   Customer or partner-applicant registration
+  /accounts/login/      Shared sign-in
+  /accounts/            Account landing; owned shop / employee routing
+  /accounts/logout/     CSRF-protected POST only
+  /employee/            Trusted employee group entry, not operations yet
+
+A partner applicant does not automatically own a shop. The existing trusted
+owner/shop shell setup above remains a development bridge until PAR01 is built.
+Existing /partner/login/ and /partner/logout/ remain supported.
+Employee access requires active membership in the exact Django Group named
+Platform employees, assigned by a trusted developer to an existing verified
+account through Django shell. is_staff alone does not grant this business role.
+Public registration accepts no employee role or approval field.
+
+Account/ownership tests:
+  kitlab/venv/bin/python kitlab/kitlabproj/manage.py test inventory kitlabproj.accounts
+
+Local check on Poorvek's machine: Python 3.14.7, pinned Django 5.2.18.
+Python 3.13 team-runtime parity remains to be checked on a machine with 3.13.
+No new schema migration or dependency was introduced by the account increment.
