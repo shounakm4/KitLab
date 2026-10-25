@@ -73,10 +73,49 @@ SAMPLE_PACKAGES = [
 ]
 
 
+def read_max_price(text):
+    # turns the max price typed in the box into a decimal, or gives back none if it is not usable
+    # isascii and isdigit stop odd characters like a superscript 2, which int cannot read
+    # the length limit stops someone pasting thousands of digits
+    text = text.strip()
+    if text.isascii() and text.isdigit() and len(text) <= 6:
+        return Decimal(text)
+    return None
+
+
 def home(request):
-    # the browse kits page, it shows every kit as a card
-    # context is the data the template is allowed to use
-    context = {"packages": SAMPLE_PACKAGES}
+    # the browse kits page, it shows the kits that match the filters
+    # the web address holds what the customer chose, for example ?category=karaoke
+    category = request.GET.get("category", "")
+    shop = request.GET.get("shop", "")
+    max_price = read_max_price(request.GET.get("max_price", ""))
+
+    # start with every kit, then drop the ones that do not match each filter that was used
+    packages = SAMPLE_PACKAGES
+    if category:
+        packages = [kit for kit in packages if kit["category"] == category]
+    if shop:
+        packages = [kit for kit in packages if kit["shop"] == shop]
+    if max_price is not None:
+        packages = [kit for kit in packages if kit["price"] <= max_price]
+
+    # the dropdowns list every category and shop, taken from all the kits and not just the filtered ones
+    # set removes repeats and sorted puts them in alphabetical order
+    categories = sorted({kit["category"] for kit in SAMPLE_PACKAGES})
+    shops = sorted({kit["shop"] for kit in SAMPLE_PACKAGES})
+
+    # the start and end dates do not filter yet because checking availability needs the inventory
+    # we still send them back so the boxes keep what the customer typed
+    context = {
+        "packages": packages,
+        "categories": categories,
+        "shops": shops,
+        "selected_category": category,
+        "selected_shop": shop,
+        "max_price": request.GET.get("max_price", "") if max_price is not None else "",
+        "start": request.GET.get("start", ""),
+        "end": request.GET.get("end", ""),
+    }
     return render(request, "storefront/home.html", context)
 
 
