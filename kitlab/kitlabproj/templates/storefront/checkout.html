@@ -17,7 +17,7 @@
       <section class="card">
         <span class="badge">{{ package.category }}</span>
         <h2>{{ package.title }}</h2>
-        <p><strong>{{ package.shop }}</strong><br>Collection in {{ package.area }}</p>
+        <p><strong>{{ package.shop.name }}</strong><br>Collection in {{ package.shop.collection_area }}</p>
       </section>
 
       <section class="card">
@@ -44,8 +44,8 @@
       </section>
 
       <section class="card notice">
-        <strong>Collection at {{ package.shop }}</strong>
-        <p>{{ package.address }}. Pickup from 09:00 and return by 18:00 on the last day.</p>
+        <strong>Collection at {{ package.shop.name }}</strong>
+        <p>{{ package.shop.collection_address }}. Pickup from 09:00 and return by 18:00 on the last day.</p>
       </section>
 
     </div>

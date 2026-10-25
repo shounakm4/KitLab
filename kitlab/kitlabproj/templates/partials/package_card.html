@@ -4,8 +4,8 @@
   <div class="package-image">{{ package.category }}</div>
   <div class="package-body">
     <h3>{{ package.title }}</h3>
-    <p class="shop-name">{{ package.shop }}</p>
-    <p class="location">{{ package.area }}</p>
+    <p class="shop-name">{{ package.shop.name }}</p>
+    <p class="location">{{ package.shop.collection_area }}</p>
     <div class="card-footer">
       <span class="price"><strong>${{ package.price }}</strong> / day</span>
       <a class="button button-secondary" href="{% url 'package_detail' package.id %}">View kit</a>
