@@ -2,6 +2,7 @@ from datetime import date
 from decimal import Decimal
 
 from django.test import SimpleTestCase
+from django.urls import reverse
 
 from .quote import count_rental_days, get_quote
 
@@ -35,3 +36,48 @@ class QuoteTests(SimpleTestCase):
         self.assertFalse(quote["available"])
         self.assertEqual(quote["total"], Decimal("0.00"))
         self.assertNotEqual(quote["reason"], "")
+
+
+class HomeFilterTests(SimpleTestCase):
+    def get_home(self, **filters):
+        # opens the browse kits page with the given filters, like ?category=karaoke
+        return self.client.get(reverse("home"), filters)
+
+    def test_no_filters_shows_every_kit(self):
+        response = self.get_home()
+        self.assertEqual(len(response.context["packages"]), 3)
+
+    def test_category_filter(self):
+        response = self.get_home(category="Karaoke")
+        titles = [kit["title"] for kit in response.context["packages"]]
+        self.assertEqual(titles, ["Karaoke Night Kit"])
+
+    def test_shop_filter(self):
+        response = self.get_home(shop="Bright Events")
+        self.assertEqual(len(response.context["packages"]), 2)
+
+    def test_max_price_filter(self):
+        # only the 40.00 and 85.00 kits cost 90 or less
+        response = self.get_home(max_price="90")
+        self.assertEqual(len(response.context["packages"]), 2)
+
+    def test_filters_combine(self):
+        response = self.get_home(shop="Bright Events", max_price="50")
+        titles = [kit["title"] for kit in response.context["packages"]]
+        self.assertEqual(titles, ["Movie Night Kit"])
+
+    def test_bad_max_price_is_ignored(self):
+        # text, an odd digit and a huge number should not crash or filter anything
+        for bad in ["abc", "\u00b2", "9" * 5000, "-5"]:
+            response = self.get_home(max_price=bad)
+            self.assertEqual(response.status_code, 200)
+            self.assertEqual(len(response.context["packages"]), 3)
+
+    def test_no_match_shows_empty_message(self):
+        response = self.get_home(max_price="1")
+        self.assertEqual(len(response.context["packages"]), 0)
+        self.assertContains(response, "No kits match your filters")
+
+    def test_chosen_filters_stay_in_the_form(self):
+        response = self.get_home(category="Birthday")
+        self.assertEqual(response.context["selected_category"], "Birthday")
