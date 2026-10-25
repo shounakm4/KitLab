@@ -1,0 +1,250 @@
+# KitLab Sprint Code Review
+
+This log tracks Shounak's work as Member B on KitLab, an event equipment rental marketplace connecting rental shops with consumers. Update it after each reviewed increment so Shounak can explain the purpose, design, behaviour and verification of the code during the IS2108 code review. Keep planned tasks separate from implemented work.
+
+## Current baseline
+
+- Updated: 25 October 2026, Asia/Singapore.
+- Project sources: `KitLab_PRD.docx` version 1.2 and `KitLab_15_Day_Team_Plan.docx` version 1.1, both supplied from `/Users/shounak/Downloads/`. The plan's closing source note still refers to PRD 1.1; use the supplied PRD 1.2 for detailed story criteria and the plan for its named allocation/schedule.
+- Concept reference: idea 2, KitLab, on page 3 of `IS2108_B2B2C_Project_Ideas_Guide.pdf` in the same Downloads folder. The detailed PRD defines the release scope; broader idea-guide examples do not add features to it.
+- Danial is Member A, Shounak is Member B and Poorvek is Member C. Danial owns the customer journey/shared layout and recommendation UI. Poorvek owns accounts, roles, platform operations, money records and ML. Shounak reviews Danial's booking/allocation integration; Poorvek reviews Shounak's partner operations and ownership checks.
+- The supplied plan uses 15 relative project days. Calendar start and official submission deadline are not recorded here. Its Day 1 policy defaults still require team agreement.
+- Software engineering is the immediate priority. No dataset, training or model implementation is claimed. The updated ML01 uses earlier rental choices to rank up to three optional eligible add-ons after package/date selection, with a popular-eligible-add-on fallback for new customers or model failure. Search stays unchanged; package-category prediction and the event questionnaire are superseded. The plan proposes fictional dated histories later; actual generation/training remains deferred.
+- The PRD defines 16 stories with named owners, notes and acceptance criteria, all Planned. There is no premium tier: proposed commission applies to completed accepted charges, including paid add-ons and extensions.
+- Danial's foundation was imported from `ac36b180e0bede7ae4f3e7e9d89a0ffc6cbb2e8a`. The requested nested layout, PAR02 inventory increment and design documents were developed on `shounak/partner-inventory`. On 25 October 2026, Shounak explicitly requested committing, publishing a PR and merging to main. Earlier no-commit statements below describe their historical stage; current commit/merge state must be verified in Git.
+
+## Agreed future folder layout
+
+This layout was established locally on 25 October 2026. The approved `inventory` app now sits beside the existing `storefront`; any further app boundaries remain subject to agreement.
+
+```text
+IS2108proj/
+    CODE_REVIEW.md
+    kitlab/                    outer project wrapper
+        venv/                  local virtual environment, excluded from Git
+        requirements.txt
+        readme.txt
+        kitlabproj/            Django project directory
+            manage.py
+            kitlabproj/        inner Django settings package
+                __init__.py
+                settings.py
+                urls.py
+                asgi.py
+                wsgi.py
+            <feature apps>/    alongside manage.py when approved
+```
+
+The imported project uses the `kitlabproj` settings package and `storefront` app. Local setup uses Python 3.13.5 with the committed pins: Django 5.2.18, asgiref 3.13.0 and sqlparse 0.6.0. Additional app boundaries remain to be agreed. Danial already created the Git history; no new commit or push was made for this reorganisation.
+
+## Member B responsibilities
+
+| Area | PRD stories and responsibilities |
+| --- | --- |
+| Shop and inventory | PAR02: own-shop editing, equipment types, physical units and ownership checks |
+| Packages and add-ons | PAR03: components, quantities, prices, publication checks and same-shop validation |
+| Availability | Shared unit selection, date overlaps, shortages, overdue equipment and conflict protection; supports CUS03 and CUS05 |
+| Packing and handover | PAR04 and PAR05: exact allocated unit codes, collection eligibility and actor/time records |
+| Returns and maintenance | PAR05 and PAR06: per-unit inspection, missing units, damaged units, maintenance and affected bookings |
+| Integration and evidence | Coordinate schema/migrations after agreement; repeatable seed data; review A's booking integration; partner/data-model report evidence and demonstration |
+| Recommendation support | Day 2: agree past-choice fields with Poorvek and seed allowed add-ons/dated bookings. Day 8: check same-shop permissions and combined availability with Danial. Poorvek retains model ownership and Danial retains the UI. |
+
+Coordinate PAR06 earnings display with C's money records. B's completion operation must integrate with the single earnings record owned by the shared money workflow.
+
+## First task before implementation
+
+Prepare a small relationship sketch and partner page sketch for the Day 1 team review. Do not begin migrations before the group agrees on the shared records.
+
+1. Sketch how Shop, EquipmentType, EquipmentUnit, Package, PackageComponent, AddOn, Booking, BookingLine and UnitAllocation relate. Include allowed package/add-on links and preserved selected-add-on details. A package describes required equipment types and quantities; a confirmed booking reserves exact physical units.
+2. Trace a sample shop with one projector shared by two packages. Explain why overlapping bookings cannot both reserve that projector and why another shop's projector is separate stock.
+3. Review the PRD defaults with A and C: inclusive start/end dates, no same-day turnaround, Singapore pickup/return times, Active/Maintenance/Retired unit states and Confirmed/Collected/Completed/Cancelled booking states.
+4. Sketch partner inventory, package editor, upcoming bookings/packing list, collection/return and maintenance pages. Identify what each page reads or changes and how it restricts records to the signed-in shop owner.
+5. Agree the availability interface with A: shop, required type quantities and dates in; exact eligible unit IDs or shortage reasons out. Record open questions before selecting a transaction/concurrency implementation.
+6. Identify the records Poorvek will need for past-choice features: booking placement/completion times, allowed candidate add-ons and frozen selected add-ons. Agree the contract on Day 2; do not generate training data or implement the model now. Recommendation candidates must be allowed by the same shop and pass combined stock checks.
+
+Success for this task means Danial, Shounak and Poorvek can trace one kit from equipment definition through booking allocation and return, and agree on the shared fields, date rules and ownership boundaries. Day 2 then covers reviewed initial models/migrations, repeatable seed records including allowed add-ons/dated bookings, past-choice fields with Poorvek and an allocation prototype. Danial still coordinates Django initialization.
+
+## Rules to explain during code review
+
+- Shared equipment: package stock is derived from physical units, not an independent package counter.
+- Inclusive dates: 5 to 7 November is three charged days. Another booking may use the same unit from 8 November, subject to its actual return and state.
+- Availability checks: exclude overlapping non-cancelled allocations, inactive units and units still held by overdue rentals. Completed bookings preserve their booked intervals.
+- Confirmation: a displayed quote reserves nothing. Confirmation must recheck availability and save booking, exact allocations and simulated payment consistently with A and C.
+- Ownership: every read and write checks the signed-in owner's shop. Hiding a button is insufficient.
+- History: catalogue edits cannot rewrite the accepted booking contents or prices. Units with booking history must be retained.
+- Returns: missing units prevent completion. Damage moves a unit into Maintenance and flags affected future bookings; it does not silently cancel or replace their equipment.
+- Concurrency: at most one competing checkout may reserve the final unit. The technique must be agreed and tested for the chosen database before calling allocation safe.
+
+The PRD identifies templates, forms, ORM and sessions as lecture foundations. Specific transaction/concurrency techniques require a separate lecture-scope review before implementation; this log does not approve one.
+
+## Completed changes
+
+### 23 October 2026 Sprint review log established
+
+**Purpose:** Prepare a running explanation of Member B's contribution for the mandatory code review and daily sprint evidence.
+
+**Change:** Created `CODE_REVIEW.md` at the repository root. Recorded the new product sources, Member B ownership, deferred ML data work, requested future folder layout and first design task.
+
+**Reasoning:** A text log can be updated alongside small feature changes and reviewed through Git diffs. It preserves explanations while avoiding claims that planned features already work.
+
+**Verification:** Read the supplied PRD, team plan and idea-guide text. Checked that the local repository had no commits before adding this log. This increment contains documentation only; no Django runtime tests apply.
+
+**Human review:** Shounak to review the ownership summary, folder layout and first task. No feature implementation or teammate review is claimed.
+
+### 23 October 2026 Assignment brief kept local
+
+**Purpose:** Keep the course assignment specification available for local reference without publishing it to GitHub.
+
+**Change:** Added a root `.gitignore` rule for `/IS2108 - AY2627S1 - Pair Project.pdf`. Read all seven pages of the local brief as the authoritative course requirements.
+
+**Reasoning:** An ignore rule excludes the untracked assignment PDF from ordinary Git staging while preserving the local file. Other project PDFs are not excluded by this specific rule.
+
+**Verification:** `git check-ignore -v` identifies the matching rule; `git ls-files` contains no assignment PDF; the file remains present locally. No commit or push was made.
+
+**Course clarification:** Pages 2 and 5 require a trained classification/regression model whose output drives storefront automation, persisted with joblib. Page 5 permits synthetic data and AI assistance for model training/persistence. Page 6 allocates 20 percent of the implementation assessment to ML integration and associated user-story complexity. Software engineering can be prioritised early without omitting the required integrated model.
+
+### 23 October 2026 KitLab working instructions established
+
+**Purpose:** Preserve the universal coursework and human-review rules with the new KitLab context and Shounak's technology restriction.
+
+**Change:** Created local `AGENTS.md` covering source priority, Member B ownership, rental rules, the 15-day plan, requested nested folder layout, approval boundaries, meaningful verification, deliverables and Conventional Commits. Added ignore rules for root `AGENTS.md` and detailed local `docs/ai-use/` evidence, preserving the assignment-PDF rule.
+
+**Reasoning:** Future assisted increments need the current KitLab decisions rather than the deleted FPL backlog. Application work is limited to Django/Python, HTML and plain CSS, with joblib persistence. joblib does not train models; training tooling is unresolved and additional libraries require approval. At this earlier increment the add-on predictor was unselected; the updated-PRD entry below supersedes that ML direction.
+
+**Verification:** Checked required instruction sections, local ignore rules, tracked-file exclusions and the still-unborn Git history. No Django application, dependencies, commit or push was created. Shounak should review the instructions; teammate review is not claimed.
+
+### 23 October 2026 Updated PRD and team plan reconciled
+
+**Purpose:** Align future assisted work with PRD 1.2 and team plan 1.1 without implementing their backlog.
+
+**Change:** Updated local `AGENTS.md` and this log with named ownership, all 16 stories remaining Planned, commission-only revenue, and history-based Recommended Add-ons replacing the package-category questionnaire. Preserved the technology restriction, nested folder layout, local-only exclusions, human-review rules and deferred first commit.
+
+**Effect on Shounak:** Core PAR02–PAR06 and shared availability ownership remain. Day 2 explicitly adds allowed add-ons/dated seed bookings and past-choice field agreement with Poorvek. Day 8 adds same-shop and combined-stock recommendation checks with Danial. Poorvek owns training/inference and Danial owns the recommendation UI. Earnings ownership remains shared as specified: Shounak maintenance/partner integration, Poorvek financial records.
+
+**Reasoning:** Recommendations must reuse real catalogue permissions, accepted booking history and the central allocation rules. They cannot bypass stock checks or add charges automatically. Earlier completed rentals alone supply history features; all candidates from one booking stay together in time-based evaluation.
+
+**Source discrepancy:** The plan is version 1.1 and cites PRD 1.1, while the supplied PRD is version 1.2. The PRD states that 1.2 retains the 1.1 feature direction and expands the same 16 stories. Recorded the discrepancy without editing either source DOCX. PRD wording to minimise JavaScript does not override the student's stricter permitted stack.
+
+**Verification:** Compared extracted updated documents against the earlier version 1.0 text, inspected named daily assignments and detailed story criteria, and checked active instructions for stale package-category/ownership claims. Git exclusions and unborn history remain intact. Documentation only; no application tests, dependency installation, source-DOCX edits, commits or pushes apply to this increment.
+
+**First action:** Prepare the Day 1 relationship/rules/partner-page sketch for Danial/Poorvek to review. Include allowed add-ons and identify history timestamps/selected-item records for the Day 2 contract. No model generation or Django initialization is authorized by this documentation update.
+
+## Future change entry format
+
+Append an entry for each meaningful increment when reviewing subsequent work. Record only changes inspected in the working files or verified in Git; do not infer completion from the sprint day.
+
+- Date and title
+- Owner and reviewer
+- Story ID and acceptance criterion
+- Files changed and commit or PR reference once one exists
+- Problem addressed and resulting behaviour
+- Design explanation and data flow through URL, view, form, model/service and template where applicable
+- Lecture connection and any separately approved untaught technique
+- Normal, invalid, boundary and permission checks, with actual commands/results or manual steps
+- Human review/modifications and remaining limitations
+- What Shounak should be able to explain in code review
+
+Keep detailed AI prompts and reflections in the separately maintained local AI-use evidence rather than committing them in this log. An assisted implementation entry should reference that evidence without exposing private material.
+
+## Verification milestones
+
+- Day 3: approved partner can create equipment and publish a real package; foreign-shop requests fail.
+- Day 6: shared stock, inclusive date boundaries, competing last-unit reservations, cancellation and role separation pass. Separate connections/requests are required for the concurrency check.
+- Day 9: collection, multi-unit return, missing equipment, maintenance conflicts and customer/platform integration work together.
+- Day 11: freeze features; document any explicitly agreed scope deferral.
+- Days 12 to 15: regression tests, repeatable setup from the extracted source ZIP, demonstration and release checks.
+
+No milestone is marked complete by this initial documentation entry.
+
+
+### 25 October 2026 Import Danial's foundation and restore agreed local layout
+
+**Owner/story:** Shounak B, setup/collaboration increment supporting future PAR02/PAR03; no new product story completed. Human review by Shounak is pending; teammate review is not claimed.
+
+**Authorization:** Shounak requested importing Danial's committed Django foundation into this local folder in the previously agreed organisation.
+
+**Source:** Fetched `origin/main` at `ac36b180e0bede7ae4f3e7e9d89a0ffc6cbb2e8a` and established local `main` tracking it, preserving existing history. Local instructions, assignment PDF and review notes were backed up before import.
+
+**Files/change:** Moved root `kitlabproj/` to `kitlab/kitlabproj/` and root `requirements.txt` to `kitlab/requirements.txt`. Created local ignored `kitlab/venv/` using Python 3.13.5 and installed the existing pinned requirements. Added `kitlab/readme.txt` and a root README setup link. Combined remote ignore rules with local exclusions for AGENTS.md, the assignment PDF and docs/ai-use/. Updated this review log. No commit, push, feature app or ML dependency added.
+
+**Explanation:** The outer `kitlab/` groups setup files and environment; `kitlab/kitlabproj/` contains manage.py, templates, static assets and the existing storefront app; the inner `kitlabproj/` remains the settings package. Existing BASE_DIR-relative template, static and SQLite paths remain valid after relocation. All 22 moved project files and the requirements file were byte-compared with the source commit and are unchanged. Application logic was preserved. This is project organisation using the existing Django project; no new application technique introduced.
+
+**Actual checks:** Python 3.13.5 / Django 5.2.18; pip check: no broken requirements; manage.py check: no issues; makemigrations --check --dry-run: no changes detected. Django test-client GETs returned 200 for /, /kits/1/, /kits/2/, /kits/3/, /kits/1/checkout/ and /bookings/KL-240118/; invalid kit/booking references returned 404. Shared CSS and base template resolve from relocated paths. git check-ignore confirms all required local exclusions and venv; git ls-files confirms protected local files are not tracked. HEAD and origin/main match at the imported SHA; working changes remain unstaged.
+
+**Limits/talking points:** Smoke checks are not browser visual QA, booking correctness, hosted CI or teammate review. No application models/tests or real booking operations were added. Database migrations were not applied. Existing JavaScript was imported unchanged; Shounak subsequently approved the existing date_range.js and its template integration on 25 October 2026 (see decision entry below). Local layout differs from remote until a separately authorized commit/push. Explain manage.py versus settings package, BASE_DIR, venv isolation and how source history was preserved. Detailed local AI evidence: docs/ai-use/2026-10-25-import-layout.md.
+
+
+### 25 October 2026 Date script exception and local layout confirmed
+
+**Authorization/decision:** Shounak explicitly approved Danial's existing date_range.js and reaffirmed the previously requested local folder organisation. Updated local AGENTS.md to retain this bounded exception and the local-layout decision. No application code changed and no story status changed. Additional JavaScript is not authorized by this exception. The tomorrow-or-later rule and server-side validation requirement remain.
+
+**Verification:** Confirmed kitlab/ contains requirements.txt, readme.txt, venv/ and kitlabproj/; the latter contains manage.py, the settings package and storefront app. Confirmed the approved script remains present. Documentation-only decision update; no runtime retest needed. No commit/push performed. Human review is the student's explicit annotation approval; teammate review is not claimed.
+
+
+### 25 October 2026 PAR02 owner-scoped inventory and relationship sketch
+
+**Owner/story:** Shounak B; PAR02 criteria 1–2 implemented for existing trusted shop-owner links, with criterion 3 inventory groundwork. Human review by Shounak pending; Poorvek teammate review and Danial shared-model review not claimed. PRD status not edited.
+
+**Authorization:** User requested the relationship sketch and PAR02 on `shounak/<branch_name>`. Created `shounak/partner-inventory`. Shounak separately approved the proposed three-model schema, Django authentication and compound database uniqueness via the in-chat choice. No commit/push. The earlier uncommitted local-layout reorganisation was preserved.
+
+**Files:** inventory/{models,forms,views,urls,services,tests,apps}.py and migrations/0001_initial.py; project settings/URLs; templates/inventory/*; shared header and site.css; kitlab/readme.txt; docs/design/PAR02-relationship-sketch.html. Local AGENTS.md and ignored AI evidence also updated.
+
+**Behaviour/design:** Shop owner is one-to-one with settings.AUTH_USER_MODEL; owner and approval are absent from partner forms. Pending is the model default. Type/unit shop is server assigned. Every record URL queries inside the signed-in owner's shop, so foreign IDs return 404. Unlinked customer/staff accounts receive 403. Anonymous users are sent to Django sign-in. No public role/owner/approval provisioning and no delete endpoint or inventory admin registration. Basic auth uses Django's built-ins, not custom password handling. Poorvek retains registration/application/review.
+
+A type describes equipment; a unit is one physical item. Unit code is exact/case-sensitive and unique per shop, with both useful form feedback and a database UniqueConstraint. Units keep their database IDs and shop/type on partner edits, while code/state/notes can change. RESTRICT protects referenced owner/shop/type records. State choices are Active/Maintenance/Retired. active_units_for_shop is a deterministic state-only query, explicitly not full availability. Future trusted ORM imports must call model validation; direct bulk writes do not enforce cross-table shop equality automatically.
+
+**Request data flow:** URL → authentication → shop by request.user → record lookup restricted to shop → ModelForm with explicit fields/type choices → validated save → redirect. POSTs require CSRF. GETs do not mutate. The duplicate-code save is inside atomic so an IntegrityError rolls back before showing a useful error; this does not establish safe booking reservation. Templates extend Danial's base and reuse shared cards/buttons/colours. Form labels, linked error/help text, table headers, hidden action labels and focus styles support keyboard/screen-reader use.
+
+**Sketch:** Includes relationship cardinalities, same-shop package/add-on links, frozen booking requirements, exact unit allocations, the shared projector example, inclusive date/time defaults, proposed availability inputs/outputs and quote-vs-confirmation distinction, partner page flow, ownership/approval boundary and future ML history fields. Only Shop/EquipmentType/EquipmentUnit were migrated. Other records are explicitly proposed for teammate review.
+
+**Lecture/reference connection:** Lecture 6 demos/models.py shows ForeignKey(RESTRICT) and OneToOneField; Lecture 7 demos/forms.py and demo06/demo07 show ModelForm editing/validation. Auth helpers and compound uniqueness were separately approved because not confirmed in inspected examples. Verified matching Django 5.2 official auth, ModelForm, constraint and RESTRICT documentation; links in design sketch.
+
+**Actual checks:** Python 3.13.5 / Django 5.2.18. `manage.py test inventory`: 29 tests passed. Coverage includes owner/foreign/anonymous/customer/staff access, foreign type linking, invalid/blank fields, duplicate codes within/across shops, database rejection without forms, a save-after-validation duplicate race, preserved unit identity/state updates, rollback/no partial save, state-only filtering, restricted referenced deletion, missing delete endpoints, escaped text, CSRF, login/logout/unsafe next URL, empty/pending inventory and existing storefront routes. Initial run had two assertions expecting 403 for dashboard POST; corrected to 405 because the dashboard is read-only. That was a test expectation correction, not an access bypass.
+
+`manage.py check`: no issues. `makemigrations --check --dry-run`: no changes detected. `pip check`: no broken requirements. Initial migration applied successfully to the local database after backup; all Django built-in migrations applied too. No local account/shop/demo records created. Tests use a separate test database.
+
+**Browser evidence:** Separate temporary fixture/database on loopback only; never used as real team records. Signed in, created a type/unit, rejected a duplicate-code edit, saved a corrected Maintenance state, edited own shop contact and checked Tab focus reaches Save changes. Inspected at desktop 1280px and mobile 390px. Mobile overflow from absolutely positioned hidden table labels was fixed by positioning the table scroll region; a fresh-origin check confirmed document width equals viewport width (390px). The wide table scrolls inside its region. Evidence under ignored docs/ai-use/screenshots/par02-*.png. No all-browser accessibility certification claimed.
+
+**Limits/next review:** PAR02's real booking-history/non-active allocation integration awaits Booking/UnitAllocation and date-aware availability. Future UnitAllocation→EquipmentUnit must use restricted deletion. No booking concurrency, approval/rejection audit flow, packages, publication, financial records, ML or teammate review implemented here. Customer storefront remains sample data. Read the design with Danial/Poorvek before integrating their records; confirm account model before additional team migrations. No hosted CI run or commit/push.
+
+**Code-review talking points:** Explain type vs unit vs component; how request.user restricts every lookup; why explicit form fields prevent owner/approval tampering; why a database constraint complements form validation; why unit IDs/retirement preserve identity; why state filtering and a small atomic save do not prove booking availability/concurrency.
+
+
+### 25 October 2026 Current Chen ERD
+
+**Owner/purpose:** Shounak B; requested Chen ERD documenting the current PAR02 records and app placement. Documentation only; no model or migration change.
+
+**Files:** docs/design/KitLab-current-Chen-ERD.svg and .png, editable draw_chen_erd.py and evidence .spec.json. Diagram uses rectangles for entities, diamonds for relationships, attribute ovals and underlined primary keys; min/max participation labels preserve optionality. All inventory scalar fields are shown; auth.User is abbreviated to id/username, with foreign key columns represented by relationships. Current storefront has no ORM records, so future packages/bookings are explicitly excluded.
+
+**Verification:** Compared saved inventory/models.py and Django user relationship. Rendered SVG and 2x PNG; inspected color and grayscale renders; moved two participation labels away from diagonal lines. SVG visual_qa.py preflight passed. No application tests required for this documentation-only increment. Human/teammate diagram review pending; no commit/push.
+
+
+### 25 October 2026 Whole-app conceptual Chen/EER diagram
+
+**Purpose/authorization:** User requested adding Customer/Shop Owner as User subtypes and the customer's additional relationships so the ERD represents the whole application. Design/documentation increment only; not authorization to implement the proposed schema.
+
+**Files:** docs/design/KitLab-whole-app-Chen-ERD.svg/.png, KitLab-whole-app-ERD.html viewer, six KitLab-Chen-0* SVG/PNG detail sheets, editable draw_whole_app_chen.py and .spec.json. Added a link from the existing relationship sketch. Preserved the current-model-only ERD.
+
+**Coverage:** User ISA Customer/Shop Owner/Employee; ownership and approval decisions; shared equipment types/physical units; package components and allowed add-ons; bookings, accepted source lines/requirements and offered eligible add-on candidates; exact unit allocations; collection/history/returns/maintenance; extensions, simulated payments/full refunds/one completed earning; owned-booking support and employee moderation. Selected attributes are shown, not a full physical column specification. Repeated entities refer to the same record type across six views. Logical domains do not fix future Django app names.
+
+**Decisions/limits:** Roles are conceptual, not newly created inheritance tables. Overlapping vs disjoint and total vs partial specialisation remain unconfirmed. Existing User, Shop, EquipmentType and EquipmentUnit are solid teal; other entities/roles are explicitly proposed/dashed. Same-shop links, extension/support customer equality, line source Package XOR AddOn, one initial payment, one completed earning and immutable accepted history are documented. Quote/availability/recommendation functions and the trusted joblib artifact are behaviour/artifacts rather than extra database entities. No extra excluded marketplace feature introduced.
+
+**Verification:** Re-read PRD 1.2 detailed ACC01/PAR01/CUS02–CUS06/PAR04–PAR06/ADM01–ADM02/ML01 criteria and compared saved inventory models. Corrected draft-package component participation to allow drafts, while retaining publication checks. Reviewed all six color views plus grayscale; repaired clipped participation labels, grouped attribute labels and a booking-line routing conflict. Seven SVG preflights passed; all 26 expected entity/role labels present. Details in ignored docs/ai-use/2026-10-25-whole-app-chen-qa.json. No runtime changes/tests required. Human and teammate design review remain pending; no commit/push or model/migration edits.
+
+
+### 25 October 2026 PAR02 sketch PDF export
+
+**Request/files:** Converted the saved docs/design/PAR02-relationship-sketch.html to output/pdf/PAR02-relationship-sketch.pdf. Original HTML unchanged. Preserved sections, relationship/availability/page-flow blocks, table, lists and hyperlinks in an A4 print layout with headers/page numbers.
+
+**Verification:** Four pages; all nine section headings present including the whole-app ERD link. PDF text bounds checked with pdfplumber; rendered pages visually inspected, including full-size table/code view. Fixed heading/code-block page breaks. Links retained as PDF annotations. No application/model/migration changes or runtime tests; no commit/push.
+
+
+### 25 October 2026 Prepare PAR02 commit and PR integration
+
+**Authorization:** Shounak explicitly requested a Conventional Commit, PR and merge of shounak/partner-inventory into main/origin. Includes the existing kitlab/ wrapper reorganisation, partner inventory implementation, setup instructions, design/ERD artifacts and the requested PDF export. Root AGENTS.md, assignment brief, venv, personal database and detailed AI-use evidence remain ignored/local.
+
+**Pre-publication verification:** Refreshed origin; main, origin/main and branch base all matched ac36b180e0bede7ae4f3e7e9d89a0ffc6cbb2e8a. All 29 inventory tests passed again; Django check and migration consistency passed; pip check found no broken requirements. No existing hosted workflow/checks identified. Earlier manual browser evidence remains in the local-only evidence directory. Teammate review is not claimed.
+
+**Scope/reviewer notes:** The PR must call out the moved manage.py/requirements paths for teammates. No training dependencies were added. PAR02 does not yet integrate Booking/UnitAllocation history, date-aware allocation or last-unit concurrency; the whole-app Chen ERD is a design proposal, not proof of implemented stories. Merge against the reviewed head SHA and verify local main against origin/main afterward; record publication results in local AI evidence.
+
+**Artifact portability/checks:** Updated the PDF's local-only file link to the repository document URL before publication. Added .gitattributes marking PDF/PNG artifacts binary because Git otherwise interpreted PDF structural whitespace as a text diff error; PDF content/layout was preserved.

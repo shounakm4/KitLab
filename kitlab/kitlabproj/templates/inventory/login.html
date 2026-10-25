@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block title %}Partner sign in | KitLab{% endblock %}
+{% block content %}
+  <p class="eyebrow">Partner portal</p>
+  <h1>Sign in to your shop</h1>
+  <p class="intro">Use the account linked to your shop. Signing in does not grant shop ownership or approval.</p>
+  <form class="card inventory-form" method="post">
+    {% csrf_token %}
+    {% if next %}<input type="hidden" name="next" value="{{ next }}">{% endif %}
+    {% include "inventory/form_fields.html" %}
+    <div><button class="button" type="submit">Sign in</button></div>
+  </form>
+{% endblock %}
