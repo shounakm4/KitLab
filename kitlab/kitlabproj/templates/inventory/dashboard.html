@@ -1,0 +1,72 @@
+{% extends "base.html" %}
+{% block title %}Partner inventory | KitLab{% endblock %}
+{% block content %}
+  <div class="page-heading">
+    <div>
+      <p class="eyebrow">Partner portal</p>
+      <h1>{{ shop.name }}</h1>
+      <p>Manage the equipment that belongs to your shop.</p>
+    </div>
+    <form method="post" action="{% url 'inventory:logout' %}">
+      {% csrf_token %}<button class="button button-secondary" type="submit">Sign out</button>
+    </form>
+  </div>
+  <div class="stack">
+    <section class="card" aria-labelledby="shop-heading">
+      <div class="inventory-heading">
+        <h2 id="shop-heading">Shop and collection</h2>
+        <a class="button button-secondary" href="{% url 'inventory:shop_edit' %}">Edit shop</a>
+      </div>
+      <dl class="detail-list">
+        <div><dt>Approval</dt><dd>{{ shop.get_approval_status_display }}</dd></div>
+        <div><dt>Contact</dt><dd>{{ shop.contact }}</dd></div>
+        <div><dt>Collection address</dt><dd>{{ shop.collection_address }}</dd></div>
+        <div><dt>Area</dt><dd>{{ shop.collection_area }}</dd></div>
+      </dl>
+      <p class="inventory-description">{{ shop.description }}</p>
+      {% if shop.approval_status != "Approved" %}
+        <p class="inventory-note">Your shop must be approved before packages can be published or bookings accepted.</p>
+      {% endif %}
+    </section>
+
+    <section class="card" aria-labelledby="types-heading">
+      <div class="inventory-heading">
+        <div><h2 id="types-heading">Equipment types</h2><p>Describe the kind of item, such as a projector or speaker.</p></div>
+        <a class="button" href="{% url 'inventory:type_add' %}">Add equipment type</a>
+      </div>
+      <ul class="inventory-types">
+        {% for equipment_type in equipment_types %}
+          <li>
+            <div><strong>{{ equipment_type.name }}</strong><p>{{ equipment_type.description|default:"No description yet." }}</p></div>
+            <a href="{% url 'inventory:type_edit' equipment_type.pk %}">Edit <span class="visually-hidden">{{ equipment_type.name }}</span></a>
+          </li>
+        {% empty %}
+          <li><p>No equipment types yet. Add a type before adding physical units.</p></li>
+        {% endfor %}
+      </ul>
+    </section>
+
+    <section class="card" aria-labelledby="units-heading">
+      <div class="inventory-heading">
+        <div><h2 id="units-heading">Physical units</h2><p>One row is one physical item. Package stock will come from these units.</p></div>
+        {% if equipment_types %}<a class="button" href="{% url 'inventory:unit_add' %}">Add physical unit</a>{% endif %}
+      </div>
+      {% if units %}
+        <div class="inventory-table-wrap" role="region" aria-labelledby="units-heading" tabindex="0">
+          <table class="inventory-table">
+            <caption class="visually-hidden">Your shop's physical equipment units</caption>
+            <thead><tr><th scope="col">Unit code</th><th scope="col">Equipment type</th><th scope="col">State</th><th scope="col">Action</th></tr></thead>
+            <tbody>
+              {% for unit in units %}
+                <tr><th scope="row">{{ unit.code }}</th><td>{{ unit.equipment_type.name }}</td><td><span class="badge">{{ unit.get_state_display }}</span></td><td><a href="{% url 'inventory:unit_edit' unit.pk %}">Edit <span class="visually-hidden">{{ unit.code }}</span></a></td></tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      {% else %}
+        <p>No physical units yet. Once a type exists, add and label each item separately.</p>
+      {% endif %}
+      <p class="inventory-note">Keep units and their history: use Maintenance or Retired instead of deleting. Active is a unit state; availability also needs date and overdue checks when booking is implemented.</p>
+    </section>
+  </div>
+{% endblock %}

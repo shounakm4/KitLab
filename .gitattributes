@@ -1,0 +1,3 @@
+# Generated document and image artifacts must not receive text diffs/merges.
+*.pdf binary
+*.png binary

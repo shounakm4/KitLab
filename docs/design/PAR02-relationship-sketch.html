@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>KitLab · Day 1 relationships and PAR02</title>
+<style>
+:root{color-scheme:light;--ink:#142533;--teal:#247a73;--line:#dce2df;--paper:#f7f5ef}*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.6 system-ui,sans-serif}main{max-width:1080px;margin:auto;padding:40px 24px}h1{line-height:1.15;font-size:36px}h2{margin-top:36px}p{max-width:85ch}.label{color:var(--teal);font-weight:700}.card{border:1px solid var(--line);background:white;border-radius:10px;padding:20px;margin:16px 0}code{font-size:.9em;overflow-wrap:anywhere}table{width:100%;border-collapse:collapse;background:white}th,td{text-align:left;vertical-align:top;padding:12px;border-bottom:1px solid var(--line)}th{color:var(--teal)}.scroll{overflow:auto}pre{white-space:pre-wrap;background:white;border:1px solid var(--line);padding:20px;font:14px/1.8 ui-monospace,monospace}.diagram{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}.diagram .card{margin:0}small{display:block}a{color:var(--teal)}@media(max-width:700px){.diagram{grid-template-columns:1fr}h1{font-size:28px}}
+</style></head><body><main>
+<p class="label">KitLab · Shounak / Member B · 25 October 2026</p>
+<h1>From catalogue descriptions to physical equipment</h1>
+<p>Day 1 relationship and partner-page sketch. Shounak approved the three-model PAR02 schema and Django techniques in this chat. Package, booking, allocation, financial and history interfaces below are proposals for Danial/Poorvek to review; teammate agreement is not claimed.</p>
+<h2>1. The distinction that prevents overselling</h2>
+<div class="diagram">
+<div class="card"><strong>EquipmentType</strong><p>“Full HD projector” describes a kind of equipment.</p><small>Belongs to one shop. Implemented in PAR02.</small></div>
+<div class="card"><strong>EquipmentUnit</strong><p>“PROJ-001” identifies one physical projector.</p><small>Belongs to that shop and type. Implemented in PAR02.</small></div>
+<div class="card"><strong>PackageComponent</strong><p>“Movie Night needs 1 projector” describes a requirement.</p><small>Links a package to a type and quantity. Proposed, not implemented.</small></div>
+</div>
+<h2>2. Relationship map</h2>
+<pre aria-label="Relationships with cardinalities">Account 1 ── 0..1 Shop (one owner per shop)
+Shop 1 ── many EquipmentType
+Shop 1 ── many EquipmentUnit ── many-to-one EquipmentType
+
+PROPOSED NEXT RECORDS — not migrated in PAR02:
+Shop 1 ── many Package
+Package 1 ── many PackageComponent ── many-to-one EquipmentType
+Shop 1 ── many AddOn ── many-to-one EquipmentType
+Package 1 ── many PackageAddOn ── many-to-one AddOn
+
+Customer 1 ── many Booking ── many-to-one Shop / Package
+Booking 1 ── many BookingLine (accepted base package / selected extras)
+BookingLine 1 ── many BookingRequirement (frozen type + quantity)
+Booking 1 ── many UnitAllocation ── many-to-one EquipmentUnit
+Booking 1 ── many BookingEvent (actor, time, action)
+Booking 1 ── many BookingAddOnOffer (only actually offered eligible extras)</pre>
+<p>All package components and permitted extras must belong to the booking's shop. Two packages can reference the same type; neither owns a separate stock pool. The package/add-on permission link is explicit: being in the same shop alone does not make an add-on permitted for every package.</p>
+<div class="scroll"><table><caption>Records implemented in this PAR02 increment</caption><thead><tr><th>Record</th><th>Main fields</th><th>Rules</th></tr></thead><tbody>
+<tr><td>Shop</td><td>owner, name, contact, description, collection address/area, approval status</td><td>One-to-one with the configured Django account model. Defaults Pending. Partner forms exclude owner and approval. Creation/application/review belongs to Poorvek's later flow.</td></tr>
+<tr><td>EquipmentType</td><td>shop, name, description</td><td>Shop assigned by the server. Cannot delete a type referenced by units.</td></tr>
+<tr><td>EquipmentUnit</td><td>shop, equipment_type, code, state, notes</td><td>Code unique within shop (exact, case-sensitive). Same-shop type. Active/Maintenance/Retired. Shop/type fixed in partner edits; code and notes/state editable. No partner delete action.</td></tr>
+</tbody></table></div>
+<p>Unit shop is also stored directly so the database can enforce uniqueness on (shop, code), even when a shop has many types. Model validation and the owner-filtered form check that the linked type belongs to that same shop. Future trusted ORM import/service code must call model validation; direct bulk writes do not run it automatically.</p>
+<h2>3. Trace one shared projector</h2>
+<ol><li>Bright Events owns projector type T1 and physical unit U1 / PROJ-001.</li><li>Movie Night and Presentation Kit each require T1 × 1. Bright Events also offers microphone type T2; only packages linked to its microphone add-on may offer that extra.</li><li>A confirmed booking for Movie Night on 5–7 November allocates U1. Dates are inclusive: a second booking starting 7 November conflicts.</li><li>Presentation Kit has zero projector stock for those overlapping dates, even though it is a different package.</li><li>A booking starting 8 November may use U1 only if its state/actual return and any other reservations permit it.</li><li>Another shop's projector never fills Bright Events' shortage. An overdue earlier rental can block collection despite a non-overlapping reserved interval.</li></ol>
+<p>Draft time rules from the PRD: Asia/Singapore; pickup from 09:00 on start day; return by 18:00 on end day; new starts tomorrow or later; no same-day turnaround. Booking states Confirmed, Collected, Completed, Cancelled. Overdue and Needs attention are calculated flags, not replacement states. These policies still need team confirmation before booking implementation.</p>
+<h2>4. Agree the availability contract with Danial</h2>
+<pre>Input:
+  shop_id, required_quantities {equipment_type_id: positive_quantity},
+  start_date, end_date, exclude_booking_id=None
+
+Output (proposal):
+  available: True/False
+  unit_ids_by_type: {type_id: [deterministically ordered unit IDs]}
+  shortages: [{type_id, required, available, reason}]
+
+Add package requirements + every selected add-on before checking.
+Only allow same-shop, configured extras; never auto-add.
+A quote uses read-only selection; it does not reserve any units.</pre>
+<p>The future function checks Active state, inclusive non-cancelled allocation conflicts and overdue rentals, excluding the booking's own allocations only in the trusted extension flow. A customer must never supply an arbitrary exclusion ID. Completed bookings keep their original reserved intervals. Repeated requirements for the same type are summed.</p>
+<p>Confirmation must recheck and reserve within the agreed database conflict protection, recording the booking, snapshots, allocations, payment and history together. SQLite does not provide row locking through select_for_update. PAR02's unique unit-code constraint is not a last-unit booking concurrency solution; that technique and the two-connection proof remain a separate increment.</p>
+<h2>5. Agree the shared boundary with Poorvek</h2>
+<ul><li>Reuse inventory.Shop rather than making a second shop table. Its owner references settings.AUTH_USER_MODEL, so it does not hard-code the User class.</li><li>A trusted account-to-shop link grants partner inventory access. A staff flag or posted role does not bypass ownership. Pending/rejected shops may prepare inventory; they may not publish or accept bookings.</li><li>Poorvek retains registration, role provisioning, application creation, approval/rejection/reasons and decision actor/time records. The minimal partner sign-in uses Django's existing authentication and can later reuse his common login.</li><li>Before creating accounts/migrations on teammates' machines, confirm whether the shared project will retain Django's current account model. Changing user models after migrations needs deliberate coordination.</li><li>For later ML history, retain booking placed/completed timestamps, stable package/category/type IDs, actually offered eligible candidate snapshots and selected add-on lines. Feature history includes only rentals completed before placement. No training data or model is generated here.</li></ul>
+<h2>6. Partner page sketch and data flow</h2>
+<pre>Partner sign in
+  → Inventory overview (/partner/)
+      Shop and collection card → Edit shop → Save / Cancel
+      Equipment types list    → Add / Edit type → Save / Cancel
+      Physical units table    → Add / Edit unit → Save / Cancel
+
+Later pages, not implemented:
+Packages/components/allowed add-ons (PAR03)
+Upcoming rentals → exact-unit packing list (PAR04)
+Collection → per-unit return inspection (PAR05)
+Maintenance / affected bookings and earnings display (PAR06)</pre>
+<p>Every write is a CSRF-protected POST. The view finds the shop through request.user, then finds any submitted record ID inside that shop. A ModelForm validates permitted fields; the server saves and redirects to the overview. Foreign record URLs return 404. An account without a shop receives 403. The database rejects duplicate unit codes even if form validation raced another save.</p>
+<h2>7. Retention and verification boundaries</h2>
+<p>No inventory delete URLs or default-admin registrations are supplied. Retire units instead of deleting them. Owner→shop, shop→inventory and type→units use restricted deletion. The future UnitAllocation→EquipmentUnit link must also use restricted deletion: actual booking-history retention and affected-booking maintenance behaviour cannot be verified until those records exist. The Active-unit helper is only a state filter, not full availability.</p>
+<p>Checks for PAR02: own-shop edits; anonymous/customer/staff denial; foreign IDs and type links; missing/invalid fields; unique codes within a shop and permitted reuse across shops; database rejection and duplicate-save error; no partial update; all three states; CSRF; escaping; login/logout; existing storefront smoke checks. Browser checks cover desktop/mobile forms, useful errors and keyboard focus.</p>
+<h2>8. Explain this at code review</h2>
+<ol><li>Explain type versus physical unit versus package requirement.</li><li>Trace one POST: URL → authenticated shop → owner-scoped lookup → form validation → database → redirect.</li><li>Explain why a hidden dropdown/button is not an ownership check.</li><li>Explain why the database uniqueness constraint complements form validation.</li><li>Explain what is implemented here and why booking concurrency/history remain separate.</li></ol>
+<p>Course evidence: Lecture 6 demos/models.py uses ForeignKey with RESTRICT and OneToOneField; Lecture 7 demos/forms.py and demo06/demo07 show ModelForm validation/editing. Source PDF page numbers (1-based): Lecture 6 p52 relationship and p43 field options; Lecture 7 p26–28 ModelForm. Django auth helpers and compound uniqueness were separately approved by Shounak in this chat.</p>
+<p>Official references: <a href="https://docs.djangoproject.com/en/5.2/ref/models/constraints/#uniqueconstraint">Django 5.2 UniqueConstraint</a> · <a href="https://docs.djangoproject.com/en/5.2/topics/auth/default/">Django authentication</a> · <a href="https://docs.djangoproject.com/en/5.2/topics/forms/modelforms/">ModelForm</a> · <a href="https://docs.djangoproject.com/en/5.2/ref/models/fields/#django.db.models.RESTRICT">restricted deletion</a>.</p>
+<h2>Whole-app Chen ERD</h2><p>The expanded <a href="KitLab-whole-app-ERD.html">whole-app Chen/EER viewer</a> adds User subtypes, customer relationships and all selected-release areas. It distinguishes implemented records from proposed schema. It does not approve new app boundaries or role-overlap rules.</p></main></body></html>

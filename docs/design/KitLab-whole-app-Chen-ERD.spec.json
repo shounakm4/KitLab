@@ -1,0 +1,50 @@
+{
+  "claim": "Whole selected release, distinguishing existing models from proposed roles and records.",
+  "sources": [
+    "KitLab_PRD.docx v1.2",
+    "KitLab_15_Day_Team_Plan.docx v1.1",
+    "saved inventory/models.py",
+    "PAR02-relationship-sketch.html",
+    "user request to add User subtypes and whole-app relationships"
+  ],
+  "visual_form": "modular extended Chen ERD",
+  "metric": null,
+  "unit": null,
+  "direction": null,
+  "uncertainty": "proposed schema and role specialisation constraints explicitly unresolved",
+  "panels": [
+    "01-roles",
+    "02-catalogue",
+    "03-booking",
+    "04-operations",
+    "05-money",
+    "06-support"
+  ],
+  "implemented": [
+    "User",
+    "Shop",
+    "EquipmentType",
+    "EquipmentUnit"
+  ],
+  "target_width": 3400,
+  "target_height": 3970,
+  "raster_scale": 2,
+  "notes": [
+    "Subtype roles do not imply new database tables",
+    "Future app boundaries not fixed",
+    "Selected attributes only",
+    "Rates and role overlap remain unconfirmed",
+    "No public registration can grant Employee role",
+    "ML artifact/quote/availability are services, not new persistent entities"
+  ],
+  "style_references": [
+    "OAI-VIS-005",
+    "OAI-VIS-105",
+    "OAI-VIS-052"
+  ],
+  "formats": [
+    "SVG",
+    "2x PNG",
+    "Python source"
+  ]
+}

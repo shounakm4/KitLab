@@ -1,0 +1,92 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1700" height="1340" viewBox="0 0 1700 1340">
+<title>KitLab current Chen ERD</title>
+<desc>Implemented Shop, EquipmentType and EquipmentUnit entities in the inventory app, with the Django User entity. Diamonds show ownership and classification; ovals show attributes. Primary keys are underlined.</desc>
+<rect width="100%" height="100%" fill="white"/>
+<text x="50" y="53" text-anchor="start" dominant-baseline="middle" font-family="Arial,Helvetica,sans-serif" font-size="40" fill="#171717" font-weight="600">KitLab — current Chen ERD</text>
+<text x="50" y="98" text-anchor="start" dominant-baseline="middle" font-family="Arial,Helvetica,sans-serif" font-size="24" fill="#5E6462">Saved Django models · 25 October 2026 · shounak/partner-inventory</text>
+<polyline points="350,370 200,220" fill="none" stroke="#6F7673" stroke-width="1.5"/>
+<polyline points="350,370 460,220" fill="none" stroke="#6F7673" stroke-width="1.5"/>
+<polyline points="1150,370 820,210" fill="none" stroke="#6F7673" stroke-width="1.5"/>
+<polyline points="1150,370 1040,180" fill="none" stroke="#6F7673" stroke-width="1.5"/>
+<polyline points="1150,370 1260,180" fill="none" stroke="#6F7673" stroke-width="1.5"/>
+<polyline points="1150,370 1490,260" fill="none" stroke="#6F7673" stroke-width="1.5"/>
+<polyline points="1150,370 1490,380" fill="none" stroke="#6F7673" stroke-width="1.5"/>
+<polyline points="1150,370 1490,500" fill="none" stroke="#6F7673" stroke-width="1.5"/>
+<polyline points="1150,370 1490,620" fill="none" stroke="#6F7673" stroke-width="1.5"/>
+<polyline points="350,900 100,710" fill="none" stroke="#6F7673" stroke-width="1.5"/>
+<polyline points="350,900 100,900" fill="none" stroke="#6F7673" stroke-width="1.5"/>
+<polyline points="350,900 180,1080" fill="none" stroke="#6F7673" stroke-width="1.5"/>
+<polyline points="1150,900 1490,780" fill="none" stroke="#6F7673" stroke-width="1.5"/>
+<polyline points="1150,900 1510,900" fill="none" stroke="#6F7673" stroke-width="1.5"/>
+<polyline points="1150,900 1450,1030" fill="none" stroke="#6F7673" stroke-width="1.5"/>
+<polyline points="1150,900 1170,1100" fill="none" stroke="#6F7673" stroke-width="1.5"/>
+<polyline points="350,370 750,370 1150,370" fill="none" stroke="#171717" stroke-width="2"/>
+<polyline points="1150,370 750,610 350,900" fill="none" stroke="#171717" stroke-width="2"/>
+<polyline points="1150,370 1150,610 1150,900" fill="none" stroke="#171717" stroke-width="2"/>
+<polyline points="350,900 750,900 1150,900" fill="none" stroke="#171717" stroke-width="2"/>
+<text x="525" y="335" text-anchor="middle" dominant-baseline="middle" font-family="Arial,Helvetica,sans-serif" font-size="24" fill="#171717" font-weight="600">(0,1)</text>
+<text x="975" y="335" text-anchor="middle" dominant-baseline="middle" font-family="Arial,Helvetica,sans-serif" font-size="24" fill="#171717" font-weight="600">(1,1)</text>
+<text x="960" y="430" text-anchor="middle" dominant-baseline="middle" font-family="Arial,Helvetica,sans-serif" font-size="24" fill="#171717" font-weight="600">(0,N)</text>
+<text x="450" y="780" text-anchor="middle" dominant-baseline="middle" font-family="Arial,Helvetica,sans-serif" font-size="24" fill="#171717" font-weight="600">(1,1)</text>
+<text x="1200" y="470" text-anchor="middle" dominant-baseline="middle" font-family="Arial,Helvetica,sans-serif" font-size="24" fill="#171717" font-weight="600">(0,N)</text>
+<text x="1200" y="804" text-anchor="middle" dominant-baseline="middle" font-family="Arial,Helvetica,sans-serif" font-size="24" fill="#171717" font-weight="600">(1,1)</text>
+<text x="525" y="863" text-anchor="middle" dominant-baseline="middle" font-family="Arial,Helvetica,sans-serif" font-size="24" fill="#171717" font-weight="600">(0,N)</text>
+<text x="975" y="863" text-anchor="middle" dominant-baseline="middle" font-family="Arial,Helvetica,sans-serif" font-size="24" fill="#171717" font-weight="600">(1,1)</text>
+<polygon points="750,323 858,370 750,417 642,370" fill="white" stroke="#171717" stroke-width="2"/>
+<text x="750" y="370" text-anchor="middle" dominant-baseline="middle" font-family="Arial,Helvetica,sans-serif" font-size="23" fill="#171717">owns</text>
+<polygon points="750,563 858,610 750,657 642,610" fill="white" stroke="#171717" stroke-width="2"/>
+<text x="750" y="610" text-anchor="middle" dominant-baseline="middle" font-family="Arial,Helvetica,sans-serif" font-size="23" fill="#171717">owns types</text>
+<polygon points="1150,563 1258,610 1150,657 1042,610" fill="white" stroke="#171717" stroke-width="2"/>
+<text x="1150" y="610" text-anchor="middle" dominant-baseline="middle" font-family="Arial,Helvetica,sans-serif" font-size="23" fill="#171717">owns units</text>
+<polygon points="750,853 858,900 750,947 642,900" fill="white" stroke="#171717" stroke-width="2"/>
+<text x="750" y="900" text-anchor="middle" dominant-baseline="middle" font-family="Arial,Helvetica,sans-serif" font-size="23" fill="#171717">classifies</text>
+<rect x="230" y="334" width="240" height="72" fill="#F0F6F3" stroke="#1F6F5F" stroke-width="2.5"/>
+<text x="350" y="361" text-anchor="middle" dominant-baseline="middle" font-family="Arial,Helvetica,sans-serif" font-size="28" fill="#171717" font-weight="600">User</text>
+<text x="350" y="389" text-anchor="middle" dominant-baseline="middle" font-family="Arial,Helvetica,sans-serif" font-size="19" fill="#5E6462">Django auth</text>
+<rect x="1030" y="334" width="240" height="72" fill="#F0F6F3" stroke="#1F6F5F" stroke-width="2.5"/>
+<text x="1150" y="361" text-anchor="middle" dominant-baseline="middle" font-family="Arial,Helvetica,sans-serif" font-size="28" fill="#171717" font-weight="600">Shop</text>
+<text x="1150" y="389" text-anchor="middle" dominant-baseline="middle" font-family="Arial,Helvetica,sans-serif" font-size="19" fill="#5E6462">inventory app</text>
+<rect x="230" y="864" width="240" height="72" fill="#F0F6F3" stroke="#1F6F5F" stroke-width="2.5"/>
+<text x="350" y="891" text-anchor="middle" dominant-baseline="middle" font-family="Arial,Helvetica,sans-serif" font-size="28" fill="#171717" font-weight="600">EquipmentType</text>
+<text x="350" y="919" text-anchor="middle" dominant-baseline="middle" font-family="Arial,Helvetica,sans-serif" font-size="19" fill="#5E6462">inventory app</text>
+<rect x="1030" y="864" width="240" height="72" fill="#F0F6F3" stroke="#1F6F5F" stroke-width="2.5"/>
+<text x="1150" y="891" text-anchor="middle" dominant-baseline="middle" font-family="Arial,Helvetica,sans-serif" font-size="28" fill="#171717" font-weight="600">EquipmentUnit</text>
+<text x="1150" y="919" text-anchor="middle" dominant-baseline="middle" font-family="Arial,Helvetica,sans-serif" font-size="19" fill="#5E6462">inventory app</text>
+<ellipse cx="200" cy="220" rx="65" ry="29" fill="white" stroke="#171717" stroke-width="1.6"/>
+<text x="200" y="220" text-anchor="middle" dominant-baseline="middle" font-family="Arial,Helvetica,sans-serif" font-size="24" fill="#171717" text-decoration="underline">id</text>
+<ellipse cx="460" cy="220" rx="105" ry="29" fill="white" stroke="#171717" stroke-width="1.6"/>
+<text x="460" y="220" text-anchor="middle" dominant-baseline="middle" font-family="Arial,Helvetica,sans-serif" font-size="24" fill="#171717">username</text>
+<ellipse cx="820" cy="210" rx="65" ry="29" fill="white" stroke="#171717" stroke-width="1.6"/>
+<text x="820" y="210" text-anchor="middle" dominant-baseline="middle" font-family="Arial,Helvetica,sans-serif" font-size="24" fill="#171717" text-decoration="underline">id</text>
+<ellipse cx="1040" cy="180" rx="85" ry="29" fill="white" stroke="#171717" stroke-width="1.6"/>
+<text x="1040" y="180" text-anchor="middle" dominant-baseline="middle" font-family="Arial,Helvetica,sans-serif" font-size="24" fill="#171717">name</text>
+<ellipse cx="1260" cy="180" rx="100" ry="29" fill="white" stroke="#171717" stroke-width="1.6"/>
+<text x="1260" y="180" text-anchor="middle" dominant-baseline="middle" font-family="Arial,Helvetica,sans-serif" font-size="24" fill="#171717">contact</text>
+<ellipse cx="1490" cy="260" rx="125" ry="29" fill="white" stroke="#171717" stroke-width="1.6"/>
+<text x="1490" y="260" text-anchor="middle" dominant-baseline="middle" font-family="Arial,Helvetica,sans-serif" font-size="24" fill="#171717">description</text>
+<ellipse cx="1490" cy="380" rx="170" ry="29" fill="white" stroke="#171717" stroke-width="1.6"/>
+<text x="1490" y="380" text-anchor="middle" dominant-baseline="middle" font-family="Arial,Helvetica,sans-serif" font-size="24" fill="#171717">collection_address</text>
+<ellipse cx="1490" cy="500" rx="145" ry="29" fill="white" stroke="#171717" stroke-width="1.6"/>
+<text x="1490" y="500" text-anchor="middle" dominant-baseline="middle" font-family="Arial,Helvetica,sans-serif" font-size="24" fill="#171717">collection_area</text>
+<ellipse cx="1490" cy="620" rx="150" ry="29" fill="white" stroke="#171717" stroke-width="1.6"/>
+<text x="1490" y="620" text-anchor="middle" dominant-baseline="middle" font-family="Arial,Helvetica,sans-serif" font-size="24" fill="#171717">approval_status</text>
+<ellipse cx="100" cy="710" rx="65" ry="29" fill="white" stroke="#171717" stroke-width="1.6"/>
+<text x="100" y="710" text-anchor="middle" dominant-baseline="middle" font-family="Arial,Helvetica,sans-serif" font-size="24" fill="#171717" text-decoration="underline">id</text>
+<ellipse cx="100" cy="900" rx="85" ry="29" fill="white" stroke="#171717" stroke-width="1.6"/>
+<text x="100" y="900" text-anchor="middle" dominant-baseline="middle" font-family="Arial,Helvetica,sans-serif" font-size="24" fill="#171717">name</text>
+<ellipse cx="180" cy="1080" rx="145" ry="29" fill="white" stroke="#171717" stroke-width="1.6"/>
+<text x="180" y="1080" text-anchor="middle" dominant-baseline="middle" font-family="Arial,Helvetica,sans-serif" font-size="24" fill="#171717">description</text>
+<ellipse cx="1490" cy="780" rx="65" ry="29" fill="white" stroke="#171717" stroke-width="1.6"/>
+<text x="1490" y="780" text-anchor="middle" dominant-baseline="middle" font-family="Arial,Helvetica,sans-serif" font-size="24" fill="#171717" text-decoration="underline">id</text>
+<ellipse cx="1510" cy="900" rx="85" ry="29" fill="white" stroke="#171717" stroke-width="1.6"/>
+<text x="1510" y="900" text-anchor="middle" dominant-baseline="middle" font-family="Arial,Helvetica,sans-serif" font-size="24" fill="#171717">code</text>
+<ellipse cx="1450" cy="1030" rx="85" ry="29" fill="white" stroke="#171717" stroke-width="1.6"/>
+<text x="1450" y="1030" text-anchor="middle" dominant-baseline="middle" font-family="Arial,Helvetica,sans-serif" font-size="24" fill="#171717">state</text>
+<ellipse cx="1170" cy="1100" rx="90" ry="29" fill="white" stroke="#171717" stroke-width="1.6"/>
+<text x="1170" y="1100" text-anchor="middle" dominant-baseline="middle" font-family="Arial,Helvetica,sans-serif" font-size="24" fill="#171717">notes</text>
+<polyline points="50,1168 1650,1168" fill="none" stroke="#D8D8D4" stroke-width="1"/>
+<text x="50" y="1200" text-anchor="start" dominant-baseline="middle" font-family="Arial,Helvetica,sans-serif" font-size="23" fill="#171717">Rectangles = entities   •   Diamonds = relationships   •   Ovals = attributes   •   Underline = primary key</text>
+<text x="50" y="1238" text-anchor="start" dominant-baseline="middle" font-family="Arial,Helvetica,sans-serif" font-size="23" fill="#171717">(min,max): (0,N) means zero or many; (1,1) means exactly one. A user may own zero or one shop.</text>
+<text x="50" y="1276" text-anchor="start" dominant-baseline="middle" font-family="Arial,Helvetica,sans-serif" font-size="23" fill="#171717">Rules: unit and type belong to the same shop; (shop, code) is unique. FK columns are shown as relationships.</text>
+<text x="50" y="1314" text-anchor="start" dominant-baseline="middle" font-family="Arial,Helvetica,sans-serif" font-size="21" fill="#5E6462">User attributes are abbreviated. Storefront has no database models yet; packages/bookings are proposed, not shown as implemented.</text>
+</svg>

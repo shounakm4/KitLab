@@ -1,0 +1,106 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1700" height="1260" viewBox="0 0 1700 1260"><title>D · Allocations, collection, returns and maintenance</title><rect width="100%" height="100%" fill="white"/><text x="40" y="42" text-anchor="start" dominant-baseline="middle" font-family="Arial,Helvetica,sans-serif" font-size="33" fill="#171717" font-weight="600">D · Allocations, collection, returns and maintenance</text>
+<text x="40" y="82" text-anchor="start" dominant-baseline="middle" font-family="Arial,Helvetica,sans-serif" font-size="21" fill="#5E6462">BookingEvent records lifecycle actor/time. ReturnInspection records each allocated unit returned.</text>
+<polyline points="250,240 525,240 800,240" fill="none" stroke="#171717" stroke-width="1.8"/>
+<polyline points="1350,240 1075,240 800,240" fill="none" stroke="#171717" stroke-width="1.8"/>
+<polyline points="250,240 250,440 250,650" fill="none" stroke="#171717" stroke-width="1.8"/>
+<polyline points="250,1010 250,830 250,650" fill="none" stroke="#171717" stroke-width="1.8"/>
+<polyline points="800,240 800,440 800,650" fill="none" stroke="#171717" stroke-width="1.8"/>
+<polyline points="1350,240 1350,440 1350,650" fill="none" stroke="#171717" stroke-width="1.8"/>
+<polyline points="1350,1010 1075,830 800,650" fill="none" stroke="#171717" stroke-width="1.8"/>
+<polyline points="1350,1010 1350,830 1350,650" fill="none" stroke="#171717" stroke-width="1.8"/>
+<polyline points="800,240 660,130" fill="none" stroke="#5E6462" stroke-width="1.3"/>
+<polyline points="800,240 940,130" fill="none" stroke="#5E6462" stroke-width="1.3"/>
+<polyline points="250,650 470,760" fill="none" stroke="#5E6462" stroke-width="1.3"/>
+<polyline points="250,650 470,940" fill="none" stroke="#5E6462" stroke-width="1.3"/>
+<polyline points="800,650 800,790" fill="none" stroke="#5E6462" stroke-width="1.3"/>
+<polyline points="1350,650 1560,750" fill="none" stroke="#5E6462" stroke-width="1.3"/>
+<polyline points="1350,650 1540,920" fill="none" stroke="#5E6462" stroke-width="1.3"/>
+<polygon points="525,207 619,240 525,273 431,240" fill="white" stroke="#171717" stroke-width="1.8"/>
+<text x="525" y="240" text-anchor="middle" dominant-baseline="middle" font-family="Arial,Helvetica,sans-serif" font-size="20" fill="#171717">reserves</text>
+<rect x="374.0" y="172.0" width="56.0" height="26.0" fill="white"/>
+<text x="402.0" y="185.0" text-anchor="middle" dominant-baseline="middle" font-family="Arial,Helvetica,sans-serif" font-size="20" fill="#171717" font-weight="600">(1,N)</text>
+<rect x="620.75" y="172.0" width="52.5" height="26.0" fill="white"/>
+<text x="647.0" y="185.0" text-anchor="middle" dominant-baseline="middle" font-family="Arial,Helvetica,sans-serif" font-size="20" fill="#171717" font-weight="600">(1,1)</text>
+<polygon points="1075,207 1170.6,240 1075,273 979.4,240" fill="white" stroke="#171717" stroke-width="1.8"/>
+<text x="1075" y="240" text-anchor="middle" dominant-baseline="middle" font-family="Arial,Helvetica,sans-serif" font-size="20" fill="#171717">allocated as</text>
+<rect x="1170.0" y="172.0" width="56.0" height="26.0" fill="white"/>
+<text x="1198.0" y="185.0" text-anchor="middle" dominant-baseline="middle" font-family="Arial,Helvetica,sans-serif" font-size="20" fill="#171717" font-weight="600">(0,N)</text>
+<rect x="926.75" y="172.0" width="52.5" height="26.0" fill="white"/>
+<text x="953.0" y="185.0" text-anchor="middle" dominant-baseline="middle" font-family="Arial,Helvetica,sans-serif" font-size="20" fill="#171717" font-weight="600">(1,1)</text>
+<polygon points="250,407 344,440 250,473 156,440" fill="white" stroke="#171717" stroke-width="1.8"/>
+<text x="250" y="440" text-anchor="middle" dominant-baseline="middle" font-family="Arial,Helvetica,sans-serif" font-size="20" fill="#171717">has event</text>
+<rect x="258.0" y="323.0" width="56.0" height="26.0" fill="white"/>
+<text x="286.0" y="336.0" text-anchor="middle" dominant-baseline="middle" font-family="Arial,Helvetica,sans-serif" font-size="20" fill="#171717" font-weight="600">(1,N)</text>
+<rect x="259.75" y="536.2" width="52.5" height="26.0" fill="white"/>
+<text x="286.0" y="549.2" text-anchor="middle" dominant-baseline="middle" font-family="Arial,Helvetica,sans-serif" font-size="20" fill="#171717" font-weight="600">(1,1)</text>
+<polygon points="250,797 344,830 250,863 156,830" fill="white" stroke="#171717" stroke-width="1.8"/>
+<text x="250" y="830" text-anchor="middle" dominant-baseline="middle" font-family="Arial,Helvetica,sans-serif" font-size="20" fill="#171717">performs</text>
+<rect x="258.0" y="910.6" width="56.0" height="26.0" fill="white"/>
+<text x="286.0" y="923.6" text-anchor="middle" dominant-baseline="middle" font-family="Arial,Helvetica,sans-serif" font-size="20" fill="#171717" font-weight="600">(0,N)</text>
+<rect x="259.75" y="723.4" width="52.5" height="26.0" fill="white"/>
+<text x="286.0" y="736.4" text-anchor="middle" dominant-baseline="middle" font-family="Arial,Helvetica,sans-serif" font-size="20" fill="#171717" font-weight="600">(1,1)</text>
+<polygon points="800,407 895.6,440 800,473 704.4,440" fill="white" stroke="#171717" stroke-width="1.8"/>
+<text x="800" y="440" text-anchor="middle" dominant-baseline="middle" font-family="Arial,Helvetica,sans-serif" font-size="20" fill="#171717">inspected by</text>
+<rect x="809.75" y="323.0" width="52.5" height="26.0" fill="white"/>
+<text x="836.0" y="336.0" text-anchor="middle" dominant-baseline="middle" font-family="Arial,Helvetica,sans-serif" font-size="20" fill="#171717" font-weight="600">(0,1)</text>
+<rect x="809.75" y="536.2" width="52.5" height="26.0" fill="white"/>
+<text x="836.0" y="549.2" text-anchor="middle" dominant-baseline="middle" font-family="Arial,Helvetica,sans-serif" font-size="20" fill="#171717" font-weight="600">(1,1)</text>
+<polygon points="1350,407 1444,440 1350,473 1256,440" fill="white" stroke="#171717" stroke-width="1.8"/>
+<text x="1350" y="440" text-anchor="middle" dominant-baseline="middle" font-family="Arial,Helvetica,sans-serif" font-size="20" fill="#171717">has history</text>
+<rect x="1358.0" y="323.0" width="56.0" height="26.0" fill="white"/>
+<text x="1386.0" y="336.0" text-anchor="middle" dominant-baseline="middle" font-family="Arial,Helvetica,sans-serif" font-size="20" fill="#171717" font-weight="600">(0,N)</text>
+<rect x="1359.75" y="536.2" width="52.5" height="26.0" fill="white"/>
+<text x="1386.0" y="549.2" text-anchor="middle" dominant-baseline="middle" font-family="Arial,Helvetica,sans-serif" font-size="20" fill="#171717" font-weight="600">(1,1)</text>
+<polygon points="1075,797 1169,830 1075,863 981,830" fill="white" stroke="#171717" stroke-width="1.8"/>
+<text x="1075" y="830" text-anchor="middle" dominant-baseline="middle" font-family="Arial,Helvetica,sans-serif" font-size="20" fill="#171717">records</text>
+<rect x="1170.0" y="842.5090909090909" width="56.0" height="26.0" fill="white"/>
+<text x="1198.0" y="855.5090909090909" text-anchor="middle" dominant-baseline="middle" font-family="Arial,Helvetica,sans-serif" font-size="20" fill="#171717" font-weight="600">(0,N)</text>
+<rect x="940.75" y="691.309090909091" width="52.5" height="26.0" fill="white"/>
+<text x="967.0" y="704.309090909091" text-anchor="middle" dominant-baseline="middle" font-family="Arial,Helvetica,sans-serif" font-size="20" fill="#171717" font-weight="600">(1,1)</text>
+<polygon points="1350,797 1444,830 1350,863 1256,830" fill="white" stroke="#171717" stroke-width="1.8"/>
+<text x="1350" y="830" text-anchor="middle" dominant-baseline="middle" font-family="Arial,Helvetica,sans-serif" font-size="20" fill="#171717">records</text>
+<rect x="1358.0" y="910.6" width="56.0" height="26.0" fill="white"/>
+<text x="1386.0" y="923.6" text-anchor="middle" dominant-baseline="middle" font-family="Arial,Helvetica,sans-serif" font-size="20" fill="#171717" font-weight="600">(0,N)</text>
+<rect x="1359.75" y="723.4" width="52.5" height="26.0" fill="white"/>
+<text x="1386.0" y="736.4" text-anchor="middle" dominant-baseline="middle" font-family="Arial,Helvetica,sans-serif" font-size="20" fill="#171717" font-weight="600">(1,1)</text>
+<rect x="138.0" y="206" width="224" height="68" fill="white" stroke="#171717" stroke-width="2" stroke-dasharray="8 5"/>
+<text x="250" y="232" text-anchor="middle" dominant-baseline="middle" font-family="Arial,Helvetica,sans-serif" font-size="25" fill="#171717" font-weight="600">Booking</text>
+<text x="250" y="258" text-anchor="middle" dominant-baseline="middle" font-family="Arial,Helvetica,sans-serif" font-size="17" fill="#5E6462">proposed record</text>
+<rect x="687.0" y="206" width="226" height="68" fill="white" stroke="#171717" stroke-width="2" stroke-dasharray="8 5"/>
+<text x="800" y="232" text-anchor="middle" dominant-baseline="middle" font-family="Arial,Helvetica,sans-serif" font-size="25" fill="#171717" font-weight="600">UnitAllocation</text>
+<text x="800" y="258" text-anchor="middle" dominant-baseline="middle" font-family="Arial,Helvetica,sans-serif" font-size="17" fill="#5E6462">proposed record</text>
+<rect x="1238.0" y="206" width="224" height="68" fill="#F0F6F3" stroke="#1F6F5F" stroke-width="2"/>
+<text x="1350" y="232" text-anchor="middle" dominant-baseline="middle" font-family="Arial,Helvetica,sans-serif" font-size="25" fill="#171717" font-weight="600">EquipmentUnit</text>
+<text x="1350" y="258" text-anchor="middle" dominant-baseline="middle" font-family="Arial,Helvetica,sans-serif" font-size="17" fill="#5E6462">implemented</text>
+<rect x="138.0" y="616" width="224" height="68" fill="white" stroke="#171717" stroke-width="2" stroke-dasharray="8 5"/>
+<text x="250" y="642" text-anchor="middle" dominant-baseline="middle" font-family="Arial,Helvetica,sans-serif" font-size="25" fill="#171717" font-weight="600">BookingEvent</text>
+<text x="250" y="668" text-anchor="middle" dominant-baseline="middle" font-family="Arial,Helvetica,sans-serif" font-size="17" fill="#5E6462">proposed record</text>
+<rect x="673.0" y="616" width="254" height="68" fill="white" stroke="#171717" stroke-width="2" stroke-dasharray="8 5"/>
+<text x="800" y="642" text-anchor="middle" dominant-baseline="middle" font-family="Arial,Helvetica,sans-serif" font-size="25" fill="#171717" font-weight="600">ReturnInspection</text>
+<text x="800" y="668" text-anchor="middle" dominant-baseline="middle" font-family="Arial,Helvetica,sans-serif" font-size="17" fill="#5E6462">proposed record</text>
+<rect x="1223.0" y="616" width="254" height="68" fill="white" stroke="#171717" stroke-width="2" stroke-dasharray="8 5"/>
+<text x="1350" y="642" text-anchor="middle" dominant-baseline="middle" font-family="Arial,Helvetica,sans-serif" font-size="25" fill="#171717" font-weight="600">MaintenanceEvent</text>
+<text x="1350" y="668" text-anchor="middle" dominant-baseline="middle" font-family="Arial,Helvetica,sans-serif" font-size="17" fill="#5E6462">proposed record</text>
+<rect x="138.0" y="976" width="224" height="68" fill="#F0F6F3" stroke="#1F6F5F" stroke-width="2"/>
+<text x="250" y="1002" text-anchor="middle" dominant-baseline="middle" font-family="Arial,Helvetica,sans-serif" font-size="25" fill="#171717" font-weight="600">User</text>
+<text x="250" y="1028" text-anchor="middle" dominant-baseline="middle" font-family="Arial,Helvetica,sans-serif" font-size="17" fill="#5E6462">implemented</text>
+<rect x="1238.0" y="976" width="224" height="68" fill="white" stroke="#171717" stroke-width="2" stroke-dasharray="8 5"/>
+<text x="1350" y="1002" text-anchor="middle" dominant-baseline="middle" font-family="Arial,Helvetica,sans-serif" font-size="25" fill="#171717" font-weight="600">Shop Owner</text>
+<text x="1350" y="1028" text-anchor="middle" dominant-baseline="middle" font-family="Arial,Helvetica,sans-serif" font-size="17" fill="#5E6462">role · from A</text>
+<ellipse cx="660" cy="130" rx="90.0" ry="25" fill="white" stroke="#171717" stroke-width="1.4"/>
+<text x="660" y="130" text-anchor="middle" dominant-baseline="middle" font-family="Arial,Helvetica,sans-serif" font-size="21" fill="#171717">start_date</text>
+<ellipse cx="940" cy="130" rx="77.0" ry="25" fill="white" stroke="#171717" stroke-width="1.4"/>
+<text x="940" y="130" text-anchor="middle" dominant-baseline="middle" font-family="Arial,Helvetica,sans-serif" font-size="21" fill="#171717">end_date</text>
+<ellipse cx="470" cy="760" rx="65" ry="25" fill="white" stroke="#171717" stroke-width="1.4"/>
+<text x="470" y="760" text-anchor="middle" dominant-baseline="middle" font-family="Arial,Helvetica,sans-serif" font-size="21" fill="#171717">action</text>
+<ellipse cx="470" cy="940" rx="83.5" ry="25" fill="white" stroke="#171717" stroke-width="1.4"/>
+<text x="470" y="940" text-anchor="middle" dominant-baseline="middle" font-family="Arial,Helvetica,sans-serif" font-size="21" fill="#171717">timestamp</text>
+<ellipse cx="800" cy="790" rx="83.5" ry="25" fill="white" stroke="#171717" stroke-width="1.4"/>
+<text x="800" y="790" text-anchor="middle" dominant-baseline="middle" font-family="Arial,Helvetica,sans-serif" font-size="21" fill="#171717">condition</text>
+<ellipse cx="1560" cy="750" rx="65" ry="25" fill="white" stroke="#171717" stroke-width="1.4"/>
+<text x="1560" y="750" text-anchor="middle" dominant-baseline="middle" font-family="Arial,Helvetica,sans-serif" font-size="21" fill="#171717">action</text>
+<ellipse cx="1540" cy="920" rx="65" ry="25" fill="white" stroke="#171717" stroke-width="1.4"/>
+<text x="1540" y="920" text-anchor="middle" dominant-baseline="middle" font-family="Arial,Helvetica,sans-serif" font-size="21" fill="#171717">reason</text>
+<polyline points="40,1138 1660,1138" fill="none" stroke="#D8D8D4" stroke-width="1"/>
+<text x="40" y="1165" text-anchor="start" dominant-baseline="middle" font-family="Arial,Helvetica,sans-serif" font-size="19" fill="#5E6462">UnitAllocation uniquely pairs Booking + Unit and carries reserved dates. Cancelled reservations remain as history but do not block.</text>
+<text x="40" y="1190" text-anchor="start" dominant-baseline="middle" font-family="Arial,Helvetica,sans-serif" font-size="19" fill="#5E6462">No inspection means still outstanding; Good/Damaged are return results. Repair events restore Active without removing reservations.</text></svg>
