@@ -10,40 +10,57 @@
   <h1>Browse kits for your next event</h1>
   <p class="intro">Pick a ready-made kit from a local shop and collect it on the day.</p>
 
-  {# this form only shows the filter fields for now, filtering is wired up later #}
-  {# method get puts the choices in the web address, for example ?category=karaoke #}
+  {# the form sends the choices in the web address, for example ?category=karaoke #}
+  {# each box shows what the customer chose last time, so the filters do not reset #}
   <form class="filter-panel" method="get">
     <div class="field">
       <label for="category">Category</label>
       <select id="category" name="category">
         <option value="">All categories</option>
-        <option>Movie night</option>
-        <option>Birthday</option>
-        <option>Karaoke</option>
+        {# selected marks the option that matches the current choice #}
+        {% for category in categories %}
+          <option value="{{ category }}" {% if category == selected_category %}selected{% endif %}>{{ category }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="field">
+      <label for="shop">Shop</label>
+      <select id="shop" name="shop">
+        <option value="">All shops</option>
+        {% for shop in shops %}
+          <option value="{{ shop }}" {% if shop == selected_shop %}selected{% endif %}>{{ shop }}</option>
+        {% endfor %}
       </select>
     </div>
     <div class="field">
       <label for="start">Start date</label>
-      <input id="start" type="date" name="start">
+      <input id="start" type="date" name="start" value="{{ start }}">
     </div>
     <div class="field">
       <label for="end">End date</label>
-      <input id="end" type="date" name="end">
+      <input id="end" type="date" name="end" value="{{ end }}">
     </div>
     <div class="field">
       <label for="max_price">Max price per day ($)</label>
-      <input id="max_price" type="number" name="max_price" min="0">
+      <input id="max_price" type="number" name="max_price" min="0" value="{{ max_price }}">
     </div>
     <button class="button" type="submit">Apply filters</button>
   </form>
 
-  {# the length filter counts how many kits are in the list #}
-  <h2>{{ packages|length }} kits available</h2>
+  {# the length filter counts the kits and pluralize adds an s when the number is not 1 #}
+  <h2>{{ packages|length }} kit{{ packages|length|pluralize }} found</h2>
 
   <div class="package-grid">
     {# for repeats the card once for every kit in the list #}
     {% for package in packages %}
       {% include "partials/package_card.html" %}
+    {% empty %}
+      {# empty runs when the list has no kits, so the customer sees a message and a way out #}
+      <div class="empty-state">
+        <strong>No kits match your filters</strong>
+        <p>Try a different category or a higher price, or start again.</p>
+        <a class="button button-secondary" href="{% url 'home' %}">Clear filters</a>
+      </div>
     {% endfor %}
   </div>
 {% endblock %}
