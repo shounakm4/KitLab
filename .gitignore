@@ -13,3 +13,10 @@ staticfiles/
 
 # macOS
 .DS_Store
+
+# Course assignment brief must remain local.
+/IS2108 - AY2627S1 - Pair Project.pdf
+
+# Local assistant instructions and detailed AI-use evidence.
+/AGENTS.md
+/docs/ai-use/
