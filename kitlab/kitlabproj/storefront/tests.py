@@ -4,11 +4,14 @@ from decimal import Decimal
 from django.test import SimpleTestCase
 from django.urls import reverse
 
+from .availability import check_availability
 from .quote import count_rental_days, get_quote
 
 # a small kit and add-on that only the tests use
 KIT = {"title": "Test Kit", "price": Decimal("40.00")}
 ADDON = {"name": "Test Light", "price": Decimal("10.00")}
+# kit number 1 has made up bookings on 8 and 9 nov, see availability.py
+BLOCKED_KIT = {"id": 1, "title": "Blocked Kit", "price": Decimal("40.00")}
 
 
 class QuoteTests(SimpleTestCase):
@@ -81,3 +84,53 @@ class HomeFilterTests(SimpleTestCase):
     def test_chosen_filters_stay_in_the_form(self):
         response = self.get_home(category="Birthday")
         self.assertEqual(response.context["selected_category"], "Birthday")
+
+
+class AvailabilityTests(SimpleTestCase):
+    def test_free_dates_are_available(self):
+        result = check_availability(BLOCKED_KIT, date(2026, 11, 5), date(2026, 11, 7))
+        self.assertTrue(result["available"])
+        self.assertEqual(result["shortages"], [])
+
+    def test_booked_dates_are_not_available(self):
+        result = check_availability(BLOCKED_KIT, date(2026, 11, 8), date(2026, 11, 8))
+        self.assertFalse(result["available"])
+        # the shortage names the equipment type that ran out
+        self.assertEqual(result["shortages"][0]["available"], 0)
+
+    def test_end_day_of_a_rental_counts_as_booked(self):
+        # ending on the 8th clashes with the booking that starts on the 8th
+        result = check_availability(BLOCKED_KIT, date(2026, 11, 6), date(2026, 11, 8))
+        self.assertFalse(result["available"])
+
+    def test_other_kits_are_not_blocked(self):
+        other_kit = {"id": 2, "title": "Other Kit", "price": Decimal("40.00")}
+        result = check_availability(other_kit, date(2026, 11, 8), date(2026, 11, 9))
+        self.assertTrue(result["available"])
+
+    def test_quote_for_booked_dates_has_no_price(self):
+        quote = get_quote(BLOCKED_KIT, date(2026, 11, 8), date(2026, 11, 9), [])
+        self.assertFalse(quote["available"])
+        self.assertEqual(quote["total"], Decimal("0.00"))
+        self.assertIn("booked", quote["reason"])
+
+
+class KitPageTests(SimpleTestCase):
+    def test_published_kit_page_opens(self):
+        response = self.client.get(reverse("package_detail", args=[1]))
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "Movie Night Kit")
+
+    def test_draft_kit_page_is_not_found(self):
+        # kit 4 is a draft, customers must not reach it by typing the address
+        response = self.client.get(reverse("package_detail", args=[4]))
+        self.assertEqual(response.status_code, 404)
+
+    def test_draft_kit_is_not_in_the_catalogue(self):
+        response = self.client.get(reverse("home"))
+        titles = [kit["title"] for kit in response.context["packages"]]
+        self.assertNotIn("Draft Garden Kit", titles)
+
+    def test_unknown_kit_is_not_found(self):
+        response = self.client.get(reverse("package_detail", args=[99]))
+        self.assertEqual(response.status_code, 404)
