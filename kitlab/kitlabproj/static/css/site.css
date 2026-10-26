@@ -734,6 +734,12 @@ legend {
 
 /* Sign out submits a protected form while matching the navigation links. */
 .main-nav form { margin: 0; }
+
+/* keep quote errors close to the fields the customer needs to fix */
+.quote-form .errorlist { color: #8b2525; padding-left: 20px; }
+.quote-form [aria-invalid="true"] { border-color: #8b2525; }
+.quote-result { margin-top: 24px; border-top: 1px solid var(--border); padding-top: 16px; }
+.button:disabled { opacity: 0.6; cursor: not-allowed; }
 .nav-button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
 .nav-button:hover { text-decoration: underline; }
 .nav-button:focus-visible { outline: 3px solid var(--teal); outline-offset: 4px; }

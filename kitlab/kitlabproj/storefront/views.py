@@ -1,8 +1,5 @@
 # decimal keeps prices exact to the cent, the team agreed all money uses it
 from decimal import Decimal
-# date makes a proper date object, which we can do maths with
-from datetime import date
-
 # http404 lets us show django's "not found" page when a kit does not exist
 from django.http import Http404
 # render fills in a template with our data and sends back the html page
@@ -10,6 +7,7 @@ from django.shortcuts import render
 
 # get_quote works out the days and the price, see quote.py
 from .quote import get_quote
+from .forms import QuoteForm
 
 # made up shops, kits and add-ons so we can design the screens before the database models exist
 # the field names match the models the team agreed on, so later we only change where the data comes from
@@ -161,7 +159,30 @@ def package_detail(request, package_id):
     # no published kit had that id, so show the not found page
     if package is None:
         raise Http404("Kit not found")
-    return render(request, "storefront/package_detail.html", {"package": package})
+    context = quote_context(request, package)
+    return render(request, "storefront/package_detail.html", context)
+
+
+def quote_context(request, package):
+    # an empty form should not show errors before the customer has tried it
+    form = QuoteForm(request.GET if request.GET else None, package=package)
+    context = {"package": package, "form": form, "quote": None}
+    if form.is_bound and form.is_valid():
+        # take prices from our kit data, never from numbers sent by the browser
+        addons = [
+            addon for addon in package["addons"]
+            if str(addon["id"]) in form.cleaned_data["addon"]
+        ]
+        start_date = form.cleaned_data["start"]
+        end_date = form.cleaned_data["end"]
+        context.update({
+            "quote": get_quote(package, start_date, end_date, addons),
+            "start_date": start_date,
+            "end_date": end_date,
+            # keep both dates and every selected checkbox in the next page's link
+            "quote_query": request.GET.urlencode(),
+        })
+    return context
 
 
 def checkout(request, package_id):
@@ -170,22 +191,10 @@ def checkout(request, package_id):
     if package is None:
         raise Http404("Kit not found")
 
-    # made up choices so we can see what the screen looks like
-    # later these come from what the customer picked on the detail page
-    start_date = date(2026, 11, 5)
-    end_date = date(2026, 11, 7)
-    addons = [package["addons"][0]]
-
-    # the server works out the price so the customer cannot change it in the browser
-    # all the maths lives in get_quote, the view only asks for the answer
-    quote = get_quote(package, start_date, end_date, addons)
-
-    context = {
-        "package": package,
-        "quote": quote,
-        "start_date": start_date,
-        "end_date": end_date,
-    }
+    # check everything again because the customer can edit the checkout url too
+    context = quote_context(request, package)
+    if context["quote"] is None or not context["quote"]["available"]:
+        return render(request, "storefront/package_detail.html", context)
     return render(request, "storefront/checkout.html", context)
 
 

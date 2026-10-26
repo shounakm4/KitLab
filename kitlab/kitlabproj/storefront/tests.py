@@ -1,5 +1,7 @@
 from datetime import date
 from decimal import Decimal
+from copy import deepcopy
+from unittest.mock import patch
 
 from django.test import SimpleTestCase
 from django.urls import reverse
@@ -134,3 +136,111 @@ class KitPageTests(SimpleTestCase):
     def test_unknown_kit_is_not_found(self):
         response = self.client.get(reverse("package_detail", args=[99]))
         self.assertEqual(response.status_code, 404)
+
+
+class QuotePageTests(SimpleTestCase):
+    def setUp(self):
+        # keep today's date fixed so these checks still work after november
+        today = patch("storefront.forms.timezone.localdate", return_value=date(2026, 11, 1))
+        today.start()
+        self.addCleanup(today.stop)
+        self.choices = {"start": "2026-11-05", "end": "2026-11-07", "addon": ["1"]}
+        self.detail_url = reverse("package_detail", args=[1])
+        self.checkout_url = reverse("checkout", args=[1])
+
+    def test_first_visit_has_no_errors_or_quote(self):
+        response = self.client.get(self.detail_url)
+        self.assertFalse(response.context["form"].is_bound)
+        self.assertIsNone(response.context["quote"])
+        self.assertContains(response, 'min="2026-11-02"')
+
+    def test_quote_uses_selected_dates_and_all_selected_addons(self):
+        self.choices["addon"] = ["1", "2"]
+        response = self.client.get(self.detail_url, self.choices)
+        self.assertEqual(response.context["quote"]["total"], Decimal("174.00"))
+        self.assertEqual(response.context["form"]["addon"].value(), ["1", "2"])
+        self.assertContains(response, 'value="2026-11-05"')
+        self.assertContains(response, "Review quote")
+
+    def test_quote_without_addons_and_same_day_rental(self):
+        response = self.client.get(self.detail_url, {"start": "2026-11-05", "end": "2026-11-05"})
+        self.assertEqual(response.context["quote"]["rental_days"], 1)
+        self.assertEqual(response.context["quote"]["total"], Decimal("40.00"))
+
+    def test_missing_and_invalid_dates_do_not_reach_quote_calculation(self):
+        for field, value in [("start", ""), ("end", ""), ("start", "bad"), ("end", "2026-02-30")]:
+            with self.subTest(field=field, value=value), patch("storefront.views.get_quote") as calculate:
+                response = self.client.get(self.detail_url, {**self.choices, field: value})
+                self.assertIn(field, response.context["form"].errors)
+                self.assertIsNone(response.context["quote"])
+                calculate.assert_not_called()
+
+    def test_today_and_past_start_dates_are_refused(self):
+        for start in ["2026-11-01", "2026-10-31"]:
+            response = self.client.get(self.detail_url, {**self.choices, "start": start})
+            self.assertContains(response, "Choose tomorrow or a later date.")
+            self.assertIsNone(response.context["quote"])
+
+    def test_tomorrow_is_allowed(self):
+        response = self.client.get(self.detail_url, {"start": "2026-11-02", "end": "2026-11-02"})
+        self.assertTrue(response.context["quote"]["available"])
+
+    def test_reversed_dates_keep_choices_and_show_error(self):
+        response = self.client.get(self.detail_url, {**self.choices, "end": "2026-11-04"})
+        self.assertContains(response, "The end date cannot be before the start date.")
+        self.assertContains(response, 'value="2026-11-04"')
+        self.assertEqual(response.context["form"]["addon"].value(), ["1"])
+        self.assertNotContains(response, "Review quote")
+
+    def test_foreign_unknown_and_repeated_addon_ids_are_refused(self):
+        for addon in [["3"], ["999"], ["1", "1"], ["1", "3"]]:
+            with self.subTest(addon=addon):
+                response = self.client.get(self.detail_url, {**self.choices, "addon": addon})
+                self.assertIn("addon", response.context["form"].errors)
+                self.assertIsNone(response.context["quote"])
+
+    def test_inactive_addon_is_hidden_and_refused(self):
+        from .views import SAMPLE_PACKAGES
+
+        packages = deepcopy(SAMPLE_PACKAGES)
+        packages[0]["addons"][0]["is_active"] = False
+        with patch("storefront.views.SAMPLE_PACKAGES", packages):
+            response = self.client.get(self.detail_url, self.choices)
+            self.assertIn("addon", response.context["form"].errors)
+            self.assertNotContains(response, "Ambient light set")
+
+    def test_sample_stock_conflict_has_no_review_link(self):
+        response = self.client.get(self.detail_url, {**self.choices, "end": "2026-11-08"})
+        self.assertContains(response, "Unavailable for these dates")
+        self.assertContains(response, "All Full HD projector units are booked")
+        self.assertNotContains(response, "Review quote")
+
+    def test_review_link_carries_choices_to_checkout(self):
+        from urllib.parse import parse_qs
+
+        self.choices["addon"] = ["1", "2"]
+        response = self.client.get(self.detail_url, self.choices)
+        query = response.context["quote_query"]
+        self.assertEqual(parse_qs(query)["addon"], ["1", "2"])
+        review = self.client.get(self.checkout_url + "?" + query)
+        self.assertTemplateUsed(review, "storefront/checkout.html")
+        self.assertEqual(review.context["quote"]["total"], Decimal("174.00"))
+        self.assertEqual(review.context["start_date"], date(2026, 11, 5))
+        self.assertContains(review, "Wireless microphone")
+        self.assertContains(review, 'type="button" disabled')
+
+    def test_checkout_recalculates_price_instead_of_trusting_url(self):
+        response = self.client.get(self.checkout_url, {**self.choices, "total": "0.01", "price": "0.01"})
+        self.assertEqual(response.context["quote"]["total"], Decimal("150.00"))
+
+    def test_checkout_without_valid_available_choices_returns_to_form(self):
+        for choices in [{}, {**self.choices, "addon": "3"}, {**self.choices, "end": "2026-11-08"}]:
+            with self.subTest(choices=choices):
+                response = self.client.get(self.checkout_url, choices)
+                self.assertTemplateUsed(response, "storefront/package_detail.html")
+                self.assertNotContains(response, "Booking confirmation coming soon")
+
+    def test_draft_and_unknown_kits_cannot_reach_checkout(self):
+        for package_id in [4, 99]:
+            response = self.client.get(reverse("checkout", args=[package_id]), self.choices)
+            self.assertEqual(response.status_code, 404)
