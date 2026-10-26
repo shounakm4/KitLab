@@ -8,6 +8,7 @@ from django.shortcuts import render
 # get_quote works out the days and the price, see quote.py
 from .quote import get_quote
 from .forms import QuoteForm
+from .calendar import rental_calendar
 
 # made up shops, kits and add-ons so we can design the screens before the database models exist
 # the field names match the models the team agreed on, so later we only change where the data comes from
@@ -165,8 +166,24 @@ def package_detail(request, package_id):
 
 def quote_context(request, package):
     # an empty form should not show errors before the customer has tried it
-    form = QuoteForm(request.GET if request.GET else None, package=package)
-    context = {"package": package, "form": form, "quote": None}
+    # moving between months keeps the choices without asking for a quote yet
+    browsing_calendar = request.GET.get("browse_calendar") == "1"
+    initial = {
+        "start": request.GET.get("start", ""),
+        "end": request.GET.get("end", ""),
+        "addon": request.GET.getlist("addon"),
+    }
+    data = request.GET if request.GET and not browsing_calendar else None
+    form = QuoteForm(data, initial=initial, package=package)
+    context = {
+        "package": package,
+        "form": form,
+        "quote": None,
+        "calendar": rental_calendar(
+            package, form.earliest_start,
+            request.GET.get("calendar_month", ""), request.GET.get("start", ""),
+        ),
+    }
     if form.is_bound and form.is_valid():
         # take prices from our kit data, never from numbers sent by the browser
         addons = [
