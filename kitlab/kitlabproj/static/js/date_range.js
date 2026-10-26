@@ -1,5 +1,5 @@
 // this file stops the customer picking an end date before the start date
-// it is the only javascript we use so far, everything else is plain django
+// django still checks the dates even when javascript is turned off
 
 // the two date fields on the page
 const startInput = document.getElementById("start");
@@ -37,5 +37,27 @@ if (startInput && endInput) {
   updateLimits(false);
   startInput.addEventListener("change", function () {
     updateLimits(true);
+  });
+}
+
+// let the customer close the message after reading the availability result
+const availabilityNotification = document.getElementById("availability-notification");
+const dismissAvailability = document.getElementById("dismiss-availability");
+if (availabilityNotification && dismissAvailability) {
+  // leave the result visible for four seconds, then fade it out over one second
+  setTimeout(function () {
+    availabilityNotification.classList.add("is-fading");
+    setTimeout(function () {
+      availabilityNotification.hidden = true;
+      // keep keyboard focus on the page if the close button was being used
+      if (document.activeElement === dismissAvailability) {
+        document.querySelector(".quote-form button[type='submit']").focus();
+      }
+    }, 1000);
+  }, 4000);
+
+  dismissAvailability.addEventListener("click", function () {
+    availabilityNotification.hidden = true;
+    document.querySelector(".quote-form button[type='submit']").focus();
   });
 }

@@ -26,6 +26,9 @@ def check_availability(package, start_date, end_date, addons=None):
         # both end days count, so a booking ending on the 8th clashes with one starting on the 8th
         if start_date <= block["end"] and end_date >= block["start"]:
             reason = "All " + block["type_name"] + " units are booked for these dates."
+            # name the known blocked dates so the customer can choose a different period
+            reason += " Booked dates: " + block["start"].strftime("%d %b %Y")
+            reason += " to " + block["end"].strftime("%d %b %Y") + "."
             return {
                 "available": False,
                 "reason": reason,
