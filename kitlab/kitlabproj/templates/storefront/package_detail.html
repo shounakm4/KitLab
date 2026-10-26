@@ -57,6 +57,44 @@
 
       <form method="get" class="quote-form" action="{% url 'package_detail' package.id %}">
         {{ form.non_field_errors }}
+        {# the calendar helps choose dates, the server still checks them on submission #}
+        <div class="rental-calendar" id="rental-calendar" data-range-start="{{ calendar.range_start }}">
+          <div class="calendar-heading">
+            {% if calendar.previous %}
+              <a class="calendar-nav" href="?calendar_month={{ calendar.previous }}&amp;browse_calendar=1" data-month="{{ calendar.previous }}" aria-label="Previous month">&larr;</a>
+            {% else %}
+              <span class="calendar-nav" aria-hidden="true"></span>
+            {% endif %}
+            <strong>{{ calendar.title }}</strong>
+            <a class="calendar-nav" href="?calendar_month={{ calendar.next }}&amp;browse_calendar=1" data-month="{{ calendar.next }}" aria-label="Next month">&rarr;</a>
+          </div>
+          <p class="calendar-help">Click once for a one-day rental, or click a later day to select a range. Click a highlighted day to clear your selection.</p>
+          <div class="calendar-legend">
+            <span class="calendar-key-available">Available</span>
+            <span class="calendar-key-unavailable">Unavailable</span>
+            <span class="calendar-key-selected">Selected</span>
+          </div>
+          <div class="calendar-days">
+            <span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span><span>Sun</span>
+            {% for week in calendar.weeks %}
+              {% for day in week %}
+                {% if day.in_month %}
+                  <button type="button" class="calendar-day {% if day.past %}calendar-day-past{% elif day.available %}calendar-day-available{% else %}calendar-day-unavailable{% endif %}"
+                    data-date="{{ day.date }}" data-available="{{ day.available|yesno:'true,false' }}"
+                    data-range-reason="{{ day.range_reason }}"
+                    aria-label="{{ day.label }}" title="{{ day.label }}" aria-pressed="false"
+                    {% if not day.available %}disabled{% endif %}>{{ day.number }}</button>
+                {% else %}
+                  <span></span>
+                {% endif %}
+              {% endfor %}
+            {% endfor %}
+          </div>
+          <p class="calendar-selection" id="calendar-selection" role="status">Choose your rental dates below or on the calendar.</p>
+          <small>Colours show base kit availability. Selected add-ons are checked with your quote. Grey days cannot be selected.</small>
+          <noscript><p>Use the date fields below to choose your rental dates.</p></noscript>
+        </div>
+        <input type="hidden" name="calendar_month" value="{{ calendar.month }}">
         <div class="two-col">
           <div class="field">
             <label for="start">Start date</label>
@@ -84,12 +122,30 @@
         {% endif %}
         {{ form.addon.errors }}
 
-        <button class="button full-width" type="submit">Check availability</button>
+        <div class="quote-actions">
+          <button class="button full-width" type="submit">Check availability</button>
+          {# opening the kit without query values clears the form and its old result #}
+          <a class="button button-secondary full-width" href="{% url 'package_detail' package.id %}">Clear all</a>
+        </div>
       </form>
 
       {# only offer the review page when the dates and combined choices pass the check #}
       {% if quote %}
-        <section class="quote-result" aria-live="polite">
+          {# both results use the same notification so they fade in the same way #}
+          <div class="availability-notification{% if not quote.available %} availability-notification-error{% endif %}" id="availability-notification" role="status">
+            <div>
+              {% if quote.available %}
+              <strong><span aria-hidden="true">&#10003;</span> Available for these dates</strong>
+              <p>{{ start_date|date:"j M Y" }} to {{ end_date|date:"j M Y" }}</p>
+              {% else %}
+              <strong>Unavailable for these dates</strong>
+              <p>Requested: {{ start_date|date:"j M Y" }} to {{ end_date|date:"j M Y" }}</p>
+              <p>{{ quote.reason }}</p>
+              {% endif %}
+            </div>
+            <button type="button" id="dismiss-availability" aria-label="Dismiss availability notification">&times;</button>
+          </div>
+        <section class="quote-result">
           {% if quote.available %}
             <h3>Your quote</h3>
             <dl class="price-list">
@@ -103,7 +159,9 @@
             <a class="button full-width" href="{% url 'checkout' package.id %}?{{ quote_query }}">Review quote</a>
           {% else %}
             <h3>Unavailable for these dates</h3>
+            <p>Requested: {{ start_date|date:"j M Y" }} to {{ end_date|date:"j M Y" }}</p>
             <p>{{ quote.reason }}</p>
+            <p>Please choose different dates and check again.</p>
           {% endif %}
         </section>
       {% endif %}
@@ -114,4 +172,5 @@
 {# this script stops the end date being before the start date #}
 {% block scripts %}
   <script src="{% static 'js/date_range.js' %}"></script>
+  <script src="{% static 'js/rental_calendar.js' %}"></script>
 {% endblock %}
