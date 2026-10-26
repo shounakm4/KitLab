@@ -14,17 +14,18 @@ function todayString() {
   return now.getFullYear() + "-" + month + "-" + day;
 }
 
-function updateLimits() {
-  const today = todayString();
+// the quote form gets its earliest date from django in singapore time
+// the catalogue still uses today's date until its date filter is connected
+const earliestStart = startInput ? startInput.min || todayString() : todayString();
 
-  // the start date can not be in the past
-  startInput.min = today;
+function updateLimits(clearInvalidEnd) {
+  startInput.min = earliestStart;
 
   // the end date can not be before the start date, or before today if no start is picked yet
-  endInput.min = startInput.value || today;
+  endInput.min = startInput.value > earliestStart ? startInput.value : earliestStart;
 
   // if an end date was already chosen and is now too early, clear it so the customer picks again
-  if (endInput.value && endInput.value < endInput.min) {
+  if (clearInvalidEnd && endInput.value && endInput.value < endInput.min) {
     endInput.value = "";
   }
 }
@@ -32,6 +33,9 @@ function updateLimits() {
 // only run if the page has both date fields
 if (startInput && endInput) {
   // run once when the page loads, then again every time the start date changes
-  updateLimits();
-  startInput.addEventListener("change", updateLimits);
+  // keep submitted values on page load so the customer can see and fix any errors
+  updateLimits(false);
+  startInput.addEventListener("change", function () {
+    updateLimits(true);
+  });
 }
