@@ -48,41 +48,65 @@
       </div>
     </div>
 
-    {# the card on the right is where the customer will pick dates and add-ons #}
+    {# the form keeps the customer's choices so errors are easier to fix #}
     <aside class="booking-card">
       <h2>Check your dates</h2>
       <p>A quote does not reserve equipment.</p>
+      <p>Start tomorrow or later. The start and end day both count.</p>
+      <p class="notice">Demo quote: kits and availability still use sample data.</p>
 
-      <form method="get">
+      <form method="get" class="quote-form" action="{% url 'package_detail' package.id %}">
+        {{ form.non_field_errors }}
         <div class="two-col">
           <div class="field">
             <label for="start">Start date</label>
-            <input id="start" type="date" name="start">
+            {{ form.start }}
+            {{ form.start.errors }}
           </div>
           <div class="field">
             <label for="end">End date</label>
-            <input id="end" type="date" name="end">
+            {{ form.end }}
+            {{ form.end.errors }}
           </div>
         </div>
 
         {# only show the add-ons box if this kit has any #}
-        {% if package.addons %}
+        {% if form.addon.field.choices %}
           <fieldset>
             <legend>Optional add-ons</legend>
-            {% for addon in package.addons %}
-              <label class="check-row">
-                <input type="checkbox" name="addon" value="{{ addon.name }}">
-                <span>{{ addon.name }} <small>${{ addon.price }}/day</small></span>
+            {% for checkbox in form.addon %}
+              <label class="check-row" for="{{ checkbox.id_for_label }}">
+                {{ checkbox.tag }}
+                <span>{{ checkbox.choice_label }}</span>
               </label>
             {% endfor %}
           </fieldset>
         {% endif %}
+        {{ form.addon.errors }}
 
         <button class="button full-width" type="submit">Check availability</button>
       </form>
 
-      {# temporary link so we can open the checkout sketch, it goes away once quotes work #}
-      <p class="sketch-link"><a href="{% url 'checkout' package.id %}">See a sample checkout</a></p>
+      {# only offer the review page when the dates and combined choices pass the check #}
+      {% if quote %}
+        <section class="quote-result" aria-live="polite">
+          {% if quote.available %}
+            <h3>Your quote</h3>
+            <dl class="price-list">
+              {% for line in quote.lines %}
+                <div><dt>{{ line.name }}</dt><dd>${{ line.daily_price }}/day</dd></div>
+              {% endfor %}
+              <div><dt>Daily charge</dt><dd>${{ quote.daily_charge }}</dd></div>
+              <div><dt>Rental days</dt><dd>{{ quote.rental_days }}</dd></div>
+              <div class="total"><dt>Total</dt><dd>${{ quote.total }}</dd></div>
+            </dl>
+            <a class="button full-width" href="{% url 'checkout' package.id %}?{{ quote_query }}">Review quote</a>
+          {% else %}
+            <h3>Unavailable for these dates</h3>
+            <p>{{ quote.reason }}</p>
+          {% endif %}
+        </section>
+      {% endif %}
     </aside>
   </div>
 {% endblock %}
