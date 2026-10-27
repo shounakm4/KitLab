@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block title %}My bookings | KitLab{% endblock %}
+{% block content %}
+  <p class="eyebrow">Your rentals</p>
+  <h1>My bookings</h1>
+  <p>View your accepted rental details and collection information.</p>
+  <div class="stack">
+    {# the view already limits this list to purchases owned by the signed-in customer #}
+    {% for booking in bookings %}
+      <article class="card">
+        <span class="badge">{{ booking.status }}</span>
+        <h2><a href="{% url 'booking_detail' booking.reference %}">{{ booking.package_title }}</a></h2>
+        <p>{{ booking.shop_name }} &middot; {{ booking.collection_area }}</p>
+        <p>{{ booking.start_date|date:"j M Y" }} to {{ booking.end_date|date:"j M Y" }} &middot; {{ booking.rental_days }} day{{ booking.rental_days|pluralize }}</p>
+        <p><strong>${{ booking.total }}</strong> &middot; {{ booking.reference }}</p>
+        <a class="button button-secondary" href="{% url 'booking_detail' booking.reference %}">View booking</a>
+      </article>
+    {% empty %}
+      {# give a new customer somewhere useful to go instead of showing a blank list #}
+      <div class="empty-state">
+        <strong>No bookings yet</strong>
+        <p>Your confirmed rentals will appear here.</p>
+        <a class="button" href="{% url 'home' %}">Browse kits</a>
+      </div>
+    {% endfor %}
+  </div>
+{% endblock %}

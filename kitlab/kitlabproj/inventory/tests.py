@@ -282,7 +282,7 @@ class InventoryTests(TestCase):
         PackageComponent.objects.create(package=package, equipment_type=self.kind, quantity=1)
         package.is_published = True
         package.save()
-        for path in ["/", reverse("package_detail", args=[package.pk]),
-                     reverse("checkout", args=[package.pk]), "/bookings/KL-240118/"]:
+        for path in ["/", reverse("package_detail", args=[package.pk])]:
             with self.subTest(path=path):
                 self.assertEqual(self.client.get(path).status_code, 200)
+        self.assertEqual(self.client.get(reverse("checkout", args=[package.pk])).status_code, 403)

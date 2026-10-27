@@ -1,6 +1,8 @@
 from datetime import date
 
 from django.utils import timezone
+from django.db import connection
+from django.core.exceptions import ValidationError
 
 from .models import EquipmentUnit, UnitAllocation
 
@@ -100,3 +102,21 @@ class AvailabilityChecker:
 def check_availability(package, start_date, end_date, addons=None):
     # a quote only suggests free unit ids, it never writes an allocation
     return AvailabilityChecker(package).check(start_date, end_date, addons)
+
+
+def allocate_units(booking, addons=None):
+    # confirmation calls this inside the protected transaction, never on a quote request
+    if not connection.in_atomic_block:
+        raise RuntimeError("Unit allocation needs a booking transaction.")
+    if connection.vendor != "sqlite" or connection.transaction_mode != "IMMEDIATE":
+        raise RuntimeError("This allocation service requires the configured SQLite immediate transaction.")
+    if booking.allocations.exists():
+        raise ValidationError("This booking already has reserved units.")
+    result = check_availability(booking.package, booking.start_date, booking.end_date, addons)
+    if not result["available"]:
+        raise ValidationError(result["reason"])
+    for unit_ids in result["unit_ids_by_type"].values():
+        for unit_id in unit_ids:
+            UnitAllocation.objects.create(booking=booking, unit_id=unit_id,
+                start_date=booking.start_date, end_date=booking.end_date)
+    return result["unit_ids_by_type"]
