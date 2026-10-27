@@ -2,7 +2,7 @@ from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import IntegrityError, transaction
 from django.db.models import F
 
-from kitlabproj.accounts.access import PARTNER_APPLICANTS, require_employee
+from accounts.access import PARTNER_APPLICANTS, require_employee
 from .models import ApprovalDecision, Shop
 
 

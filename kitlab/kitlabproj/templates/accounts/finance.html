@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block title %}Simulated financial records | KitLab{% endblock %}
+{% block content %}
+<p class="eyebrow">Employee workspace</p><h1>Simulated financial records</h1>
+<p><a href="{% url 'employee_workspace' %}">Back to workspace</a></p>
+<p>Totals cover the customer purchases matching these rental filters. Stock-only demo reservations are excluded.</p>
+<form method="get" class="card inventory-form">{% include "inventory/form_fields.html" %}
+<div><button class="button" type="submit">Filter records</button></div></form>
+<div class="platform-totals review-history">
+<section class="card"><h2>Payments</h2><p>SGD ${{ summary.paid|floatformat:2 }}</p></section>
+<section class="card"><h2>Full refunds</h2><p>SGD ${{ summary.refunded|floatformat:2 }}</p></section>
+<section class="card"><h2>Net receipts</h2><p>SGD ${{ summary.net|floatformat:2 }}</p></section>
+</div>
+<p>These are simulated receipts, not bank balances or completed earnings. Completion commission and payouts are not recorded here.</p>
+<p class="table-scroll-note">Scroll tables sideways to see all columns.</p>
+<p>Purchases needing financial attention: <strong>{{ summary.needs_attention }}</strong></p>
+<section class="card review-history"><h2>Payments</h2><div class="inventory-table-wrap" role="region" tabindex="0" aria-label="Financial records"><table class="inventory-table platform-table">
+<thead><tr><th>Reference</th><th>Booking</th><th>Kind</th><th>Amount</th><th>Recorded</th></tr></thead><tbody>
+{% for payment in payments %}<tr><th>{{ payment.reference }}</th><td><a href="{% url 'employee_booking_detail' payment.booking.reference %}">{{ payment.booking.reference }}</a></td>
+<td>{{ payment.kind }}</td><td>SGD ${{ payment.amount }}</td><td>{{ payment.created_at|date:"d M Y, H:i" }}</td></tr>
+{% empty %}<tr><td colspan="5">No payments match.</td></tr>{% endfor %}</tbody></table></div></section>
+<section class="card review-history"><h2>Full cancellation refunds</h2><div class="inventory-table-wrap" role="region" tabindex="0" aria-label="Financial records"><table class="inventory-table platform-table">
+<thead><tr><th>Reference</th><th>Booking</th><th>Amount</th><th>Actor / reason</th></tr></thead><tbody>
+{% for refund in refunds %}<tr><th>{{ refund.reference }}</th><td><a href="{% url 'employee_booking_detail' refund.payment.booking.reference %}">{{ refund.payment.booking.reference }}</a></td>
+<td>SGD ${{ refund.amount }}</td><td>{{ refund.performed_by.username }} · {{ refund.reason }}</td></tr>
+{% empty %}<tr><td colspan="4">No refunds match.</td></tr>{% endfor %}</tbody></table></div></section>
+<section class="card review-history"><h2>Reconciliation issues</h2><ul>
+{% for row in rows %}{% for issue in row.money.issues %}<li>{{ row.booking.reference }}: {{ issue }}</li>{% endfor %}{% endfor %}
+{% if not summary.needs_attention %}<li>No inconsistencies found in matching purchases.</li>{% endif %}</ul></section>
+{% endblock %}

@@ -73,7 +73,7 @@ class AccountTests(TestCase):
         self.assertEqual(get_user_model().objects.count(), 4)
 
     def test_membership_failure_rolls_back_account(self):
-        with patch("kitlabproj.accounts.views.Group.objects.get_or_create", side_effect=RuntimeError("unavailable")):
+        with patch("accounts.views.Group.objects.get_or_create", side_effect=RuntimeError("unavailable")):
             with self.assertRaises(RuntimeError):
                 self.client.post(reverse("accounts:register"), self.registration(account_type="partner"))
         self.assertFalse(get_user_model().objects.filter(username="newuser").exists())

@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block title %}Booking oversight | KitLab{% endblock %}
+{% block content %}
+<p class="eyebrow">Employee workspace</p><h1>Booking oversight</h1>
+<p><a href="{% url 'employee_workspace' %}">Back to workspace</a></p>
+<form method="get" class="card inventory-form">{% include "inventory/form_fields.html" %}
+<div><button class="button" type="submit">Filter bookings</button></div></form>
+<div class="inventory-table-wrap review-history" role="region" tabindex="0" aria-label="Results table"><table class="inventory-table platform-table">
+<thead><tr><th>Booking</th><th>Customer / shop</th><th>Rental dates</th><th>State</th><th>Attention</th></tr></thead>
+<tbody>{% for row in page %}<tr>
+<th><a href="{% url 'employee_booking_detail' row.booking.reference %}">{{ row.booking.reference }}</a>
+{% if not row.booking.confirmation_key %}<p>Stock-only demo</p>{% endif %}</th>
+<td>{{ row.booking.customer.username }}<br>{{ row.booking.shop.name }}</td>
+<td>{{ row.booking.start_date }} to {{ row.booking.end_date }}</td><td>{{ row.booking.status }}</td>
+<td>{% for reason in row.flags.reasons %}<p>{{ reason }}</p>{% empty %}None{% endfor %}</td>
+</tr>{% empty %}<tr><td colspan="5">No bookings match these filters.</td></tr>{% endfor %}</tbody>
+</table></div>{% include "accounts/employee_pagination.html" %}
+{% endblock %}

@@ -114,7 +114,13 @@ def _save_catalogue_form(form):
     # Return model/constraint errors to the page without a partially saved record.
     try:
         with transaction.atomic():
-            form.save()
+            if isinstance(form, PackageForm) and form.instance.pk:
+                package = form.save(commit=False)
+                # Owner edits must not write an older platform visibility value.
+                package.save(update_fields=form.Meta.fields)
+                form.save_m2m()
+            else:
+                form.save()
     except ValidationError as error:
         form.add_error(None, error)
     except IntegrityError:
@@ -185,7 +191,7 @@ def package_publication(request, pk):
     if action in ["publish", "unpublish"]:
         package.is_published = action == "publish"
         try:
-            package.save()  # Existing model checks approval, price and components.
+            package.save(update_fields=["is_published"])  # Preserve platform visibility.
         except ValidationError as validation:
             error = " ".join(validation.messages)
             package.refresh_from_db()
@@ -272,4 +278,47 @@ def package_addons(request, pk):
         "shop": shop, "form": form, "title": "Choose allowed add-ons",
         "back_url": reverse("inventory:package_manage", args=[pk]),
         "explanation": "Choose same-shop extras for this kit. Inactive extras remain linked but are hidden from new customer quotes.",
+    })
+
+
+@login_required(login_url="inventory:login")
+@require_http_methods(["GET"])
+def partner_bookings(request):
+    from storefront.models import Booking
+    from .forms import PartnerBookingFilterForm
+    from .preparation import packing_details
+
+    shop = _owner_shop(request)
+    if shop is None:
+        return _no_shop(request)
+    form = PartnerBookingFilterForm(request.GET or None)
+    bookings = Booking.objects.filter(shop=shop, confirmation_key__isnull=False).order_by("start_date", "pk")
+    if form.is_bound:
+        if form.is_valid():
+            data = form.cleaned_data
+            date_field = "end_date" if data.get("date_kind") == "return" else "start_date"
+            if data.get("start"):
+                bookings = bookings.filter(**{date_field + "__gte": data["start"]})
+            if data.get("end"):
+                bookings = bookings.filter(**{date_field + "__lte": data["end"]})
+            if data.get("status"):
+                bookings = bookings.filter(status=data["status"])
+        else:
+            bookings = bookings.none()
+    rows = [{"booking": booking, "issues": packing_details(booking)["issues"]} for booking in bookings]
+    return render(request, "inventory/booking_list.html", {"shop": shop, "form": form, "rows": rows})
+
+
+@login_required(login_url="inventory:login")
+@require_http_methods(["GET"])
+def partner_packing(request, reference):
+    from storefront.models import Booking
+    from .preparation import packing_details
+
+    shop = _owner_shop(request)
+    if shop is None:
+        return _no_shop(request)
+    booking = get_object_or_404(Booking, shop=shop, reference=reference, confirmation_key__isnull=False)
+    return render(request, "inventory/booking_packing.html", {
+        "shop": shop, "booking": booking, **packing_details(booking),
     })

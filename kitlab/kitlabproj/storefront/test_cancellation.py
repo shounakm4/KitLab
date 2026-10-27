@@ -16,7 +16,7 @@ from django.utils import timezone
 from inventory.demo_data import load_demo_catalogue
 from inventory.models import Package, UnitAllocation
 from inventory.services import check_availability
-from kitlabproj.accounts.access import PARTNER_APPLICANTS, PLATFORM_EMPLOYEES
+from accounts.access import PARTNER_APPLICANTS, PLATFORM_EMPLOYEES
 from .booking_service import BookingError, confirm_booking, prepare_review
 from .cancellation_service import cancel_booking, cancellation_options
 from .models import Booking, BookingEvent, Payment, Refund

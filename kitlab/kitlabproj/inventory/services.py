@@ -1,4 +1,4 @@
-from datetime import date
+from datetime import date, datetime, time
 
 from django.utils import timezone
 from django.db import connection
@@ -14,6 +14,12 @@ def active_units_for_shop(shop):
     ).order_by("pk")
 
 
+def allocation_is_overdue(allocation, now=None):
+    """An outstanding Collected unit is overdue strictly after its 18:00 due time."""
+    due = timezone.make_aware(datetime.combine(allocation.end_date, time(18)), timezone.get_default_timezone())
+    return allocation.booking.status == "Collected" and (now or timezone.now()) > due
+
+
 class AvailabilityChecker:
     # load stock and reservations once, then reuse them for each calendar day
     def __init__(self, package):
@@ -25,7 +31,7 @@ class AvailabilityChecker:
             unit__shop_id=package.shop_id,
             booking__status__in=["Confirmed", "Collected", "Completed"],
         ).select_related("booking"))
-        self.today = timezone.localdate()
+        self.now = timezone.now()
 
     def check(self, start_date, end_date, addons=None):
         def refused(reason, shortages=None):
@@ -33,7 +39,7 @@ class AvailabilityChecker:
 
         if not isinstance(start_date, date) or not isinstance(end_date, date) or end_date < start_date:
             return refused("Choose a valid rental period. The end date cannot be before the start date.")
-        if not self.package.is_published or self.package.shop.approval_status != "Approved":
+        if self.package.is_hidden or not self.package.is_published or self.package.shop.approval_status != "Approved":
             return refused("This kit is not available for new rentals.")
         if self.package.price <= 0 or not self.components:
             return refused("This kit does not have valid contents and pricing yet.")
@@ -67,7 +73,7 @@ class AvailabilityChecker:
         booked_dates = {}
         overdue_units = set()
         for allocation in self.allocations:
-            overdue = allocation.booking.status == "Collected" and allocation.end_date < self.today
+            overdue = allocation_is_overdue(allocation, self.now)
             overlap = start_date <= allocation.end_date and end_date >= allocation.start_date
             if overdue or overlap:
                 blocked.add(allocation.unit_id)
