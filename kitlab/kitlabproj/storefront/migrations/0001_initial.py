@@ -1,3 +1,8 @@
+# create the booking table with its customer, shop, kit, dates and status
+# availability needs these saved reservations to check future rental dates
+# django generated these database steps from our models and runs them with migrate
+# keep this file in git so every teammate can build the same database structure
+
 import django.db.models.deletion
 from django.conf import settings
 from django.db import migrations, models

@@ -1,3 +1,8 @@
+# link each allocation to its booking and exact physical equipment unit
+# add database rules for positive values, unique pairs and valid date order
+# django generated these database steps from our models and runs them with migrate
+# keep this file in git so every teammate can build the same database structure
+
 import django.db.models.deletion
 from django.db import migrations, models
 

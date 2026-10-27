@@ -1,3 +1,8 @@
+# create the kit, component, add-on and allowed-extra tables
+# also start the allocation table so bookings can link to real equipment later
+# django generated these database steps from our models and runs them with migrate
+# keep this file in git so every teammate can build the same database structure
+
 import django.core.validators
 import django.db.models.deletion
 from decimal import Decimal

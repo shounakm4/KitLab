@@ -13,4 +13,4 @@ See [kitlab/readme.txt](kitlab/readme.txt) for setup and run commands. The catal
 
 The [shared catalogue and availability contract](docs/day3-day4-contract.md) records the new models, migrations, service interface and remaining booking work.
 
-The [Day 5 booking contract](docs/day5-booking-contract.md) covers signed reviews, accepted snapshots, simulated money records, duplicate protection and SQLite transaction locking. Cancellation and extensions are not implemented yet.
+The [Day 5 booking contract](docs/day5-booking-contract.md) covers signed reviews, accepted snapshots, simulated money records, duplicate protection and SQLite transaction locking. The [Day 6 cancellation contract](docs/day6-cancellation-contract.md) adds eligible customer cancellation, one full simulated refund and reservation release. Extensions are not implemented yet.
