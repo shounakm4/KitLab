@@ -7,8 +7,8 @@
     <p class="shop-name">{{ package.shop.name }}</p>
     <p class="location">{{ package.shop.collection_area }}</p>
     <div class="card-footer">
-      <span class="price"><strong>${{ package.price }}</strong> / day</span>
-      <a class="button button-secondary" href="{% url 'package_detail' package.id %}">View kit</a>
+      <span class="price"><strong>${{ package.price }}</strong> / day{% if package.rental_total %}<br><small>${{ package.rental_total }} for {{ rental_days }} day{{ rental_days|pluralize }}</small>{% endif %}</span>
+      <a class="button button-secondary" href="{% url 'package_detail' package.id %}{% if date_query %}?{{ date_query }}{% endif %}">View kit</a>
     </div>
   </div>
 </div>

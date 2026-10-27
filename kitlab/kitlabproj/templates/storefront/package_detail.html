@@ -29,7 +29,7 @@
       <h2>What's included</h2>
       <div class="included-grid">
         {# each component says how many of one equipment type the kit contains #}
-        {% for component in package.components %}
+        {% for component in package.components.all %}
           <div class="included-item">
             <span class="quantity">{{ component.quantity }}</span>
             <div>
@@ -39,6 +39,17 @@
           </div>
         {% endfor %}
       </div>
+
+      {# keep a place for recommendations without pretending the ranking is ready #}
+      <section class="recommendations-panel" aria-labelledby="recommendations-title">
+        <p class="eyebrow">Optional extras</p>
+        <h2 id="recommendations-title">Recommended add-ons</h2>
+        <p>No suggestions to show yet. You can still choose optional extras for your kit.</p>
+        {% if form.addon.field.choices %}
+          <a href="#optional-addons">View available add-ons &rarr;</a>
+        {% endif %}
+        <small>Extras are optional. Your quote includes only the ones you select.</small>
+      </section>
 
       <div class="shop-block">
         <p class="eyebrow">Provided and collected from</p>
@@ -53,7 +64,7 @@
       <h2>Check your dates</h2>
       <p>A quote does not reserve equipment.</p>
       <p>Start tomorrow or later. The start and end day both count.</p>
-      <p class="notice">Demo quote: kits and availability still use sample data.</p>
+      <p class="notice">Availability uses this shop's equipment and reservations. A quote does not hold stock.</p>
 
       <form method="get" class="quote-form" action="{% url 'package_detail' package.id %}">
         {{ form.non_field_errors }}
@@ -110,7 +121,7 @@
 
         {# only show the add-ons box if this kit has any #}
         {% if form.addon.field.choices %}
-          <fieldset>
+          <fieldset id="optional-addons" tabindex="-1">
             <legend>Optional add-ons</legend>
             {% for checkbox in form.addon %}
               <label class="check-row" for="{{ checkbox.id_for_label }}">

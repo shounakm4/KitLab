@@ -1,12 +1,11 @@
 # this file holds the quote, which answers "can i rent this kit on these dates and what does it cost"
 # a quote only reads and calculates, it never reserves any equipment
-# the availability check comes from check_availability, for now a stand-in from availability.py
+# availability reads the shop's real units and dated reservations
 
 # decimal keeps cents exact, normal floats can be off by a tiny amount
 from decimal import Decimal
 
-# later this line changes to import the real check_availability from the inventory app
-from .availability import check_availability
+from inventory.services import check_availability
 
 
 def count_rental_days(start_date, end_date):
@@ -15,7 +14,7 @@ def count_rental_days(start_date, end_date):
 
 
 def get_quote(package, start_date, end_date, addons):
-    # package is one kit, start_date and end_date are date objects, addons is a list of add-ons
+    # package and addons are database records, dates have already passed form validation
     # the answer is always a dictionary with the same keys, so the pages can rely on it
 
     # a quote with an end date before the start date makes no sense
@@ -47,12 +46,12 @@ def get_quote(package, start_date, end_date, addons):
         }
 
     # one line per thing the customer pays for, the kit first and then each add-on
-    lines = [{"name": package["title"], "daily_price": package["price"]}]
+    lines = [{"name": package.title, "daily_price": package.price}]
     for addon in addons:
-        lines.append({"name": addon["name"], "daily_price": addon["price"]})
+        lines.append({"name": addon.name, "daily_price": addon.price})
 
     # the price for one day is every line added up, the total is that times the days
-    daily_charge = sum(line["daily_price"] for line in lines)
+    daily_charge = sum((line["daily_price"] for line in lines), Decimal("0.00"))
     total = daily_charge * rental_days
 
     return {
