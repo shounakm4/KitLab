@@ -1,105 +1,84 @@
 {% extends "base.html" %}
-
-{# the booking detail page shows everything about one booking and lets the customer manage it #}
 {% block title %}Booking {{ booking.reference }} | KitLab{% endblock %}
-
 {% block content %}
-  <a class="back-link" href="{% url 'home' %}">&larr; Back to kits</a>
-
-  {# page heading with the status tag on the right #}
+  <a class="back-link" href="{% url 'booking_list' %}">&larr; My bookings</a>
   <div class="page-heading">
     <div>
       <p class="eyebrow">Booking {{ booking.reference }}</p>
-      <h1>{{ booking.kit }}</h1>
-      <p>{{ booking.shop }} &middot; Confirmed on {{ booking.booked_on }}</p>
+      <h1>{{ booking.package_title }}</h1>
+      <p>{{ booking.shop_name }} &middot; Booked {{ booking.created_at|date:"j M Y, H:i" }}</p>
     </div>
     <span class="badge">{{ booking.status }}</span>
   </div>
 
-  {# two columns, the details on the left and the actions on the right #}
   <div class="booking-detail-grid">
     <div class="stack">
-
       <section class="card">
-        <h2>Booking summary</h2>
+        <h2>Your accepted rental</h2>
         <dl class="detail-list">
-          <div>
-            <dt>Rental dates</dt>
-            <dd>{{ booking.start_date }} to {{ booking.end_date }} ({{ booking.rental_days }} days)</dd>
-          </div>
-          <div>
-            <dt>Daily charge</dt>
-            <dd>${{ booking.daily_charge }}</dd>
-          </div>
-          <div>
-            <dt>Accepted total</dt>
-            <dd><strong>${{ booking.total }}</strong></dd>
-          </div>
-          <div>
-            <dt>Kit contents</dt>
-            <dd>{{ booking.contents }}</dd>
-          </div>
-          <div>
-            <dt>Add-on</dt>
-            <dd>{{ booking.addon }}</dd>
-          </div>
+          <div><dt>Rental dates</dt><dd>{{ booking.start_date|date:"j M Y" }} to {{ booking.end_date|date:"j M Y" }}</dd></div>
+          <div><dt>Duration</dt><dd>{{ booking.rental_days }} day{{ booking.rental_days|pluralize }} (both end days count)</dd></div>
+          <div><dt>Daily charge</dt><dd>${{ booking.daily_charge }}</dd></div>
+          <div><dt>Accepted total</dt><dd><strong>${{ booking.total }}</strong></dd></div>
         </dl>
+        {# these copied lines and quantities stay the same after catalogue edits #}
+        {% for line in booking.lines.all %}
+          <div class="accepted-line">
+            <h3>{{ line.name }} <small>${{ line.daily_price }}/day</small></h3>
+            <p>{{ line.description }}</p>
+            <ul>
+              {% for requirement in line.requirements.all %}
+                <li>{{ requirement.quantity }} &times; {{ requirement.equipment_name }}</li>
+              {% endfor %}
+            </ul>
+          </div>
+        {% endfor %}
       </section>
 
       <section class="card collection-card">
         <div>
           <p class="eyebrow">Collection and return</p>
-          <h2>{{ booking.shop }}</h2>
-          <p>{{ booking.address }}</p>
+          <h2>{{ booking.shop_name }}</h2>
+          <p>{{ booking.collection_address }}</p>
         </div>
         <div class="collection-times">
-          <strong>Collect</strong>
-          <span>{{ booking.start_date }}, from 09:00</span>
-          <strong>Return</strong>
-          <span>{{ booking.end_date }}, by 18:00</span>
+          <strong>Collect</strong><span>{{ booking.start_date|date:"j M Y" }}, from 09:00</span>
+          <strong>Return</strong><span>{{ booking.end_date|date:"j M Y" }}, by 18:00</span>
         </div>
+      </section>
+
+      <section class="card">
+        <h2>Reserved equipment</h2>
+        <p>These physical units have been reserved for your rental.</p>
+        <ul>{% for allocation in booking.allocations.all %}<li>{{ allocation.unit.code }}</li>{% endfor %}</ul>
       </section>
 
       <section class="card">
         <h2>Booking history</h2>
-        {# each event in the history list becomes one dot on the timeline #}
         <div class="timeline">
-          {% for event in booking.history %}
+          {% for event in booking.events.all %}
             <div class="timeline-event">
               <span class="timeline-dot"></span>
-              <div>
-                <strong>{{ event.title }}</strong>
-                <p>{{ event.note }}</p>
-                <small>{{ event.when }}</small>
-              </div>
+              <div><strong>{{ event.action }}</strong><p>{{ event.note }}</p><small>{{ event.timestamp|date:"j M Y, H:i" }}</small></div>
             </div>
           {% endfor %}
         </div>
       </section>
-
     </div>
 
     <aside class="stack">
-      {# these three options only show the idea for now, they get wired up in later days #}
-      <section class="card">
-        <h2>Manage booking</h2>
-        <div class="action-row">
-          <strong>Extend rental</strong>
-          <small>Available only after collection</small>
-        </div>
-        <div class="action-row">
-          <strong>Cancel booking</strong>
-          <small>Full refund before the collection cutoff</small>
-        </div>
-        <div class="action-row">
-          <strong>Get support</strong>
-          <small>Open a support request</small>
-        </div>
+      {# this shows the recorded fake payment, it does not collect or transfer money #}
+      <section class="card simulated">
+        <h2>Simulated payment</h2>
+        {% for payment in booking.payments.all %}
+          <p><strong>${{ payment.amount }}</strong> recorded<br>{{ payment.reference }}<br>{{ payment.created_at|date:"j M Y, H:i" }}</p>
+        {% endfor %}
+        <small>No real money was transferred.</small>
       </section>
-
-      <section class="card help-card">
-        <strong>Need help?</strong>
-        <p>Support requests are linked to this booking and the KitLab team can see them.</p>
+      <section class="card">
+        <h2>Accepted terms</h2>
+        <p>{{ booking.rental_terms }}</p>
+        <small>Cancellation, extension and support actions are not available yet.</small>
       </section>
     </aside>
   </div>

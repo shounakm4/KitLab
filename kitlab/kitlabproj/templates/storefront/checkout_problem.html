@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block title %}Review needed | KitLab{% endblock %}
+{% block content %}
+  <section class="card">
+    {# keep a failed review recoverable without claiming a booking was created #}
+    <h1>Please check your booking again</h1>
+    <p class="confirmation-error" role="alert">{{ confirmation_error }}</p>
+    <p>You can check My Bookings for an existing confirmation or choose your kit and dates again.</p>
+    <a class="button" href="{% url 'booking_list' %}">My Bookings</a>
+    <a class="button button-secondary" href="{% url 'home' %}">Browse kits</a>
+  </section>
+{% endblock %}
