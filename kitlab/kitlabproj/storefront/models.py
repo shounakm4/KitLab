@@ -4,6 +4,8 @@ from django.db import models
 from django.core.validators import MinValueValidator, MaxValueValidator
 from decimal import Decimal
 from uuid import uuid4
+from datetime import datetime, time
+from django.utils import timezone
 
 from inventory.models import CheckedModel
 
@@ -11,6 +13,11 @@ from inventory.models import CheckedModel
 def payment_reference():
     # make a readable payment reference without using customer information
     return "PAY-" + uuid4().hex[:16].upper()
+
+
+def refund_reference():
+    # give the simulated refund its own reference without replacing the original payment
+    return "REF-" + uuid4().hex[:16].upper()
 
 
 class Booking(models.Model):
@@ -24,6 +31,7 @@ class Booking(models.Model):
     end_date = models.DateField()
     status = models.CharField(max_length=10, choices=STATES, default="Confirmed")
     created_at = models.DateTimeField(auto_now_add=True)
+    cancelled_at = models.DateTimeField(null=True, blank=True)
     # the unique key identifies one confirmation attempt, even when it is submitted twice
     confirmation_key = models.UUIDField(null=True, blank=True, unique=True)
     # these are copied details, not labels read from the live catalogue later
@@ -49,6 +57,11 @@ class Booking(models.Model):
     @property
     def rental_days(self):
         return (self.end_date - self.start_date).days + 1
+
+    @property
+    def cancellation_cutoff(self):
+        # the rental policy follows the project's singapore timezone, not the browser clock
+        return timezone.make_aware(datetime.combine(self.start_date, time(9)), timezone.get_default_timezone())
 
     def clean(self):
         if self.package_id and self.shop_id and self.package.shop_id != self.shop_id:
@@ -147,3 +160,27 @@ class BookingEvent(CheckedModel):
 
     class Meta:
         ordering = ["-timestamp", "-pk"]
+
+
+class Refund(CheckedModel):
+    # keep the payment as history and record its full reversal separately
+    # one-to-one allows only one refund to be attached to the same payment
+    payment = models.OneToOneField(Payment, on_delete=models.RESTRICT, related_name="refund")
+    reference = models.CharField(max_length=24, unique=True, default=refund_reference)
+    amount = models.DecimalField(max_digits=8, decimal_places=2, validators=[MinValueValidator(Decimal("0.01"))])
+    performed_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.RESTRICT)
+    reason = models.CharField(max_length=255, default="Customer cancellation before collection cutoff")
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        constraints = [models.CheckConstraint(condition=models.Q(amount__gt=0), name="storefront_refund_positive_amount")]
+
+    def clean(self):
+        if self.payment_id:
+            booking = self.payment.booking
+            if self.payment.kind != "Initial" or self.amount != self.payment.amount or self.amount != booking.total:
+                raise ValidationError("Cancellation must refund the full original simulated payment.")
+            if booking.status != "Cancelled":
+                raise ValidationError("A cancellation refund needs a cancelled booking.")
+            if self.performed_by_id != booking.customer_id:
+                raise ValidationError("Only the owning customer can request this cancellation refund.")

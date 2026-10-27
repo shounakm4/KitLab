@@ -24,7 +24,8 @@ The database is local and ignored. load_demo_data adds fictional records without
 resetting existing data. The catalogue, calendar and quote now read the database.
 Customer confirmation now saves accepted terms, exact units and one simulated
 payment together. Sign in as a Customer to use checkout and My Bookings.
-Cancellation, refunds, extensions and completion earnings are not implemented.
+Eligible customer cancellation and full simulated refunds are implemented.
+Extensions and completion earnings are not implemented.
 The development server is for local use.
 
 PAR02 partner inventory
@@ -107,3 +108,15 @@ Day 5 customer confirmation
 
   Tests include two separate connections competing for the final unit, injected
   rollback failures, ownership/role checks, price changes, CSRF and duplicates.
+
+Day 6 customer cancellation
+  Run migrate for storefront 0003 after pulling this increment.
+  On an owned future Confirmed booking, choose Cancel booking. The review shows
+  the full original simulated payment and the 09:00 start-day cutoff in Singapore.
+  Accept the cancellation checkbox and submit. The original payment/allocations
+  remain as history, while Cancelled status releases the stock and a Refund records
+  the full reversal. Repeated cancellation cannot issue another refund.
+
+  Read docs/day6-cancellation-contract.md for the shared service and money rules.
+  All 136 project tests pass, including cutoff, role/ownership, rollback, duplicate
+  and separate-connection stock/refund checks. Browser/mobile review is pending.

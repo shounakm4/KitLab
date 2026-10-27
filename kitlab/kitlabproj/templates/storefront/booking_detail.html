@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% load tz %}
 {% block title %}Booking {{ booking.reference }} | KitLab{% endblock %}
 {% block content %}
   <a class="back-link" href="{% url 'booking_list' %}">&larr; My bookings</a>
@@ -48,8 +49,12 @@
       </section>
 
       <section class="card">
-        <h2>Reserved equipment</h2>
-        <p>These physical units have been reserved for your rental.</p>
+        <h2>Equipment reservations</h2>
+        {% if booking.status == "Cancelled" %}
+          <p>Your reservations have been released. These unit records are kept as booking history.</p>
+        {% else %}
+          <p>These physical units have been reserved for your rental.</p>
+        {% endif %}
         <ul>{% for allocation in booking.allocations.all %}<li>{{ allocation.unit.code }}</li>{% endfor %}</ul>
       </section>
 
@@ -72,13 +77,29 @@
         <h2>Simulated payment</h2>
         {% for payment in booking.payments.all %}
           <p><strong>${{ payment.amount }}</strong> recorded<br>{{ payment.reference }}<br>{{ payment.created_at|date:"j M Y, H:i" }}</p>
+          {% if payment.refund %}
+            {# keep both entries visible so a refund does not erase the original charge #}
+            <div class="refund-notice">
+              <strong>Full simulated refund: ${{ payment.refund.amount }}</strong>
+              <p>{{ payment.refund.reference }}<br>{{ payment.refund.created_at|date:"j M Y, H:i" }}</p>
+            </div>
+          {% endif %}
         {% endfor %}
         <small>No real money was transferred.</small>
       </section>
       <section class="card">
+        <h2>Manage booking</h2>
+        {% if cancellation.allowed %}
+          <p>Cancel before {% timezone "Asia/Singapore" %}{{ cancellation.cutoff|date:"j M Y, H:i" }}{% endtimezone %} Singapore time for a full simulated refund.</p>
+          <a class="button button-secondary full-width" href="{% url 'booking_cancel' booking.reference %}">Cancel booking</a>
+        {% else %}
+          <p>{{ cancellation.reason }}</p>
+        {% endif %}
+      </section>
+      <section class="card">
         <h2>Accepted terms</h2>
         <p>{{ booking.rental_terms }}</p>
-        <small>Cancellation, extension and support actions are not available yet.</small>
+        <small>Extension and support actions are not available yet.</small>
       </section>
     </aside>
   </div>

@@ -16,4 +16,6 @@ urlpatterns = [
     path("bookings/", views.booking_list, name="booking_list"),
     # <str:reference> grabs the booking reference, which is the code shown on the booking
     path("bookings/<str:reference>/", views.booking_detail, name="booking_detail"),
+    # opening the page reviews the refund, only its confirmed post can cancel
+    path("bookings/<str:reference>/cancel/", views.booking_cancel, name="booking_cancel"),
 ]
