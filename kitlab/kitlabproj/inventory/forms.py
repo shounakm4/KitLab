@@ -147,3 +147,18 @@ class ApprovalDecisionForm(ApplicationRevisionForm):
 class PartnerReviewFilterForm(forms.Form):
     status = forms.ChoiceField(required=False, choices=[("", "All statuses")] + Shop.APPROVAL_STATES)
     shop = forms.CharField(required=False, max_length=120, label="Shop name")
+
+
+class PartnerBookingFilterForm(forms.Form):
+    date_kind = forms.ChoiceField(label="Date to filter", required=False,
+        choices=[("collection", "Collection date"), ("return", "Return date")])
+    start = forms.DateField(label="From", required=False, widget=forms.DateInput(attrs={"type": "date"}))
+    end = forms.DateField(label="To", required=False, widget=forms.DateInput(attrs={"type": "date"}))
+    status = forms.ChoiceField(required=False, choices=[("", "All statuses")] +
+        [(state, state) for state in ["Confirmed", "Collected", "Completed", "Cancelled"]])
+
+    def clean(self):
+        data = super().clean()
+        if data.get("start") and data.get("end") and data["end"] < data["start"]:
+            raise forms.ValidationError("The To date cannot be before the From date.")
+        return data
