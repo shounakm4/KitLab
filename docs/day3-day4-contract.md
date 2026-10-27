@@ -1,5 +1,7 @@
 # Shared catalogue and availability contract
 
+Current-status note: the Day 3/4 text below records that increment. Day 5 has since added customer confirmation, accepted snapshots, initial simulated payments, protected allocation and own-booking pages. See [the Day 5 contract](day5-booking-contract.md) for the current purchase interfaces and remaining work.
+
 Implemented locally on 27 October 2026 after Danial explicitly approved taking on the missing shared models, migrations, seed data and availability service. These changes extend Shounak's existing inventory code. Coordinate on this schema before either teammate creates another migration for these entities.
 
 ## What this increment covers

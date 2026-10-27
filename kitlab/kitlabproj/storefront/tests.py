@@ -63,6 +63,7 @@ class QuoteTests(CatalogueDataTests):
         self.assertEqual(quote["total"], Decimal("0.00"))
 
     def test_quote_does_not_write_bookings_or_allocations(self):
+        self.client.force_login(self.reservation.customer)
         before = (Booking.objects.count(), UnitAllocation.objects.count())
         self.client.get(self.checkout_url, self.choices)
         self.assertEqual((Booking.objects.count(), UnitAllocation.objects.count()), before)
@@ -85,6 +86,7 @@ class HomeFilterTests(CatalogueDataTests):
         self.assertEqual([kit.pk for kit in response.context["packages"]], [self.movie.pk])
 
     def test_unapproved_shop_is_hidden_in_list_detail_and_checkout(self):
+        self.client.force_login(self.reservation.customer)
         for status in ["Pending", "Rejected"]:
             Shop.objects.filter(pk=self.movie.shop_id).update(approval_status=status)
             self.assertNotContains(self.get_home(), "Movie Night Kit")
@@ -130,6 +132,7 @@ class HomeFilterTests(CatalogueDataTests):
         self.assertEqual(response.context["selected_category"], "Karaoke")
 
     def test_draft_and_missing_kit_ids_return_404(self):
+        self.client.force_login(self.reservation.customer)
         for pk in [self.draft.pk, 99999]:
             self.assertEqual(self.client.get(reverse("package_detail", args=[pk])).status_code, 404)
             self.assertEqual(self.client.get(reverse("checkout", args=[pk])).status_code, 404)
@@ -216,6 +219,10 @@ class AvailabilityTests(CatalogueDataTests):
 
 
 class QuotePageTests(CatalogueDataTests):
+    def setUp(self):
+        super().setUp()
+        self.client.force_login(self.reservation.customer)
+
     def test_initial_visit_and_recommendations_placeholder(self):
         response = self.client.get(self.detail_url)
         self.assertFalse(response.context["form"].is_bound)
@@ -274,7 +281,8 @@ class QuotePageTests(CatalogueDataTests):
         self.assertTemplateUsed(response, "storefront/checkout.html")
         self.assertEqual(response.context["quote"]["total"], Decimal("150.00"))
         self.assertNotIn("price", response.context["quote_query"])
-        self.assertContains(response, 'type="button" disabled')
+        self.assertContains(response, "Confirm booking")
+        self.assertContains(response, 'name="review_token"')
 
     def test_invalid_or_unavailable_direct_checkout_returns_to_form(self):
         for choices in [{}, {**self.choices, "addon": str(self.bubble.pk)}, {**self.choices, "end": "2026-11-08"}]:

@@ -1,14 +1,15 @@
-from decimal import Decimal
-from django.http import Http404
-
 from urllib.parse import urlencode
 
-from django.shortcuts import get_object_or_404, render
+from django.shortcuts import get_object_or_404, redirect, render
+from django.contrib.auth.decorators import login_required
+from django.views.decorators.http import require_http_methods, require_GET
 
 from inventory.models import Package
 from inventory.services import check_availability
 from .calendar import rental_calendar
-from .forms import CatalogueFilterForm, QuoteForm
+from .forms import CatalogueFilterForm, ConfirmationForm, QuoteForm
+from .models import Booking
+from .booking_service import BookingError, confirm_booking, prepare_review, read_review, require_customer
 from .quote import count_rental_days, get_quote
 
 
@@ -94,44 +95,72 @@ def quote_context(request, package):
     return context
 
 
+def checkout_review(user, package_id, start, end, addon_ids, confirmation_key=None):
+    # prepare the signed deal and a back link that keeps the chosen dates and extras
+    context = prepare_review(user, package_id, start, end, addon_ids, confirmation_key=confirmation_key)
+    choices = [("start", context["start_date"].isoformat()), ("end", context["end_date"].isoformat())]
+    choices.extend(("addon", addon_id) for addon_id in addon_ids)
+    context["quote_query"] = urlencode(choices)
+    context["confirmation_form"] = ConfirmationForm(initial={"review_token": context["review_token"]})
+    return context
+
+
+@login_required
+@require_http_methods(["GET", "POST"])
 def checkout(request, package_id):
+    require_customer(request.user)
+    if request.method == "POST":
+        # only a submitted confirmation can save a booking, opening checkout cannot
+        form = ConfirmationForm(request.POST)
+        valid = form.is_valid()
+        token = form.cleaned_data.get("review_token", "")
+        error = " ".join(message for errors in form.errors.values() for message in errors)
+        if valid:
+            try:
+                booking = confirm_booking(request.user, package_id, token, accept_terms=form.cleaned_data["accept_terms"])
+                # redirect to a read-only page so refreshing does not submit the form again
+                return redirect("booking_detail", reference=booking.reference)
+            except BookingError as problem:
+                error = str(problem)
+        try:
+            # a failed attempt needs a fresh review, with no accepted terms preselected
+            payload = read_review(token, request.user, package_id)
+            terms = payload["terms"]
+            context = checkout_review(request.user, package_id, terms["start"], terms["end"], terms["addon_ids"],
+                confirmation_key=payload["key"])
+        except BookingError as problem:
+            return render(request, "storefront/checkout_problem.html", {"confirmation_error": str(problem)}, status=409)
+        context["confirmation_error"] = error
+        return render(request, "storefront/checkout.html", context)
+
+    # a normal page visit shows a fresh review without saving a purchase
     package = find_package(package_id)
-    # a direct checkout url must pass the same date, permission and stock checks
     context = quote_context(request, package)
-    template = "storefront/checkout.html"
     if context["quote"] is None or not context["quote"]["available"]:
-        template = "storefront/package_detail.html"
-    return render(request, template, context)
+        return render(request, "storefront/package_detail.html", context)
+    choices = context["form"].cleaned_data
+    try:
+        context = checkout_review(request.user, package_id, choices["start"], choices["end"],
+            [addon.pk for addon in choices["addon"]])
+    except BookingError as problem:
+        return render(request, "storefront/checkout_problem.html", {"confirmation_error": str(problem)}, status=409)
+    return render(request, "storefront/checkout.html", context)
 
 
-# one made up booking so we can design the booking detail screen
-# later this comes from the database and belongs to the logged in customer
-SAMPLE_BOOKING = {
-    "reference": "KL-240118",
-    "status": "Confirmed",
-    "kit": "Movie Night Kit",
-    "shop": "Bright Events",
-    "address": "18 Commonwealth Avenue, #02-14, Singapore 149734",
-    "area": "Queenstown",
-    "booked_on": "18 Oct 2026",
-    "start_date": "5 Nov 2026",
-    "end_date": "7 Nov 2026",
-    "rental_days": 3,
-    "daily_charge": Decimal("50.00"),
-    "total": Decimal("150.00"),
-    "contents": "Projector, screen, speaker, 2 extension cables",
-    "addon": "1 x Ambient light set",
-    # newest event first, each one is shown as a step in the history
-    "history": [
-        {"title": "Booking confirmed", "note": "Simulated payment PAY-8831 recorded.", "when": "18 Oct 2026, 14:32"},
-        {"title": "Quote reviewed", "note": "$50 daily charge accepted for 3 days.", "when": "18 Oct 2026, 14:30"},
-    ],
-}
+@login_required
+@require_GET
+def booking_list(request):
+    require_customer(request.user)
+    # stock-only seed reservations have no purchase key, so they are not customer orders
+    bookings = Booking.objects.filter(customer=request.user, confirmation_key__isnull=False).order_by("-created_at", "-pk")
+    return render(request, "storefront/booking_list.html", {"bookings": bookings})
 
 
+@login_required
+@require_GET
 def booking_detail(request, reference):
-    # the reference comes from the web address, which is the booking reference after /bookings/
-    # for now only the sample booking exists, anything else shows not found
-    if reference != SAMPLE_BOOKING["reference"]:
-        raise Http404("Booking not found")
-    return render(request, "storefront/booking_detail.html", {"booking": SAMPLE_BOOKING})
+    require_customer(request.user)
+    # ownership is in the database lookup, a guessed reference cannot bypass it
+    booking = get_object_or_404(Booking.objects.filter(customer=request.user, confirmation_key__isnull=False)
+        .prefetch_related("lines__requirements", "events__performed_by", "payments", "allocations__unit"), reference=reference)
+    return render(request, "storefront/booking_detail.html", {"booking": booking})
