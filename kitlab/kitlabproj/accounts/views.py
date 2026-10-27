@@ -14,24 +14,38 @@ from inventory.models import Shop
 def register(request):
     if request.user.is_authenticated:
         return redirect("accounts:workspace")
-    form = RegistrationForm(request.POST if request.method == "POST" else None)
+
+    if request.method == "POST":
+        form = RegistrationForm(request.POST)
+    else:
+        form = RegistrationForm()
+
     if request.method == "POST" and form.is_valid():
         try:
             # Account and applicant membership must succeed together.
             with transaction.atomic():
                 user = form.save()
                 if form.cleaned_data["account_type"] == "partner":
-                    group, _ = Group.objects.get_or_create(name=PARTNER_APPLICANTS)
-                    user.groups.add(group)
+                    applicant_group, created = Group.objects.get_or_create(
+                        name=PARTNER_APPLICANTS,
+                    )
+                    user.groups.add(applicant_group)
         except IntegrityError:
-            # The database also protects usernames against competing submissions.
-            if not form.Meta.model.objects.filter(username=form.cleaned_data["username"]).exists():
+            # Another request may have saved this username after form validation.
+            username = form.cleaned_data["username"]
+            User = form.Meta.model
+            username_taken = User.objects.filter(username=username).exists()
+
+            if not username_taken:
                 raise
+
             form.add_error("username", "This username is already taken.")
         else:
             login(request, user)
             return redirect("accounts:workspace")
-    return render(request, "accounts/register.html", {"form": form})
+
+    context = {"form": form}
+    return render(request, "accounts/register.html", context)
 
 
 @login_required

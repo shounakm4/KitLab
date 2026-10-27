@@ -9,7 +9,7 @@ from django.db import IntegrityError, OperationalError, connection, transaction
 
 from inventory.models import Package
 from inventory.services import allocate_units
-from kitlabproj.accounts.access import account_access
+from accounts.access import account_access
 from .forms import QuoteForm
 from .models import Booking, BookingEvent, BookingLine, BookingRequirement
 from .payments import record_initial_payment

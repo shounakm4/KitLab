@@ -88,6 +88,7 @@ class Package(CheckedModel):
     description = models.TextField(max_length=2000)
     price = models.DecimalField(max_digits=8, decimal_places=2, validators=[MinValueValidator(Decimal("0.01"))])
     is_published = models.BooleanField(default=False)
+    is_hidden = models.BooleanField(default=False)  # Only platform moderation changes this.
     addons = models.ManyToManyField("AddOn", through="PackageAddOn", related_name="packages")
 
     class Meta:
@@ -196,3 +197,15 @@ class ApprovalDecision(models.Model):
         constraints = [
             models.UniqueConstraint(fields=["shop", "reviewed_revision"], name="unique_shop_review_revision")
         ]
+
+
+class ListingModeration(CheckedModel):
+    package = models.ForeignKey(Package, on_delete=models.RESTRICT, related_name="moderation_history")
+    employee = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.RESTRICT)
+    action = models.CharField(max_length=7, choices=[("Hide", "Hide"), ("Restore", "Restore")])
+    reason = models.TextField(max_length=1000)
+    request_key = models.UUIDField(unique=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-created_at", "-pk"]
