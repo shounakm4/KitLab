@@ -8,7 +8,8 @@
 
   <p class="eyebrow">Final review</p>
   <h1>Review your booking</h1>
-  <p class="intro">Review your dates, add-ons and price. Availability has been checked, but this page cannot save a booking yet.</p>
+  <p class="intro">Review your dates, add-ons and price before confirming your simulated payment.</p>
+  {% if confirmation_error %}<p class="confirmation-error" role="alert">{{ confirmation_error }}</p>{% endif %}
 
   {# two columns, the left has the details and the right has the price and confirm button #}
   <div class="checkout-grid">
@@ -80,14 +81,18 @@
         <p>No card or bank details are needed. This is a university project.</p>
       </div>
 
-      <label class="terms-check">
-        <input type="checkbox" disabled>
-        <span>I accept the collection and cancellation terms.</span>
-      </label>
-
-      {# booking needs the allocation and payment services before this can be enabled #}
-      <button class="button full-width" type="button" disabled>Booking confirmation coming soon</button>
-      <small>No equipment has been reserved and no payment has been recorded.</small>
+      <p>{{ rental_terms }}</p>
+      {# the signed review and csrf token protect different parts of this request #}
+      <form method="post" action="{% url 'checkout' package.id %}" class="confirmation-form">
+        {% csrf_token %}
+        {{ confirmation_form.review_token }}
+        <label class="terms-check" for="{{ confirmation_form.accept_terms.id_for_label }}">
+          {{ confirmation_form.accept_terms }}
+          <span>I accept the collection and cancellation terms.</span>
+        </label>
+        <button class="button full-width" type="submit">Confirm booking &middot; ${{ quote.total }}</button>
+      </form>
+      <small>Equipment is reserved only after confirmation succeeds. This review expires after 20 minutes.</small>
     </aside>
   </div>
 {% endblock %}

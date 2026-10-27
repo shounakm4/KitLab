@@ -12,6 +12,8 @@ urlpatterns = [
     path("kits/<int:package_id>/", views.package_detail, name="package_detail"),
     # the checkout page for one kit
     path("kits/<int:package_id>/checkout/", views.checkout, name="checkout"),
+    # the view limits this list to the signed-in customer's own purchases
+    path("bookings/", views.booking_list, name="booking_list"),
     # <str:reference> grabs the booking reference, which is the code shown on the booking
     path("bookings/<str:reference>/", views.booking_detail, name="booking_detail"),
 ]

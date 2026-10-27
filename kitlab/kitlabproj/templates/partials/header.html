@@ -8,6 +8,10 @@
     <nav class="main-nav">
       <a href="{% url 'home' %}">Browse Kits</a>
       {% if user.is_authenticated %}
+        {# the link is for customers, the booking views also enforce role and ownership #}
+        {% if not account_access.employee and not account_access.shop and not account_access.partner_applicant %}
+          <a href="{% url 'booking_list' %}">My Bookings</a>
+        {% endif %}
         <a href="{% url 'accounts:workspace' %}">My account</a>
         {% if account_access.shop %}<a href="{% url 'inventory:dashboard' %}">Partner portal</a>{% endif %}
         {% if account_access.employee %}<a href="{% url 'employee_workspace' %}">Employee workspace</a>{% endif %}

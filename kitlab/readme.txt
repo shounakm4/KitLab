@@ -8,7 +8,7 @@ Layout
   kitlab/requirements.txt     Committed dependency versions
   kitlab/kitlabproj/manage.py Django management entry point
   kitlab/kitlabproj/kitlabproj/ Settings package
-  kitlab/kitlabproj/storefront/ Customer catalogue, quotes and booking prototype
+  kitlab/kitlabproj/storefront/ Customer catalogue, quotes and own bookings
   kitlab/kitlabproj/inventory/  PAR02 shop/type/unit management
 
 Setup (from the repository root; Python 3.13)
@@ -22,7 +22,9 @@ Setup (from the repository root; Python 3.13)
 Open http://127.0.0.1:8000/ after starting the server.
 The database is local and ignored. load_demo_data adds fictional records without
 resetting existing data. The catalogue, calendar and quote now read the database.
-Customer booking confirmation and payments are not implemented yet.
+Customer confirmation now saves accepted terms, exact units and one simulated
+payment together. Sign in as a Customer to use checkout and My Bookings.
+Cancellation, refunds, extensions and completion earnings are not implemented.
 The development server is for local use.
 
 PAR02 partner inventory
@@ -83,3 +85,25 @@ Account/ownership tests:
 Local check on Poorvek's machine: Python 3.14.7, pinned Django 5.2.18.
 Python 3.13 team-runtime parity remains to be checked on a machine with 3.13.
 No new schema migration or dependency was introduced by the account increment.
+
+Day 5 customer confirmation
+  Run migrate after pulling the new storefront 0002 migration.
+  Restart runserver so the SQLite IMMEDIATE transaction setting is loaded.
+  Sign in or register as a Customer, choose future free dates, Review quote,
+  accept the terms and Confirm booking. My Bookings shows only your purchases.
+  Demo owners/applicants cannot use customer checkout. Demo accounts still have
+  unusable passwords until explicitly set locally.
+
+  A review expires after 20 minutes. Changed prices or contents require another
+  review. The request key survives failed-review refreshes; repeated confirmation
+  returns the same booking without another simulated payment.
+
+  Confirmation uses a short SQLite immediate transaction and a 10-second lock
+  timeout. Do not add external network calls inside it. Allocation and money
+  helpers must be called through the protected confirmation service.
+  Read docs/day5-booking-contract.md before adding money/booking integrations.
+
+  venv/bin/python kitlab/kitlabproj/manage.py test
+
+  Tests include two separate connections competing for the final unit, injected
+  rollback failures, ownership/role checks, price changes, CSRF and duplicates.

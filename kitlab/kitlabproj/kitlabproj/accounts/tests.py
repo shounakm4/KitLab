@@ -136,7 +136,7 @@ class AccountTests(TestCase):
             self.assertEqual(response.status_code, 302)
             self.assertTrue(response.url.startswith(reverse("accounts:login")))
 
-    def test_navigation_matches_access_and_does_not_claim_sample_booking_is_owned(self):
+    def test_navigation_matches_access_and_links_real_customer_bookings(self):
         response = self.client.get(reverse("home"))
         self.assertContains(response, reverse("accounts:register"))
         for user, partner, employee in [(self.customer, False, False), (self.owner, True, False),
@@ -145,7 +145,10 @@ class AccountTests(TestCase):
             response = self.client.get(reverse("home"))
             self.assertEqual("Partner portal" in response.content.decode(), partner)
             self.assertEqual("Employee workspace" in response.content.decode(), employee)
-            self.assertNotContains(response, "My Bookings")
+            if user == self.customer:
+                self.assertContains(response, "My Bookings")
+            else:
+                self.assertNotContains(response, "My Bookings")
             self.assertContains(response, reverse("accounts:logout"))
 
     def test_external_next_rejected_but_internal_next_preserved(self):
