@@ -7,9 +7,10 @@ from django.views.decorators.http import require_http_methods, require_GET
 from inventory.models import Package
 from inventory.services import check_availability
 from .calendar import rental_calendar
-from .forms import CatalogueFilterForm, ConfirmationForm, QuoteForm
+from .forms import CatalogueFilterForm, ConfirmationForm, QuoteForm, CancellationForm
 from .models import Booking
 from .booking_service import BookingError, confirm_booking, prepare_review, read_review, require_customer
+from .cancellation_service import cancel_booking, cancellation_options
 from .quote import count_rental_days, get_quote
 
 
@@ -162,5 +163,28 @@ def booking_detail(request, reference):
     require_customer(request.user)
     # ownership is in the database lookup, a guessed reference cannot bypass it
     booking = get_object_or_404(Booking.objects.filter(customer=request.user, confirmation_key__isnull=False)
-        .prefetch_related("lines__requirements", "events__performed_by", "payments", "allocations__unit"), reference=reference)
-    return render(request, "storefront/booking_detail.html", {"booking": booking})
+        .prefetch_related("lines__requirements", "events__performed_by", "payments__refund", "allocations__unit"), reference=reference)
+    return render(request, "storefront/booking_detail.html", {
+        "booking": booking, "cancellation": cancellation_options(booking),
+    })
+
+
+@login_required
+@require_http_methods(["GET", "POST"])
+def booking_cancel(request, reference):
+    require_customer(request.user)
+    # ownership is checked for the review page and again inside the write transaction
+    booking = get_object_or_404(Booking, reference=reference, customer=request.user, confirmation_key__isnull=False)
+    form = CancellationForm(request.POST if request.method == "POST" else None)
+    error = ""
+    if request.method == "POST" and form.is_valid():
+        try:
+            cancelled = cancel_booking(request.user, reference, confirm_cancellation=form.cleaned_data["confirm_cancellation"])
+            return redirect("booking_detail", reference=cancelled.reference)
+        except BookingError as problem:
+            error = str(problem)
+            # status may have changed while the customer was reading the review page
+            booking.refresh_from_db()
+    return render(request, "storefront/booking_cancel.html", {
+        "booking": booking, "form": form, "cancellation": cancellation_options(booking), "cancellation_error": error,
+    })

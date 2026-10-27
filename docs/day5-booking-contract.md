@@ -1,5 +1,7 @@
 # Day 5 booking confirmation contract
 
+Current-status note: customer cancellation and refunds have since been added in [the Day 6 contract](day6-cancellation-contract.md). The Day 5 text below records its original scope and remains the confirmation interface reference.
+
 Implemented locally on 27 October 2026 after Danial requested the agreed Day 5 confirmation and own-booking flow. This builds on the shared Day 3/4 schema. Coordinate with Shounak and Poorvek on these interfaces before creating overlapping allocation or money implementations.
 
 ## Customer behaviour

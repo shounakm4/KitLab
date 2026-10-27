@@ -753,6 +753,13 @@ legend {
 .confirmation-error { padding: 14px; border: 1px solid #e3a6a6; border-radius: 6px; color: #8b2525; background: #fff0f0; }
 .accepted-line { margin-top: 20px; padding-top: 12px; border-top: 1px solid var(--border); }
 .accepted-line h3 small { display: block; font-size: 13px; color: var(--muted); }
+/* use a clear warning colour for cancellation and keep the refund receipt readable */
+.cancellation-review { max-width: 720px; margin: 0 auto; }
+.button-danger { background: #8b2525; border-color: #8b2525; }
+.button-danger:hover { background: #6d1c1c; border-color: #6d1c1c; }
+.refund-notice { margin-top: 16px; padding: 14px; border: 1px solid #91c6a1; border-radius: 6px; background: #eaf7ee; color: #205c35; }
+.refund-notice p { margin: 6px 0 0; color: inherit; }
+.confirmation-form .errorlist { color: #8b2525; padding-left: 20px; }
 /* reserve room for optional suggestions while keeping the normal extras form usable */
 .recommendations-panel { margin-top: 28px; padding: 24px; border: 1px solid var(--border); border-radius: 10px; background: var(--teal-pale); }
 .recommendations-panel h2 { margin-top: 0; }

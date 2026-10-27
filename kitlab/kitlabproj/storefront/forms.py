@@ -96,3 +96,8 @@ class ConfirmationForm(forms.Form):
     # a hidden field can be edited too, the service must still verify its signature
     review_token = forms.CharField(max_length=30000, widget=forms.HiddenInput)
     accept_terms = forms.BooleanField(error_messages={"required": "Accept the collection and cancellation terms before confirming."})
+
+
+class CancellationForm(forms.Form):
+    # a separate confirmation avoids cancelling a booking just by opening its link
+    confirm_cancellation = forms.BooleanField(error_messages={"required": "Confirm that you want to cancel this booking."})

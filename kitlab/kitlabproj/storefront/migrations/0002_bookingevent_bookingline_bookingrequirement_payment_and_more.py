@@ -1,4 +1,8 @@
-# add purchase snapshots and history while keeping existing stock-only reservations
+# add accepted booking details, equipment requirements, payments and booking history
+# this lets confirmation preserve the agreed deal without changing older demo reservations
+# django generated these database steps from our models and runs them with migrate
+# keep this file in git so every teammate can build the same database structure
+
 import django.core.validators
 import django.db.models.deletion
 import storefront.models
