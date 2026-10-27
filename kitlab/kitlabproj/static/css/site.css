@@ -842,3 +842,12 @@ legend {
 .decision-list { padding-left: 24px; }
 .decision-list li { margin-bottom: 20px; }
 .decision-list summary { cursor: pointer; }
+
+.platform-totals { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+.platform-totals p { font-size: 1.4rem; font-weight: 700; }
+.pagination { display: flex; flex-wrap: wrap; gap: 16px; margin-top: 20px; }
+@media (max-width: 700px) { .platform-totals { grid-template-columns: 1fr; } }
+
+.platform-table { min-width: 700px; }
+.table-scroll-note { display: none; }
+@media (max-width: 700px) { .table-scroll-note { display: block; } }

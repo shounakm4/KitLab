@@ -83,7 +83,7 @@ account through Django shell. is_staff alone does not grant this business role.
 Public registration accepts no employee role or approval field.
 
 Account/ownership tests:
-  venv/bin/python kitlab/kitlabproj/manage.py test inventory kitlabproj.accounts
+  venv/bin/python kitlab/kitlabproj/manage.py test inventory accounts
 
 Local check on Poorvek's machine: Python 3.14.7, pinned Django 5.2.18.
 Python 3.13 team-runtime parity remains to be checked on a machine with 3.13.
@@ -146,7 +146,7 @@ Catalogue publication now checks shop approval. Employee listing moderation
 and booking oversight remain unimplemented.
 
 Combined checks:
-  kitlab/venv/bin/python kitlab/kitlabproj/manage.py test inventory storefront kitlabproj.accounts
+  kitlab/venv/bin/python kitlab/kitlabproj/manage.py test inventory storefront accounts
 
 27 October integration/readability update
   Partner review now follows inventory migration 0003 as
@@ -159,3 +159,35 @@ Combined checks:
   validation; the existing state/revision/ownership checks remain in services.
   On Poorvek's machine the existing environment is kitlab/venv; substitute
   kitlab/venv/bin/python for venv/bin/python in the setup commands above.
+
+Employee platform scope through Day 6 (current feature branch)
+  /employee/listings/           Listing filters and inspection links
+  /employee/listings/<id>/      Reasoned Hide/Restore and audit history
+  /employee/bookings/           Shop/state/date/attention filters
+  /employee/bookings/<ref>/     Accepted terms, allocations, events and money
+  /employee/finance/            Simulated payments/refunds and reconciliation
+
+Run the reviewed migration sequence before normal server use. Inventory 0005
+adds Package.is_hidden and ListingModeration after the merged approval 0004.
+Normal database migration was not performed by this feature increment; its tests
+and browser checks used isolated temporary databases.
+
+Keep platform hiding separate from owner publication. Public discovery and
+availability/confirmation enforce it; existing bookings stay accessible. Owner
+edits/publication save only their own fields so they cannot overwrite a hide.
+See docs/platform-oversight-contract.md for shared functions and restrictions.
+
+The financial pages reuse existing Payment/Refund and customer cancellation.
+No duplicate financial state machine, real banking, arbitrary adjustment or
+completion earnings are added. Employee cancellation/support remains later work.
+
+Application structure
+  kitlab/kitlabproj/accounts/    Accounts and employee pages
+  kitlab/kitlabproj/inventory/   Shared stock and partner catalogue
+  kitlab/kitlabproj/storefront/  Customer booking journey
+  kitlab/kitlabproj/kitlabproj/  Project settings, root URLs, ASGI/WSGI
+
+AccountsConfig registers the accounts app. Identity tables still come from
+Django auth; moving account views/forms creates no account schema migration.
+The shared templates/accounts/ directory and existing web addresses are retained.
+Combined test label: inventory storefront accounts

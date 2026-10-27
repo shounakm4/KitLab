@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block title %}Listing moderation | KitLab{% endblock %}
+{% block content %}
+<p class="eyebrow">Employee workspace</p><h1>Listing moderation</h1>
+<p><a href="{% url 'employee_workspace' %}">Back to workspace</a></p>
+<form method="get" class="card inventory-form">{% include "inventory/form_fields.html" %}
+<div><button class="button" type="submit">Filter listings</button></div></form>
+<div class="inventory-table-wrap review-history" role="region" tabindex="0" aria-label="Results table"><table class="inventory-table platform-table">
+<thead><tr><th>Kit</th><th>Shop</th><th>Owner publication</th><th>Platform visibility</th><th>Action</th></tr></thead>
+<tbody>{% for package in page %}<tr>
+<th>{{ package.title }}</th><td>{{ package.shop.name }}</td><td>{{ package.is_published|yesno:"Published,Draft" }}</td>
+<td>{{ package.is_hidden|yesno:"Hidden,Not hidden" }}</td>
+<td><a href="{% url 'employee_listing_detail' package.pk %}">Inspect <span class="visually-hidden">{{ package.title }}</span></a></td>
+</tr>{% empty %}<tr><td colspan="5">No listings match these filters.</td></tr>{% endfor %}</tbody>
+</table></div>{% include "accounts/employee_pagination.html" %}
+{% endblock %}

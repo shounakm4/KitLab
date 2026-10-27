@@ -78,7 +78,7 @@
       <ul class="inventory-types">
         {% for package in packages %}
           <li>
-            <div><strong>{{ package.title }}</strong><p>{{ package.category }} &middot; ${{ package.price }}/day &middot; {% if package.is_published %}Published{% else %}Draft{% endif %}</p></div>
+            <div><strong>{{ package.title }}{% if package.is_hidden %} <span class="badge">Hidden by platform</span>{% endif %}</strong><p>{{ package.category }} &middot; ${{ package.price }}/day &middot; {% if package.is_published %}Published{% else %}Draft{% endif %}</p></div>
             <a href="{% url 'inventory:package_manage' package.pk %}">Manage <span class="visually-hidden">{{ package.title }}</span></a>
           </li>
         {% empty %}

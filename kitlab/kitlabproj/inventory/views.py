@@ -114,7 +114,13 @@ def _save_catalogue_form(form):
     # Return model/constraint errors to the page without a partially saved record.
     try:
         with transaction.atomic():
-            form.save()
+            if isinstance(form, PackageForm) and form.instance.pk:
+                package = form.save(commit=False)
+                # Owner edits must not write an older platform visibility value.
+                package.save(update_fields=form.Meta.fields)
+                form.save_m2m()
+            else:
+                form.save()
     except ValidationError as error:
         form.add_error(None, error)
     except IntegrityError:
@@ -185,7 +191,7 @@ def package_publication(request, pk):
     if action in ["publish", "unpublish"]:
         package.is_published = action == "publish"
         try:
-            package.save()  # Existing model checks approval, price and components.
+            package.save(update_fields=["is_published"])  # Preserve platform visibility.
         except ValidationError as validation:
             error = " ".join(validation.messages)
             package.refresh_from_db()
