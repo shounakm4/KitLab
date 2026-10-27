@@ -1,0 +1,144 @@
+from uuid import uuid4
+
+from django.contrib.auth.decorators import login_required
+from django.core.exceptions import ValidationError
+from django.core.paginator import Paginator
+from django.shortcuts import get_object_or_404, redirect, render
+from django.views.decorators.http import require_GET, require_http_methods
+
+from inventory.models import Package
+from inventory.moderation import moderate_listing
+from storefront.models import Booking
+from storefront.oversight import booking_attention, booking_money, financial_summary, oversight_rows
+from .access import require_employee
+from .platform_forms import BookingFilterForm, ListingFilterForm, ModerationForm
+
+
+def booking_selection(request):
+    # All filters are optional, so an empty query displays every booking.
+    form = BookingFilterForm(request.GET)
+    bookings = Booking.objects.select_related("customer", "shop", "package").prefetch_related(
+        "payments__refund", "allocations__unit", "lines"
+    ).order_by("-created_at", "-pk")
+    attention = ""
+    if not form.is_valid():
+        return form, bookings.none(), attention
+    filters = form.cleaned_data
+    if filters.get("shop"):
+        bookings = bookings.filter(shop=filters["shop"])
+    if filters.get("status"):
+        bookings = bookings.filter(status=filters["status"])
+    # Return rentals that overlap the selected period, including both end days.
+    if filters.get("start"):
+        bookings = bookings.filter(end_date__gte=filters["start"])
+    if filters.get("end"):
+        bookings = bookings.filter(start_date__lte=filters["end"])
+    attention = filters.get("attention", "")
+    return form, bookings, attention
+
+
+@login_required
+@require_GET
+def listing_list(request):
+    require_employee(request.user)
+    form = ListingFilterForm(request.GET)
+    packages = Package.objects.select_related("shop").order_by("title", "pk")
+    if not form.is_valid():
+        packages = packages.none()
+    else:
+        filters = form.cleaned_data
+        if filters.get("shop"):
+            packages = packages.filter(shop=filters["shop"])
+        if filters.get("search"):
+            packages = packages.filter(title__icontains=filters["search"])
+        if filters.get("visibility"):
+            packages = packages.filter(is_hidden=filters["visibility"] == "hidden")
+    paginator = Paginator(packages, 20)
+    page = paginator.get_page(request.GET.get("page"))
+    context = {"form": form, "page": page}
+    return render(request, "accounts/listing_list.html", context)
+
+
+@login_required
+@require_http_methods(["GET", "POST"])
+def listing_detail(request, package_id):
+    require_employee(request.user)
+    package = get_object_or_404(Package.objects.select_related("shop"), pk=package_id)
+    action = "Hide"
+    if package.is_hidden:
+        action = "Restore"
+    initial = {"request_key": uuid4(), "action": action}
+
+    if request.method == "POST":
+        form = ModerationForm(request.POST, initial=initial)
+    else:
+        form = ModerationForm(initial=initial)
+
+    if request.method == "POST" and form.is_valid():
+        try:
+            moderate_listing(
+                user=request.user,
+                package_id=package.pk,
+                action=form.cleaned_data["action"],
+                reason=form.cleaned_data["reason"],
+                request_key=form.cleaned_data["request_key"],
+            )
+        except ValidationError as error:
+            form.add_error(None, error)
+        else:
+            return redirect("employee_listing_detail", package_id=package.pk)
+    context = {
+        "package": package,
+        "form": form,
+        "history": package.moderation_history.select_related("employee").all(),
+    }
+    return render(request, "accounts/listing_detail.html", context)
+
+
+@login_required
+@require_GET
+def booking_list(request):
+    require_employee(request.user)
+    form, bookings, attention = booking_selection(request)
+    rows = oversight_rows(bookings, attention)
+    paginator = Paginator(rows, 20)
+    page = paginator.get_page(request.GET.get("page"))
+    context = {"form": form, "page": page}
+    return render(request, "accounts/booking_oversight_list.html", context)
+
+
+@login_required
+@require_GET
+def booking_detail(request, reference):
+    require_employee(request.user)
+    bookings = Booking.objects.select_related("customer", "shop", "package").prefetch_related(
+        "payments__refund", "lines__requirements", "allocations__unit__equipment_type", "events__performed_by"
+    )
+    booking = get_object_or_404(bookings, reference=reference)
+    money = booking_money(booking)
+    flags = booking_attention(booking, money)
+    context = {"booking": booking, "money": money, "flags": flags}
+    return render(request, "accounts/booking_oversight_detail.html", context)
+
+
+@login_required
+@require_GET
+def finance(request):
+    require_employee(request.user)
+    form, bookings, attention = booking_selection(request)
+    # Legacy stock-only reservations are not customer payments or receipts.
+    rows = oversight_rows(bookings.filter(confirmation_key__isnull=False), attention)
+    payments = []
+    refunds = []
+    for row in rows:
+        payments.extend(row["money"]["payments"])
+        refunds.extend(row["money"]["refunds"])
+    summary = financial_summary(rows)
+    context = {
+        "form": form,
+        "summary": summary,
+        "payments": payments,
+        "refunds": refunds,
+        "rows": rows,
+    }
+    return render(request, "accounts/finance.html", context)

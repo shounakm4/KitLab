@@ -4,11 +4,15 @@ from django.contrib.auth.forms import UserCreationForm
 
 
 class RegistrationForm(UserCreationForm):
+    # Django supplies the username, password confirmation and password checks.
     email = forms.EmailField(required=True)
-    account_type = forms.ChoiceField(choices=[
-        ("customer", "Customer"),
-        ("partner", "Partner applicant"),
-    ], help_text="Partner applications require separate platform approval.")
+    account_type = forms.ChoiceField(
+        choices=[
+            ("customer", "Customer"),
+            ("partner", "Partner applicant"),
+        ],
+        help_text="Partner applications require separate platform approval.",
+    )
 
     class Meta(UserCreationForm.Meta):
         model = get_user_model()
@@ -16,6 +20,10 @@ class RegistrationForm(UserCreationForm):
 
     def clean_email(self):
         email = self.cleaned_data["email"].strip().lower()
-        if get_user_model().objects.filter(email__iexact=email).exists():
+        User = get_user_model()
+        email_taken = User.objects.filter(email__iexact=email).exists()
+
+        if email_taken:
             raise forms.ValidationError("An account already uses this email address.")
+
         return email

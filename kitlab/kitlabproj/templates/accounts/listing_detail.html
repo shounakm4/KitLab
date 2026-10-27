@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block title %}Moderate {{ package.title }} | KitLab{% endblock %}
+{% block content %}
+<p class="eyebrow">Listing moderation</p><h1>{{ package.title }}</h1>
+<p><a href="{% url 'employee_listing_list' %}">Back to listings</a></p>
+<div class="stack"><section class="card">
+<p>{{ package.shop.name }} · {{ package.category }} · SGD ${{ package.price }} per day</p>
+<p>{{ package.description|linebreaksbr }}</p>
+<p>Owner publication: {{ package.is_published|yesno:"Published,Draft" }} · Platform visibility: <strong>{{ package.is_hidden|yesno:"Hidden,Not hidden" }}</strong></p>
+<p>Hiding prevents new rentals. Existing bookings and their accepted terms remain available.</p>
+</section>
+<form method="post" class="card inventory-form">{% csrf_token %}
+{% include "inventory/form_fields.html" %}<div><button class="button" type="submit">Record visibility decision</button></div></form>
+<section class="card review-history"><h2>Visibility history</h2><ol class="decision-list">
+{% for event in history %}<li><strong>{{ event.action }}</strong> · {{ event.created_at|date:"d M Y, H:i" }}
+<p>{{ event.employee.username }} · {{ event.reason|linebreaksbr }}</p></li>
+{% empty %}<li>No visibility decisions recorded.</li>{% endfor %}</ol></section></div>
+{% endblock %}

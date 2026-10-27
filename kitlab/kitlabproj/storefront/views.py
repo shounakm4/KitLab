@@ -17,7 +17,7 @@ from .quote import count_rental_days, get_quote
 def published_packages():
     # approval, publication and contents must all pass before a kit can be browsed
     return Package.objects.filter(
-        is_published=True, shop__approval_status="Approved", price__gt=0,
+        is_published=True, is_hidden=False, shop__approval_status="Approved", price__gt=0,
         components__isnull=False,
     ).select_related("shop").prefetch_related("components__equipment_type").distinct()
 

@@ -16,13 +16,18 @@ Including another URLconf
 """
 from django.contrib import admin
 from django.urls import include, path
-from .accounts import views as account_views
-from .accounts import partner_views
+from accounts import views as account_views
+from accounts import partner_views, platform_views
 
 urlpatterns = [
+    path("employee/listings/", platform_views.listing_list, name="employee_listing_list"),
+    path("employee/listings/<int:package_id>/", platform_views.listing_detail, name="employee_listing_detail"),
+    path("employee/bookings/", platform_views.booking_list, name="employee_booking_list"),
+    path("employee/bookings/<str:reference>/", platform_views.booking_detail, name="employee_booking_detail"),
+    path("employee/finance/", platform_views.finance, name="employee_finance"),
     path("employee/partners/", partner_views.review_list, name="partner_review_list"),
     path("employee/partners/<int:shop_id>/", partner_views.review_detail, name="partner_review_detail"),
-    path("accounts/", include("kitlabproj.accounts.urls")),
+    path("accounts/", include("accounts.urls")),
     path("employee/", account_views.employee, name="employee_workspace"),
     path('admin/', admin.site.urls),
     path('partner/', include('inventory.urls')),

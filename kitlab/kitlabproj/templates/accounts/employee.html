@@ -7,6 +7,9 @@
     <p>You have trusted platform employee access.</p>
     <p>{{ pending_applications }} application{{ pending_applications|pluralize }} waiting for review.</p>
     <a class="button" href="{% url 'partner_review_list' %}">Review partner applications</a>
-    <p>Listing moderation and booking oversight are the next platform features. Support and financial pages remain planned.</p>
+    <p><a href="{% url 'employee_listing_list' %}">Listing moderation</a></p>
+    <p><a href="{% url 'employee_booking_list' %}">Booking oversight</a></p>
+    <p><a href="{% url 'employee_finance' %}">Simulated financial records</a></p>
+    <p>Customer support and completion earnings are planned for later increments.</p>
   </section>
 {% endblock %}

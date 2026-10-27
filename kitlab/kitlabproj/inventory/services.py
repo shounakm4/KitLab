@@ -33,7 +33,7 @@ class AvailabilityChecker:
 
         if not isinstance(start_date, date) or not isinstance(end_date, date) or end_date < start_date:
             return refused("Choose a valid rental period. The end date cannot be before the start date.")
-        if not self.package.is_published or self.package.shop.approval_status != "Approved":
+        if self.package.is_hidden or not self.package.is_published or self.package.shop.approval_status != "Approved":
             return refused("This kit is not available for new rentals.")
         if self.package.price <= 0 or not self.components:
             return refused("This kit does not have valid contents and pricing yet.")
