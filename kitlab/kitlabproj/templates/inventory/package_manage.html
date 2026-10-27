@@ -1,0 +1,85 @@
+{% extends "base.html" %}
+{% block title %}Manage {{ package.title }} | KitLab{% endblock %}
+{% block content %}
+  <a class="back-link" href="{% url 'inventory:dashboard' %}">&larr; Back to inventory</a>
+  <p class="eyebrow">{{ shop.name }} &middot; Partner portal</p>
+  <div class="page-heading">
+    <div><h1>{{ package.title }}</h1><p>{{ package.category }} &middot; ${{ package.price }}/day &middot; {% if package.is_published %}Published{% else %}Draft{% endif %}</p></div>
+    {% if not history_protected %}<a class="button button-secondary" href="{% url 'inventory:package_edit' package.pk %}">Edit kit details</a>{% endif %}
+  </div>
+  <div class="stack">
+    {% if publication_error %}<div class="inventory-errors" role="alert">{{ publication_error }}</div>{% endif %}
+    {% if history_protected %}
+      <div class="card"><p class="catalogue-notice">This kit has booking history. Keep its existing terms by creating a new draft for any changes. You can still unpublish it.</p></div>
+    {% endif %}
+    <section class="card" aria-labelledby="publication-heading">
+      <h2 id="publication-heading">Publication</h2>
+      <p class="inventory-description">{{ package.description }}</p>
+      <p>Publishing requires an approved shop, a positive daily price and at least one valid component. Unpublishing stops new quotes and checkout access while keeping booking and allocation records.</p>
+      <form method="post" action="{% url 'inventory:package_publication' package.pk %}">
+        {% csrf_token %}
+        {% if package.is_published %}
+          <button class="button button-secondary" type="submit" name="action" value="unpublish">Unpublish kit</button>
+          <a class="catalogue-link" href="{% url 'package_detail' package.pk %}">View storefront page</a>
+        {% else %}
+          <button class="button" type="submit" name="action" value="publish">Publish kit</button>
+        {% endif %}
+      </form>
+    </section>
+    <section class="card" aria-labelledby="components-heading">
+      <div class="inventory-heading">
+        <div><h2 id="components-heading">Equipment requirements</h2><p>Quantities describe one kit. Physical units are shared with other kits.</p></div>
+        {% if not history_protected %}<a class="button" href="{% url 'inventory:component_add' package.pk %}">Add component</a>{% endif %}
+      </div>
+      <ul class="inventory-types">
+        {% for component in components %}
+          <li>
+            <div><strong>{{ component.equipment_type.name }}</strong><p>{{ component.quantity }} physical unit{{ component.quantity|pluralize }} per kit</p></div>
+            {% if not history_protected %}
+              <div class="inventory-actions">
+                <a href="{% url 'inventory:component_edit' package.pk component.pk %}">Edit <span class="visually-hidden">{{ component.equipment_type.name }}</span></a>
+                <form method="post" action="{% url 'inventory:component_remove' package.pk component.pk %}">
+                  {% csrf_token %}<button class="button button-secondary" type="submit">Remove <span class="visually-hidden">{{ component.equipment_type.name }}</span></button>
+                </form>
+              </div>
+            {% endif %}
+          </li>
+        {% empty %}
+          <li><p>No components yet. Add equipment requirements before publishing.</p></li>
+        {% endfor %}
+      </ul>
+    </section>
+    <section class="card" aria-labelledby="allowed-heading">
+      <div class="inventory-heading">
+        <div><h2 id="allowed-heading">Allowed add-ons</h2><p>Customers can choose each configured extra once. Its unit quantity is added to the kit's requirements.</p></div>
+        {% if not history_protected %}<a class="button button-secondary" href="{% url 'inventory:package_addons' package.pk %}">Choose add-ons</a>{% endif %}
+      </div>
+      <ul class="inventory-types">
+        {% for addon in addons %}
+          <li><div><strong>{{ addon.name }}</strong><p>{{ addon.quantity }} &times; {{ addon.equipment_type.name }} &middot; ${{ addon.price }}/day &middot; {% if addon.is_active %}Active{% else %}Inactive &mdash; hidden from new quotes{% endif %}</p></div></li>
+        {% empty %}
+          <li><p>No extras configured. Create an add-on from your inventory dashboard, then allow it here.</p></li>
+        {% endfor %}
+      </ul>
+    </section>
+    <section class="card" aria-labelledby="availability-heading">
+      <h2 id="availability-heading">Check available units</h2>
+      <p>Choose dates and optional extras to see exact eligible unit codes. This check does not reserve equipment. Publish the kit before checking.</p>
+      <form class="inventory-form" method="get" action="{% url 'inventory:package_manage' package.pk %}">
+        {% include "inventory/form_fields.html" %}
+        <div><button class="button" type="submit">Check availability</button></div>
+      </form>
+      {% if availability %}
+        <div class="catalogue-result" role="status">
+          {% if availability.available %}
+            <h3>Available for the whole rental</h3>
+            <ul>{% for choice in unit_choices %}{% for unit in choice.units %}<li>{{ unit.equipment_type.name }} &mdash; <strong>{{ unit.code }}</strong></li>{% endfor %}{% endfor %}</ul>
+          {% else %}
+            <h3>Unavailable for these dates</h3>
+            <p>{{ availability.reason }}</p>
+          {% endif %}
+        </div>
+      {% endif %}
+    </section>
+  </div>
+{% endblock %}
