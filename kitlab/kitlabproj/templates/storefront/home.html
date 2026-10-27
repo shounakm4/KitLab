@@ -34,19 +34,29 @@
     </div>
     <div class="field">
       <label for="start">Start date</label>
-      <input id="start" type="date" name="start" value="{{ start }}">
+      {{ filter_form.start }}
+      {{ filter_form.start.errors }}
     </div>
     <div class="field">
       <label for="end">End date</label>
-      <input id="end" type="date" name="end" value="{{ end }}">
+      {{ filter_form.end }}
+      {{ filter_form.end.errors }}
     </div>
     <div class="field">
-      <label for="max_price">Max price per day ($)</label>
-      <input id="max_price" type="number" name="max_price" min="0" value="{{ max_price }}">
+      <label for="id_max_price">Max price ($)</label>
+      {{ filter_form.max_price }}
+      {{ filter_form.max_price.errors }}
     </div>
     <button class="button" type="submit">Apply filters</button>
   </form>
+  <p>With dates, the price filter uses the full base rental total. Without dates, it uses the daily price.</p>
+  {{ filter_form.non_field_errors }}
+  {{ filter_form.category.errors }}
+  {{ filter_form.shop.errors }}
 
+  {% if filter_errors %}
+    <p role="alert">Please fix the filters above before searching.</p>
+  {% else %}
   {# the length filter counts the kits and pluralize adds an s when the number is not 1 #}
   <h2>{{ packages|length }} kit{{ packages|length|pluralize }} found</h2>
 
@@ -63,6 +73,7 @@
       </div>
     {% endfor %}
   </div>
+  {% endif %}
 {% endblock %}
 
 {# this script stops the end date being before the start date #}

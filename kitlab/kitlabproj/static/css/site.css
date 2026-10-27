@@ -736,9 +736,15 @@ legend {
 .main-nav form { margin: 0; }
 
 /* keep quote errors close to the fields the customer needs to fix */
-.quote-form .errorlist { color: #8b2525; padding-left: 20px; }
-.quote-form [aria-invalid="true"] { border-color: #8b2525; }
+.quote-form .errorlist, .filter-panel .errorlist { color: #8b2525; padding-left: 20px; }
+.quote-form [aria-invalid="true"], .filter-panel [aria-invalid="true"] { border-color: #8b2525; }
 .quote-actions { display: grid; gap: 10px; }
+/* reserve room for optional suggestions while keeping the normal extras form usable */
+.recommendations-panel { margin-top: 28px; padding: 24px; border: 1px solid var(--border); border-radius: 10px; background: var(--teal-pale); }
+.recommendations-panel h2 { margin-top: 0; }
+.recommendations-panel small { display: block; margin-top: 14px; color: var(--muted); }
+#optional-addons { scroll-margin-top: 24px; }
+#optional-addons:focus-visible { outline: 3px solid var(--teal); outline-offset: 4px; }
 .quote-result { margin-top: 24px; border-top: 1px solid var(--border); padding-top: 16px; }
 /* each calendar square is one rental day, colours are explained by the legend */
 .rental-calendar { margin: 20px 0; padding: 14px; border: 1px solid var(--border); border-radius: 10px; }
