@@ -4,36 +4,39 @@ Imported from Danial's committed Django foundation and storefront sketches.
 This is a development readme; formal submission details remain to be supplied.
 
 Layout
-  kitlab/venv/                 Local Python virtual environment (ignored)
+  venv/                        Local Python virtual environment (ignored)
   kitlab/requirements.txt     Committed dependency versions
   kitlab/kitlabproj/manage.py Django management entry point
   kitlab/kitlabproj/kitlabproj/ Settings package
-  kitlab/kitlabproj/storefront/ Existing customer screen sketches
+  kitlab/kitlabproj/storefront/ Customer catalogue, quotes and booking prototype
   kitlab/kitlabproj/inventory/  PAR02 shop/type/unit management
 
 Setup (from the repository root; Python 3.13)
-  python3.13 -m venv kitlab/venv
-  kitlab/venv/bin/python -m pip install -r kitlab/requirements.txt
-  kitlab/venv/bin/python kitlab/kitlabproj/manage.py check
-  kitlab/venv/bin/python kitlab/kitlabproj/manage.py migrate
-  kitlab/venv/bin/python kitlab/kitlabproj/manage.py runserver
+  python3.13 -m venv venv
+  venv/bin/python -m pip install -r kitlab/requirements.txt
+  venv/bin/python kitlab/kitlabproj/manage.py check
+  venv/bin/python kitlab/kitlabproj/manage.py migrate
+  venv/bin/python kitlab/kitlabproj/manage.py load_demo_data
+  venv/bin/python kitlab/kitlabproj/manage.py runserver
 
 Open http://127.0.0.1:8000/ after starting the server.
-The database is local and ignored. No application seed command exists yet.
-Current storefront pages use sample data; real bookings are not implemented.
+The database is local and ignored. load_demo_data adds fictional records without
+resetting existing data. The catalogue, calendar and quote now read the database.
+Customer booking confirmation and payments are not implemented yet.
 The development server is for local use.
 
 PAR02 partner inventory
   Open /partner/ after starting the server.
   Local migrations have been applied; a new checkout must run migrate above.
-  No persistent demo account or shop was created by the implementation.
+  load_demo_data creates dedicated fictional shop/owner records. Demo accounts
+  have unusable passwords until a trusted local developer sets one explicitly.
   The automated tests and browser review used separate temporary databases.
 
 Until the shared registration/application flow exists, a trusted developer can
 create a local owner/shop through Django shell (not public registration).
 Do not use real passwords in source files, shell commands or Git history.
 
-  kitlab/venv/bin/python kitlab/kitlabproj/manage.py shell
+  venv/bin/python kitlab/kitlabproj/manage.py shell
 
 Then enter Python interactively, choosing your own local username/password:
 
@@ -50,12 +53,14 @@ Do not create a second Shop if your account is already linked to one. This
 trusted setup will be replaced by Poorvek's application/account flow.
 
 Checks (from repository root)
-  kitlab/venv/bin/python kitlab/kitlabproj/manage.py test inventory
-  kitlab/venv/bin/python kitlab/kitlabproj/manage.py check
-  kitlab/venv/bin/python kitlab/kitlabproj/manage.py makemigrations --check --dry-run
+  venv/bin/python kitlab/kitlabproj/manage.py test inventory
+  venv/bin/python kitlab/kitlabproj/manage.py check
+  venv/bin/python kitlab/kitlabproj/manage.py makemigrations --check --dry-run
 
 Design sketch: docs/design/PAR02-relationship-sketch.html at repository root.
-No full availability/reservation service or booking-history models exist yet.
+The shared check_availability service now checks active units and dated stock
+reservations. Booking and UnitAllocation are the reservation foundation, not a
+complete purchase/history workflow. See docs/day3-day4-contract.md at repo root.
 
 ACC01 account increment (local work)
   /accounts/register/   Customer or partner-applicant registration
@@ -73,7 +78,7 @@ account through Django shell. is_staff alone does not grant this business role.
 Public registration accepts no employee role or approval field.
 
 Account/ownership tests:
-  kitlab/venv/bin/python kitlab/kitlabproj/manage.py test inventory kitlabproj.accounts
+  venv/bin/python kitlab/kitlabproj/manage.py test inventory kitlabproj.accounts
 
 Local check on Poorvek's machine: Python 3.14.7, pinned Django 5.2.18.
 Python 3.13 team-runtime parity remains to be checked on a machine with 3.13.

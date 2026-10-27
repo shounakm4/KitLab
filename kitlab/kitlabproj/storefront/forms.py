@@ -2,9 +2,10 @@ from datetime import timedelta
 
 from django import forms
 from django.utils import timezone
+from inventory.models import AddOn
 
 
-class QuoteForm(forms.Form):
+class RentalDatesForm(forms.Form):
     # date fields turn the typed text into dates and reject missing or invalid values
     start = forms.DateField(
         label="Start date",
@@ -16,30 +17,12 @@ class QuoteForm(forms.Form):
         input_formats=["%Y-%m-%d"],
         widget=forms.DateInput(attrs={"type": "date", "id": "end"}, format="%Y-%m-%d"),
     )
-    addon = forms.MultipleChoiceField(
-        required=False,
-        widget=forms.CheckboxSelectMultiple,
-        error_messages={"invalid_choice": "Choose only the add-ons listed for this kit."},
-    )
-
-    def __init__(self, *args, package, **kwargs):
+    def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        # only this kit's active add-ons are allowed, even if someone changes the url
-        self.fields["addon"].choices = [
-            (str(addon["id"]), f'{addon["name"]} (${addon["price"]}/day)')
-            for addon in package["addons"] if addon["is_active"]
-        ]
         # use singapore's date so the server and the date boxes follow the same rule
         self.earliest_start = timezone.localdate() + timedelta(days=1)
         self.fields["start"].widget.attrs["min"] = self.earliest_start.isoformat()
         self.fields["end"].widget.attrs["min"] = self.earliest_start.isoformat()
-
-    def clean_addon(self):
-        addon_ids = self.cleaned_data["addon"]
-        # each checkbox means one extra, repeated ids must not add it twice
-        if len(addon_ids) != len(set(addon_ids)):
-            raise forms.ValidationError("Choose each add-on only once.")
-        return addon_ids
 
     def clean(self):
         cleaned_data = super().clean()
@@ -50,4 +33,60 @@ class QuoteForm(forms.Form):
             self.add_error("start", "Choose tomorrow or a later date.")
         if start and end and end < start:
             self.add_error("end", "The end date cannot be before the start date.")
+        return cleaned_data
+
+
+class AddOnChoices(forms.ModelMultipleChoiceField):
+    def label_from_instance(self, addon):
+        return f"{addon.name} (${addon.price}/day)"
+
+
+class QuoteForm(RentalDatesForm):
+    addon = AddOnChoices(
+        queryset=AddOn.objects.none(), required=False, widget=forms.CheckboxSelectMultiple,
+        error_messages={
+            "invalid_choice": "Choose only the add-ons listed for this kit.",
+            "invalid_pk_value": "Choose only the add-ons listed for this kit.",
+        },
+    )
+
+    def __init__(self, *args, package, **kwargs):
+        super().__init__(*args, **kwargs)
+        # the database relationship decides which active extras this kit permits
+        self.fields["addon"].queryset = package.addons.filter(
+            is_active=True, shop=package.shop, equipment_type__shop=package.shop,
+            price__gt=0, quantity__gt=0,
+        )
+
+    def clean_addon(self):
+        raw = self.data.getlist("addon") if hasattr(self.data, "getlist") else self.data.get("addon", [])
+        if isinstance(raw, str):
+            raw = [raw]
+        if len(raw) != len(set(raw)):
+            raise forms.ValidationError("Choose each add-on only once.")
+        return list(self.cleaned_data["addon"])
+
+
+class CatalogueFilterForm(RentalDatesForm):
+    category = forms.CharField(required=False, max_length=80)
+    shop = forms.CharField(required=False, max_length=120)
+    max_price = forms.DecimalField(
+        required=False, max_digits=8, decimal_places=2, min_value=0,
+        widget=forms.NumberInput(attrs={"min": "0", "step": "0.01"}),
+    )
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        # browsing without dates is fine, but supplying only one would be misleading
+        self.fields["start"].required = False
+        self.fields["end"].required = False
+
+    def clean(self):
+        cleaned_data = super().clean()
+        start = cleaned_data.get("start")
+        end = cleaned_data.get("end")
+        if start and not end and "end" not in self.errors:
+            self.add_error("end", "Choose an end date as well.")
+        if end and not start and "start" not in self.errors:
+            self.add_error("start", "Choose a start date as well.")
         return cleaned_data

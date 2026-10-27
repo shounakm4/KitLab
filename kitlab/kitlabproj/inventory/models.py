@@ -1,6 +1,8 @@
 from django.conf import settings
 from django.core.exceptions import ValidationError
 from django.db import models
+from django.core.validators import MinValueValidator
+from decimal import Decimal
 
 
 class Shop(models.Model):
@@ -64,3 +66,114 @@ class EquipmentUnit(models.Model):
 
     def __str__(self):
         return self.code
+
+
+class CheckedModel(models.Model):
+    # these new shared records are checked when saved from a form, command or shell
+    class Meta:
+        abstract = True
+
+    def save(self, *args, **kwargs):
+        self.full_clean()
+        return super().save(*args, **kwargs)
+
+
+class Package(CheckedModel):
+    shop = models.ForeignKey(Shop, on_delete=models.RESTRICT, related_name="packages")
+    title = models.CharField(max_length=120)
+    category = models.CharField(max_length=80)
+    description = models.TextField(max_length=2000)
+    price = models.DecimalField(max_digits=8, decimal_places=2, validators=[MinValueValidator(Decimal("0.01"))])
+    is_published = models.BooleanField(default=False)
+    addons = models.ManyToManyField("AddOn", through="PackageAddOn", related_name="packages")
+
+    class Meta:
+        ordering = ["title", "pk"]
+        constraints = [models.CheckConstraint(condition=models.Q(price__gt=0), name="inventory_package_positive_price")]
+
+    def clean(self):
+        if self.is_published:
+            if not self.shop_id or self.shop.approval_status != "Approved":
+                raise ValidationError("Only an approved shop can publish a kit.")
+            if not self.pk or not self.components.exists():
+                raise ValidationError("Add at least one component before publishing.")
+            if self.components.exclude(equipment_type__shop_id=self.shop_id).exists():
+                raise ValidationError("Every component must belong to the kit's shop.")
+
+    def __str__(self):
+        return self.title
+
+
+class PackageComponent(CheckedModel):
+    package = models.ForeignKey(Package, on_delete=models.RESTRICT, related_name="components")
+    equipment_type = models.ForeignKey(EquipmentType, on_delete=models.RESTRICT, related_name="package_components")
+    quantity = models.PositiveIntegerField(validators=[MinValueValidator(1)])
+
+    class Meta:
+        ordering = ["pk"]
+        constraints = [
+            models.UniqueConstraint(fields=["package", "equipment_type"], name="inventory_unique_package_type"),
+            models.CheckConstraint(condition=models.Q(quantity__gt=0), name="inventory_component_positive_quantity"),
+        ]
+
+    def clean(self):
+        if self.package_id and self.equipment_type_id:
+            if self.package.shop_id != self.equipment_type.shop_id:
+                raise ValidationError("Choose equipment from the kit's shop.")
+
+
+class AddOn(CheckedModel):
+    shop = models.ForeignKey(Shop, on_delete=models.RESTRICT, related_name="addons")
+    equipment_type = models.ForeignKey(EquipmentType, on_delete=models.RESTRICT, related_name="addons")
+    name = models.CharField(max_length=120)
+    description = models.TextField(max_length=1000, blank=True)
+    quantity = models.PositiveIntegerField(validators=[MinValueValidator(1)])
+    price = models.DecimalField(max_digits=8, decimal_places=2, validators=[MinValueValidator(Decimal("0.01"))])
+    is_active = models.BooleanField(default=True)
+
+    class Meta:
+        ordering = ["name", "pk"]
+        constraints = [
+            models.CheckConstraint(condition=models.Q(quantity__gt=0), name="inventory_addon_positive_quantity"),
+            models.CheckConstraint(condition=models.Q(price__gt=0), name="inventory_addon_positive_price"),
+        ]
+
+    def clean(self):
+        if self.shop_id and self.equipment_type_id and self.shop_id != self.equipment_type.shop_id:
+            raise ValidationError("Choose equipment from the add-on's shop.")
+
+    def __str__(self):
+        return self.name
+
+
+class PackageAddOn(CheckedModel):
+    package = models.ForeignKey(Package, on_delete=models.RESTRICT, related_name="addon_links")
+    addon = models.ForeignKey(AddOn, on_delete=models.RESTRICT, related_name="package_links")
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=["package", "addon"], name="inventory_unique_package_addon")]
+
+    def clean(self):
+        if self.package_id and self.addon_id and self.package.shop_id != self.addon.shop_id:
+            raise ValidationError("Choose an add-on from the kit's shop.")
+
+
+class UnitAllocation(CheckedModel):
+    # a dated reservation names the exact physical unit, even when kits share a type
+    booking = models.ForeignKey("storefront.Booking", on_delete=models.RESTRICT, related_name="allocations")
+    unit = models.ForeignKey(EquipmentUnit, on_delete=models.RESTRICT, related_name="allocations")
+    start_date = models.DateField()
+    end_date = models.DateField()
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=["booking", "unit"], name="inventory_unique_booking_unit"),
+            models.CheckConstraint(condition=models.Q(end_date__gte=models.F("start_date")), name="inventory_allocation_date_order"),
+        ]
+
+    def clean(self):
+        if self.booking_id and self.unit_id:
+            if self.booking.shop_id != self.unit.shop_id or self.unit.shop_id != self.unit.equipment_type.shop_id:
+                raise ValidationError("Allocated units must belong to the booking's shop.")
+            if self.start_date != self.booking.start_date or self.end_date != self.booking.end_date:
+                raise ValidationError("Allocation dates must match the booking dates.")
