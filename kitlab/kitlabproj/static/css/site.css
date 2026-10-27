@@ -829,3 +829,9 @@ legend {
 .nav-button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
 .nav-button:hover { text-decoration: underline; }
 .nav-button:focus-visible { outline: 3px solid var(--teal); outline-offset: 4px; }
+
+/* Partner review history shares the existing card and form styles. */
+.review-history { margin-top: 24px; overflow-wrap: anywhere; }
+.decision-list { padding-left: 24px; }
+.decision-list li { margin-bottom: 20px; }
+.decision-list summary { cursor: pointer; }

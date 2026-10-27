@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block title %}Review {{ shop.name }} | KitLab{% endblock %}
+{% block content %}
+<p class="eyebrow">Employee workspace</p><h1>Review {{ shop.name }}</h1>
+<p><a href="{% url 'partner_review_list' %}">Back to applications</a></p>
+{% if form.errors and shop.approval_status != "Pending" %}
+<div class="inventory-errors" role="alert">{{ form.non_field_errors }}{{ form.errors }}</div>
+{% endif %}
+<div class="stack">
+<section class="card">
+  <p>Owner: {{ shop.owner.username }} · Status: <strong>{{ shop.approval_status }}</strong></p>
+  <p>{{ shop.description|linebreaksbr }}</p>
+  <dl class="detail-list">
+    <div><dt>Contact</dt><dd>{{ shop.contact }}</dd></div>
+    <div><dt>Collection address</dt><dd>{{ shop.collection_address }}</dd></div>
+    <div><dt>Area</dt><dd>{{ shop.collection_area }}</dd></div>
+  </dl>
+</section>
+{% if shop.approval_status == "Pending" and not is_own_shop %}
+<form method="post" class="card inventory-form">
+  {% csrf_token %}
+  {% include "inventory/form_fields.html" %}
+  <div><button class="button" type="submit">Record decision</button></div>
+</form>
+{% elif is_own_shop %}<p>You cannot review your own shop.</p>
+{% else %}<p>This application is not pending. A further review requires a resubmission.</p>{% endif %}
+<section class="card review-history"><h2>Decision history</h2>
+  {% include "accounts/decision_history.html" %}
+</section>
+</div>
+{% endblock %}

@@ -133,3 +133,17 @@ class PackageAddOnsForm(forms.Form):
         if self.package.bookings.exists() and self.changed_data:
             raise forms.ValidationError(HISTORY_PROTECTION)
         return cleaned
+
+
+class ApplicationRevisionForm(forms.Form):
+    revision = forms.IntegerField(min_value=1, widget=forms.HiddenInput)
+
+
+class ApprovalDecisionForm(ApplicationRevisionForm):
+    outcome = forms.ChoiceField(choices=[("Approved", "Approve"), ("Rejected", "Reject")])
+    reason = forms.CharField(max_length=1000, widget=forms.Textarea(attrs={"rows": 4}))
+
+
+class PartnerReviewFilterForm(forms.Form):
+    status = forms.ChoiceField(required=False, choices=[("", "All statuses")] + Shop.APPROVAL_STATES)
+    shop = forms.CharField(required=False, max_length=120, label="Shop name")
