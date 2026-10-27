@@ -1,10 +1,16 @@
 from django.contrib.auth.decorators import login_required
+from django.core.exceptions import ValidationError
 from django.db import IntegrityError, transaction
 from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse
 from django.views.decorators.http import require_http_methods
 
-from .forms import EquipmentTypeForm, EquipmentUnitForm, ShopForm
-from .models import EquipmentType, EquipmentUnit, Shop
+from storefront.forms import QuoteForm
+
+from .forms import (AddOnForm, EquipmentTypeForm, EquipmentUnitForm, HISTORY_PROTECTION,
+                    PackageAddOnsForm, PackageComponentForm, PackageForm, ShopForm)
+from .models import AddOn, EquipmentType, EquipmentUnit, Package, PackageAddOn, PackageComponent, Shop
+from .services import check_availability
 
 
 def _owner_shop(request):
@@ -26,6 +32,8 @@ def dashboard(request):
         "shop": shop,
         "equipment_types": shop.equipment_types.all(),
         "units": shop.units.select_related("equipment_type").all(),
+        "packages": shop.packages.all(),
+        "addons": shop.addons.select_related("equipment_type").all(),
     })
 
 
@@ -94,4 +102,169 @@ def unit_edit(request, pk=None):
     return render(request, "inventory/edit.html", {
         "form": form, "title": "Edit physical unit" if pk else "Add physical unit", "shop": shop,
         "explanation": "Each unit is one physical item. Keep its history by changing state instead of deleting it. Its equipment type is fixed after creation.",
+    })
+
+
+def _save_catalogue_form(form):
+    # Return model/constraint errors to the page without a partially saved record.
+    try:
+        with transaction.atomic():
+            form.save()
+    except ValidationError as error:
+        form.add_error(None, error)
+    except IntegrityError:
+        form.add_error(None, "This record conflicts with an existing entry. Reload and check your changes.")
+    else:
+        return True
+    return False
+
+
+@login_required(login_url="inventory:login")
+@require_http_methods(["GET", "POST"])
+def package_edit(request, pk=None):
+    shop = _owner_shop(request)
+    if shop is None:
+        return _no_shop(request)
+    package = get_object_or_404(Package, pk=pk, shop=shop) if pk else Package(shop=shop)
+    form = PackageForm(request.POST if request.method == "POST" else None, shop=shop, instance=package)
+    if request.method == "POST" and form.is_valid() and _save_catalogue_form(form):
+        return redirect("inventory:package_manage", pk=package.pk)
+    return render(request, "inventory/edit.html", {
+        "shop": shop, "form": form, "title": "Edit kit" if pk else "Create draft kit",
+        "back_url": reverse("inventory:package_manage", args=[pk]) if pk else reverse("inventory:dashboard"),
+        "explanation": HISTORY_PROTECTION if pk and package.bookings.exists() else
+            "Save the kit's daily price and details, then add equipment requirements before publishing.",
+    })
+
+
+def _package_context(request, package):
+    form = QuoteForm(request.GET if any(key in request.GET for key in ["start", "end", "addon"]) else None,
+                     package=package)
+    form.fields["addon"].label = "Optional add-ons"
+    result = None
+    choices = []
+    if form.is_bound and form.is_valid():
+        result = check_availability(package, form.cleaned_data["start"], form.cleaned_data["end"],
+                                    form.cleaned_data["addon"])
+        for unit_ids in result["unit_ids_by_type"].values():
+            units = EquipmentUnit.objects.filter(pk__in=unit_ids, shop=package.shop).select_related("equipment_type").order_by("pk")
+            choices.append({"units": units})
+    return {
+        "shop": package.shop, "package": package,
+        "components": package.components.select_related("equipment_type").all(),
+        "addons": package.addons.select_related("equipment_type").all(),
+        "history_protected": package.bookings.exists(),
+        "form": form, "availability": result, "unit_choices": choices,
+    }
+
+
+@login_required(login_url="inventory:login")
+@require_http_methods(["GET"])
+def package_manage(request, pk):
+    shop = _owner_shop(request)
+    if shop is None:
+        return _no_shop(request)
+    package = get_object_or_404(Package, pk=pk, shop=shop)
+    return render(request, "inventory/package_manage.html", _package_context(request, package))
+
+
+@login_required(login_url="inventory:login")
+@require_http_methods(["POST"])
+def package_publication(request, pk):
+    shop = _owner_shop(request)
+    if shop is None:
+        return _no_shop(request)
+    package = get_object_or_404(Package, pk=pk, shop=shop)
+    error = "Choose Publish or Unpublish."
+    action = request.POST.get("action")
+    if action in ["publish", "unpublish"]:
+        package.is_published = action == "publish"
+        try:
+            package.save()  # Existing model checks approval, price and components.
+        except ValidationError as validation:
+            error = " ".join(validation.messages)
+            package.refresh_from_db()
+        else:
+            return redirect("inventory:package_manage", pk=pk)
+    context = _package_context(request, package)
+    context["publication_error"] = error
+    return render(request, "inventory/package_manage.html", context)
+
+
+@login_required(login_url="inventory:login")
+@require_http_methods(["GET", "POST"])
+def component_edit(request, package_pk, pk=None):
+    shop = _owner_shop(request)
+    if shop is None:
+        return _no_shop(request)
+    package = get_object_or_404(Package, pk=package_pk, shop=shop)
+    component = get_object_or_404(PackageComponent, pk=pk, package=package) if pk else PackageComponent(package=package)
+    form = PackageComponentForm(request.POST if request.method == "POST" else None,
+                                package=package, instance=component)
+    if request.method == "POST" and form.is_valid() and _save_catalogue_form(form):
+        return redirect("inventory:package_manage", pk=package.pk)
+    return render(request, "inventory/edit.html", {
+        "shop": shop, "form": form, "title": "Edit component" if pk else "Add component",
+        "back_url": reverse("inventory:package_manage", args=[package.pk]),
+        "explanation": "Choose equipment from your shop. Kits share physical stock; this quantity is a requirement, not a separate stock counter.",
+    })
+
+
+@login_required(login_url="inventory:login")
+@require_http_methods(["POST"])
+def component_remove(request, package_pk, pk):
+    shop = _owner_shop(request)
+    if shop is None:
+        return _no_shop(request)
+    package = get_object_or_404(Package, pk=package_pk, shop=shop)
+    component = get_object_or_404(PackageComponent, pk=pk, package=package)
+    error = None
+    if package.bookings.exists():
+        error = HISTORY_PROTECTION
+    elif package.is_published and package.components.count() == 1:
+        error = "Unpublish this kit before removing its last component."
+    if error:
+        context = _package_context(request, package)
+        context["publication_error"] = error
+        return render(request, "inventory/package_manage.html", context)
+    component.delete()
+    return redirect("inventory:package_manage", pk=package.pk)
+
+
+@login_required(login_url="inventory:login")
+@require_http_methods(["GET", "POST"])
+def addon_edit(request, pk=None):
+    shop = _owner_shop(request)
+    if shop is None:
+        return _no_shop(request)
+    addon = get_object_or_404(AddOn, pk=pk, shop=shop) if pk else AddOn(shop=shop)
+    form = AddOnForm(request.POST if request.method == "POST" else None, shop=shop, instance=addon)
+    if request.method == "POST" and form.is_valid() and _save_catalogue_form(form):
+        return redirect("inventory:dashboard")
+    return render(request, "inventory/edit.html", {
+        "shop": shop, "form": form, "title": "Edit add-on" if pk else "Create add-on",
+        "explanation": "Set the physical quantity and daily price for one optional extra. Allow it on individual kits from their management page. Switch it off instead of deleting its record.",
+    })
+
+
+@login_required(login_url="inventory:login")
+@require_http_methods(["GET", "POST"])
+def package_addons(request, pk):
+    shop = _owner_shop(request)
+    if shop is None:
+        return _no_shop(request)
+    package = get_object_or_404(Package, pk=pk, shop=shop)
+    form = PackageAddOnsForm(request.POST if request.method == "POST" else None, package=package)
+    if request.method == "POST" and form.is_valid():
+        # Validate all selections before replacing links; keep the change together.
+        with transaction.atomic():
+            selected = form.cleaned_data["addons"]
+            package.addon_links.exclude(addon__in=selected).delete()
+            for addon in selected:
+                PackageAddOn.objects.get_or_create(package=package, addon=addon)
+        return redirect("inventory:package_manage", pk=package.pk)
+    return render(request, "inventory/edit.html", {
+        "shop": shop, "form": form, "title": "Choose allowed add-ons",
+        "back_url": reverse("inventory:package_manage", args=[pk]),
+        "explanation": "Choose same-shop extras for this kit. Inactive extras remain linked but are hidden from new customer quotes.",
     })
