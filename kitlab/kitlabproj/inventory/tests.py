@@ -8,7 +8,7 @@ from django.test import Client, TestCase
 from django.urls import reverse
 
 from .forms import EquipmentUnitForm
-from .models import EquipmentType, EquipmentUnit, Shop
+from .models import EquipmentType, EquipmentUnit, Package, PackageComponent, Shop
 from .services import active_units_for_shop
 
 
@@ -275,7 +275,14 @@ class InventoryTests(TestCase):
         })
         self.assertRedirects(response, reverse("inventory:dashboard"))
 
-    def test_existing_storefront_sketches_still_render(self):
-        for path in ["/", "/kits/1/", "/kits/1/checkout/", "/bookings/KL-240118/"]:
+    def test_storefront_pages_render_with_real_catalogue_data(self):
+        # kit pages now need a real published record instead of a hardcoded sample id
+        package = Package.objects.create(shop=self.shop, title="Test kit", category="Presentation",
+            description="Test equipment", price="40.00")
+        PackageComponent.objects.create(package=package, equipment_type=self.kind, quantity=1)
+        package.is_published = True
+        package.save()
+        for path in ["/", reverse("package_detail", args=[package.pk]),
+                     reverse("checkout", args=[package.pk]), "/bookings/KL-240118/"]:
             with self.subTest(path=path):
                 self.assertEqual(self.client.get(path).status_code, 200)

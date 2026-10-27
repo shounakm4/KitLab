@@ -1,7 +1,7 @@
 import calendar
 from datetime import date, timedelta
 
-from .availability import check_availability
+from inventory.services import AvailabilityChecker
 
 
 def rental_calendar(package, earliest_start, month_text="", selected_start=""):
@@ -20,6 +20,7 @@ def rental_calendar(package, earliest_start, month_text="", selected_start=""):
         range_start = None
 
     weeks = []
+    checker = AvailabilityChecker(package)
     for week in calendar.Calendar(firstweekday=0).monthdatescalendar(month.year, month.month):
         days = []
         for day in week:
@@ -28,12 +29,12 @@ def rental_calendar(package, earliest_start, month_text="", selected_start=""):
             reason = "Past date"
             range_reason = ""
             if day >= earliest_start and day.month == month.month:
-                result = check_availability(package, day, day)
+                result = checker.check(day, day)
                 available = result["available"]
                 reason = "Available" if available else result["reason"]
                 # a free end day can still have a blocked day between it and the start
                 if available and range_start and earliest_start <= range_start <= day:
-                    range_result = check_availability(package, range_start, day)
+                    range_result = checker.check(range_start, day)
                     range_reason = range_result["reason"] if not range_result["available"] else ""
             days.append({
                 "date": day.isoformat(),
