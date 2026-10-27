@@ -7,6 +7,7 @@ from django.views.decorators.http import require_http_methods
 
 from .access import PARTNER_APPLICANTS, account_access, require_employee
 from .forms import RegistrationForm
+from inventory.models import Shop
 
 
 @require_http_methods(["GET", "POST"])
@@ -48,4 +49,6 @@ def workspace(request):
 @require_http_methods(["GET"])
 def employee(request):
     require_employee(request.user)  # Enforce permission even when a URL is entered directly.
-    return render(request, "accounts/employee.html")
+    return render(request, "accounts/employee.html", {
+        "pending_applications": Shop.objects.filter(approval_status="Pending").count(),
+    })
