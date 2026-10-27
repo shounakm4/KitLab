@@ -842,3 +842,11 @@ legend {
 .decision-list { padding-left: 24px; }
 .decision-list li { margin-bottom: 20px; }
 .decision-list summary { cursor: pointer; }
+
+/* Partner packing uses server-rendered forms and the existing inventory table. */
+.packing-filters { display: flex; flex-wrap: wrap; gap: 16px; align-items: end; margin-bottom: 24px; }
+.packing-filters .field { flex: 1 1 150px; min-width: 0; }
+.packing-filters .inventory-errors { flex-basis: 100%; }
+.packing-warning { background: #fff5df; border-left: 4px solid #936217; padding: 16px; margin: 16px 0; overflow-wrap: anywhere; }
+.packing-warning h3, .packing-warning ul { margin-top: 0; }
+@media (max-width: 600px) { .packing-filters { display: block; } .packing-filters .field { margin-bottom: 16px; } }

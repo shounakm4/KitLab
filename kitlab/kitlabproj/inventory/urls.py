@@ -6,6 +6,8 @@ from . import views
 app_name = "inventory"
 
 urlpatterns = [
+    path("bookings/", views.partner_bookings, name="partner_bookings"),
+    path("bookings/<str:reference>/", views.partner_packing, name="partner_packing"),
     path("", views.dashboard, name="dashboard"),
     path("login/", LoginView.as_view(
         template_name="inventory/login.html", next_page="inventory:dashboard"
