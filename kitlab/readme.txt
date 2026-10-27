@@ -35,8 +35,9 @@ PAR02 partner inventory
   have unusable passwords until a trusted local developer sets one explicitly.
   The automated tests and browser review used separate temporary databases.
 
-Until the shared registration/application flow exists, a trusted developer can
-create a local owner/shop through Django shell (not public registration).
+Partner applicants can now register and submit their business at
+/accounts/partner/apply/. A trusted developer can alternatively create an
+isolated development fixture through Django shell (not an approval shortcut).
 Do not use real passwords in source files, shell commands or Git history.
 
   venv/bin/python kitlab/kitlabproj/manage.py shell
@@ -53,7 +54,8 @@ Then enter Python interactively, choosing your own local username/password:
 The shop starts Pending. Sign in at /partner/login/. A linked owner may edit
 inventory while pending, but this increment adds no publishing or booking flow.
 Do not create a second Shop if your account is already linked to one. This
-trusted setup will be replaced by Poorvek's application/account flow.
+trusted setup is optional development scaffolding; the application/review
+workflow is documented below.
 
 Checks (from repository root)
   venv/bin/python kitlab/kitlabproj/manage.py test inventory
@@ -120,3 +122,40 @@ Day 6 customer cancellation
   Read docs/day6-cancellation-contract.md for the shared service and money rules.
   All 136 project tests pass, including cutoff, role/ownership, rollback, duplicate
   and separate-connection stock/refund checks. Browser/mobile review is pending.
+
+
+PAR01 minimal partner application/review (local feature branch)
+  /accounts/partner/          Own application and decision history
+  /accounts/partner/apply/    Initial application or rejected resubmission
+  /employee/partners/        Employee list/status/shop-name filters
+  /employee/partners/<id>/    Employee decision and historical details
+
+Schema coordination:
+  inventory/0004_partner_approval_history adds Shop.review_revision and
+  ApprovalDecision. It was tested in temporary databases; on Poorvek's normal
+  database it remains unapplied pending coordination/review with Shounak.
+  Reconcile parallel inventory migrations before applying or merging.
+  After that review, run migrate before serving this feature normally:
+    kitlab/venv/bin/python kitlab/kitlabproj/manage.py migrate
+
+Public submissions always start Pending against the signed-in applicant.
+Employees need the trusted Platform employees group, cannot review their own
+shop, and must record a reason. Rejected owners can correct/resubmit. Existing
+shop edits invalidate older review forms. Decision state/history save together.
+Catalogue publication now checks shop approval. Employee listing moderation
+and booking oversight remain unimplemented.
+
+Combined checks:
+  kitlab/venv/bin/python kitlab/kitlabproj/manage.py test inventory storefront kitlabproj.accounts
+
+27 October integration/readability update
+  Partner review now follows inventory migration 0003 as
+  0004_partner_approval_history. The normal database is not migrated by this
+  update; coordinate 0004 with Shounak before applying reviewed migrations.
+  Public catalogue/availability, booking confirmation and the initial simulated
+  Payment helper now come from latest main. Reuse these services rather than
+  introducing duplicate booking/payment models.
+  The partner review resubmission uses ApplicationRevisionForm for integer
+  validation; the existing state/revision/ownership checks remain in services.
+  On Poorvek's machine the existing environment is kitlab/venv; substitute
+  kitlab/venv/bin/python for venv/bin/python in the setup commands above.

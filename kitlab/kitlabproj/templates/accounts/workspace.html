@@ -6,11 +6,13 @@
   <section class="card inventory-form">
     {% if access.partner_applicant %}
       <h2>Partner applicant</h2>
-      <p>Your account is ready. The shop application and approval workflow is planned for the next increment.</p>
+      <p>Your account is ready. Submit your business details for platform review.</p>
       <p>Registration does not create a shop or approve a business.</p>
+      <a class="button" href="{% url 'accounts:application_status' %}">My partner application</a>
     {% else %}
       <h2>Customer account</h2>
-      <p>You can browse kits. Booking transactions and your booking history are still being built.</p>
+      <a href="{% url 'booking_list' %}">My bookings</a>
+      <p>You can browse kits, confirm a rental and view your own bookings.</p>
     {% endif %}
     <a class="button" href="{% url 'home' %}">Browse kits</a>
   </section>

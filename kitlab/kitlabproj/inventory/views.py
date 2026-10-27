@@ -11,6 +11,7 @@ from .forms import (AddOnForm, EquipmentTypeForm, EquipmentUnitForm, HISTORY_PRO
                     PackageAddOnsForm, PackageComponentForm, PackageForm, ShopForm)
 from .models import AddOn, EquipmentType, EquipmentUnit, Package, PackageAddOn, PackageComponent, Shop
 from .services import check_availability
+from .partner_review import update_shop_details
 
 
 def _owner_shop(request):
@@ -45,8 +46,12 @@ def shop_edit(request):
         return _no_shop(request)
     form = ShopForm(request.POST if request.method == "POST" else None, instance=shop)
     if request.method == "POST" and form.is_valid():
-        form.save()
-        return redirect("inventory:dashboard")
+        try:
+            update_shop_details(request.user, shop.pk, form.cleaned_data, shop.review_revision)
+        except ValidationError as error:
+            form.add_error(None, error)
+        else:
+            return redirect("inventory:dashboard")
     return render(request, "inventory/edit.html", {
         "form": form, "title": "Edit shop", "shop": shop,
         "explanation": "Update your shop and collection details. Approval is managed by the platform team.",
