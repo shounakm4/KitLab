@@ -154,10 +154,14 @@ class AvailabilityTests(CatalogueDataTests):
     def test_day_after_return_is_free(self):
         self.assertTrue(check_availability(self.movie, date(2026, 11, 10), date(2026, 11, 10))["available"])
 
-    def test_cancelled_and_completed_reservations_do_not_block(self):
-        for state in ["Cancelled", "Completed"]:
-            Booking.objects.filter(pk=self.reservation.pk).update(status=state)
-            self.assertTrue(check_availability(self.movie, date(2026, 11, 8), date(2026, 11, 9))["available"])
+    def test_cancelled_reservation_releases_stock(self):
+        Booking.objects.filter(pk=self.reservation.pk).update(status="Cancelled")
+        self.assertTrue(check_availability(self.movie, date(2026, 11, 8), date(2026, 11, 9))["available"])
+
+    def test_completed_reservation_retains_original_interval(self):
+        Booking.objects.filter(pk=self.reservation.pk).update(status="Completed")
+        self.assertFalse(check_availability(self.movie, date(2026, 11, 8), date(2026, 11, 9))["available"])
+        self.assertTrue(check_availability(self.movie, date(2026, 11, 10), date(2026, 11, 10))["available"])
 
     def test_non_active_units_and_wrong_shop_stock_are_excluded(self):
         projector = self.movie.components.get(equipment_type__name="Full HD projector").equipment_type

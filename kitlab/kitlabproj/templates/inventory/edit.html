@@ -1,7 +1,8 @@
 {% extends "base.html" %}
 {% block title %}{{ title }} | KitLab{% endblock %}
 {% block content %}
-  <a class="back-link" href="{% url 'inventory:dashboard' %}">&larr; Back to inventory</a>
+  {% url 'inventory:dashboard' as dashboard_url %}
+  <a class="back-link" href="{{ back_url|default:dashboard_url }}">&larr; Back</a>
   <p class="eyebrow">{{ shop.name }}</p>
   <h1>{{ title }}</h1>
   <p class="intro">{{ explanation }}</p>
@@ -10,7 +11,7 @@
     {% include "inventory/form_fields.html" %}
     <div class="inventory-actions">
       <button class="button" type="submit">Save changes</button>
-      <a class="button button-secondary" href="{% url 'inventory:dashboard' %}">Cancel</a>
+      <a class="button button-secondary" href="{{ back_url|default:dashboard_url }}">Cancel</a>
     </div>
   </form>
 {% endblock %}

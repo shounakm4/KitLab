@@ -21,7 +21,7 @@ class AvailabilityChecker:
         self.units = list(active_units_for_shop(package.shop))
         self.allocations = list(UnitAllocation.objects.filter(
             unit__shop_id=package.shop_id,
-            booking__status__in=["Confirmed", "Collected"],
+            booking__status__in=["Confirmed", "Collected", "Completed"],
         ).select_related("booking"))
         self.today = timezone.localdate()
 
