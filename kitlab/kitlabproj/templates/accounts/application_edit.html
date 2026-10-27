@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block title %}Submit partner application | KitLab{% endblock %}
+{% block content %}
+<p class="eyebrow">Partner application</p>
+<h1>{% if shop %}Correct and resubmit{% else %}Apply as a partner{% endif %}</h1>
+<p class="intro">Provide your business and collection details. Submission sends your application for review; it does not grant approval.</p>
+<form method="post" class="card inventory-form">
+  {% csrf_token %}{{ revision_field }}
+  {% include "inventory/form_fields.html" %}
+  <div><button type="submit" class="button">{% if shop %}Resubmit application{% else %}Submit application{% endif %}</button></div>
+  <a href="{% url 'accounts:application_status' %}">Back to application status</a>
+</form>
+{% endblock %}

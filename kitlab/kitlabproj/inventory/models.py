@@ -25,6 +25,9 @@ class Shop(models.Model):
         max_length=8, choices=APPROVAL_STATES, default="Pending"
     )
 
+    # Changes to reviewed details invalidate an older employee review form.
+    review_revision = models.PositiveIntegerField(default=1)
+
     def __str__(self):
         return self.name
 
@@ -177,3 +180,19 @@ class UnitAllocation(CheckedModel):
                 raise ValidationError("Allocated units must belong to the booking's shop.")
             if self.start_date != self.booking.start_date or self.end_date != self.booking.end_date:
                 raise ValidationError("Allocation dates must match the booking dates.")
+
+
+class ApprovalDecision(models.Model):
+    shop = models.ForeignKey(Shop, on_delete=models.RESTRICT, related_name="approval_decisions")
+    employee = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.RESTRICT)
+    outcome = models.CharField(max_length=8, choices=[("Approved", "Approved"), ("Rejected", "Rejected")])
+    reason = models.TextField(max_length=1000)
+    reviewed_revision = models.PositiveIntegerField()
+    details = models.JSONField()  # Preserve the business details that were reviewed.
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-created_at", "-pk"]
+        constraints = [
+            models.UniqueConstraint(fields=["shop", "reviewed_revision"], name="unique_shop_review_revision")
+        ]

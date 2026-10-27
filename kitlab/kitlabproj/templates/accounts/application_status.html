@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% block title %}Partner application | KitLab{% endblock %}
+{% block content %}
+<p class="eyebrow">Partner portal</p><h1>My partner application</h1>
+<section class="card inventory-form">
+{% if shop %}
+  <h2>{{ shop.name }}</h2>
+  <p>Status: <strong>{{ shop.approval_status }}</strong></p>
+  <p>{{ shop.description }}</p>
+  <dl class="detail-list">
+    <div><dt>Contact</dt><dd>{{ shop.contact }}</dd></div>
+    <div><dt>Collection address</dt><dd>{{ shop.collection_address }}</dd></div>
+    <div><dt>Area</dt><dd>{{ shop.collection_area }}</dd></div>
+  </dl>
+  {% if shop.approval_status == "Rejected" %}
+    <p>Read the decision below, correct your details and resubmit for review.</p>
+    <a class="button" href="{% url 'accounts:application_edit' %}">Correct and resubmit</a>
+  {% elif shop.approval_status == "Pending" %}
+    <p>Your application is waiting for employee review. You can prepare inventory; publication and booking require approval.</p>
+  {% else %}<p>Your shop is approved.</p>{% endif %}
+  <a href="{% url 'inventory:dashboard' %}">Manage shop inventory</a>
+{% else %}
+  <p>You have not submitted your business details yet.</p>
+  <a class="button" href="{% url 'accounts:application_edit' %}">Apply as a partner</a>
+{% endif %}
+</section>
+{% if shop %}
+<section class="card review-history"><h2>Decision history</h2>
+  {% include "accounts/decision_history.html" %}
+</section>
+{% endif %}
+{% endblock %}

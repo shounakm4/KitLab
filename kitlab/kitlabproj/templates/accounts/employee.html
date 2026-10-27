@@ -5,6 +5,8 @@
   <h1>Employee workspace</h1>
   <section class="card inventory-form">
     <p>You have trusted platform employee access.</p>
-    <p>Partner review, listing moderation, booking oversight, support and financial pages are planned for later increments.</p>
+    <p>{{ pending_applications }} application{{ pending_applications|pluralize }} waiting for review.</p>
+    <a class="button" href="{% url 'partner_review_list' %}">Review partner applications</a>
+    <p>Listing moderation and booking oversight are the next platform features. Support and financial pages remain planned.</p>
   </section>
 {% endblock %}

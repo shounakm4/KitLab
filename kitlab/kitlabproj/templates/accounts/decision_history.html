@@ -1,0 +1,13 @@
+<ol class="decision-list">
+{% for decision in decisions %}
+  <li><strong>{{ decision.outcome }}</strong> — {{ decision.created_at|date:"d M Y, H:i" }}
+    <p>Reviewed by {{ decision.employee.username }} · version {{ decision.reviewed_revision }}</p>
+    <p>{{ decision.reason|linebreaksbr }}</p>
+    <details><summary>Business details reviewed</summary>
+      <p>{{ decision.details.name }} · {{ decision.details.contact }}</p>
+      <p>{{ decision.details.description|linebreaksbr }}</p>
+      <p>{{ decision.details.collection_address }} · {{ decision.details.collection_area }}</p>
+    </details>
+  </li>
+{% empty %}<li>No decisions recorded yet.</li>{% endfor %}
+</ol>

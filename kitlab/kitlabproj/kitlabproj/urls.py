@@ -17,8 +17,11 @@ Including another URLconf
 from django.contrib import admin
 from django.urls import include, path
 from .accounts import views as account_views
+from .accounts import partner_views
 
 urlpatterns = [
+    path("employee/partners/", partner_views.review_list, name="partner_review_list"),
+    path("employee/partners/<int:shop_id>/", partner_views.review_detail, name="partner_review_detail"),
     path("accounts/", include("kitlabproj.accounts.urls")),
     path("employee/", account_views.employee, name="employee_workspace"),
     path('admin/', admin.site.urls),
