@@ -279,3 +279,46 @@ def package_addons(request, pk):
         "back_url": reverse("inventory:package_manage", args=[pk]),
         "explanation": "Choose same-shop extras for this kit. Inactive extras remain linked but are hidden from new customer quotes.",
     })
+
+
+@login_required(login_url="inventory:login")
+@require_http_methods(["GET"])
+def partner_bookings(request):
+    from storefront.models import Booking
+    from .forms import PartnerBookingFilterForm
+    from .preparation import packing_details
+
+    shop = _owner_shop(request)
+    if shop is None:
+        return _no_shop(request)
+    form = PartnerBookingFilterForm(request.GET or None)
+    bookings = Booking.objects.filter(shop=shop, confirmation_key__isnull=False).order_by("start_date", "pk")
+    if form.is_bound:
+        if form.is_valid():
+            data = form.cleaned_data
+            date_field = "end_date" if data.get("date_kind") == "return" else "start_date"
+            if data.get("start"):
+                bookings = bookings.filter(**{date_field + "__gte": data["start"]})
+            if data.get("end"):
+                bookings = bookings.filter(**{date_field + "__lte": data["end"]})
+            if data.get("status"):
+                bookings = bookings.filter(status=data["status"])
+        else:
+            bookings = bookings.none()
+    rows = [{"booking": booking, "issues": packing_details(booking)["issues"]} for booking in bookings]
+    return render(request, "inventory/booking_list.html", {"shop": shop, "form": form, "rows": rows})
+
+
+@login_required(login_url="inventory:login")
+@require_http_methods(["GET"])
+def partner_packing(request, reference):
+    from storefront.models import Booking
+    from .preparation import packing_details
+
+    shop = _owner_shop(request)
+    if shop is None:
+        return _no_shop(request)
+    booking = get_object_or_404(Booking, shop=shop, reference=reference, confirmation_key__isnull=False)
+    return render(request, "inventory/booking_packing.html", {
+        "shop": shop, "booking": booking, **packing_details(booking),
+    })
