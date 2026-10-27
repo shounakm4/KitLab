@@ -5,7 +5,7 @@
     <div>
       <p class="eyebrow">Partner portal</p>
       <h1>{{ shop.name }}</h1>
-      <p>Manage the equipment that belongs to your shop.</p>
+      <p>Manage your shop's equipment, rental kits and optional extras.</p>
     </div>
     <form method="post" action="{% url 'inventory:logout' %}">
       {% csrf_token %}<button class="button button-secondary" type="submit">Sign out</button>
@@ -66,7 +66,41 @@
       {% else %}
         <p>No physical units yet. Once a type exists, add and label each item separately.</p>
       {% endif %}
-      <p class="inventory-note">Keep units and their history: use Maintenance or Retired instead of deleting. Active is a unit state; availability also needs date and overdue checks when booking is implemented.</p>
+      <p class="inventory-note">Keep units and their history: use Maintenance or Retired instead of deleting. Active units are checked against dated reservations and overdue rentals when a quote is requested.</p>
+    </section>
+
+    <section class="card" aria-labelledby="kits-heading">
+      <div class="inventory-heading">
+        <div><h2 id="kits-heading">Rental kits</h2><p>Build a draft, add its equipment requirements, then publish it.</p></div>
+        <a class="button" href="{% url 'inventory:package_add' %}">Create kit</a>
+      </div>
+      <ul class="inventory-types">
+        {% for package in packages %}
+          <li>
+            <div><strong>{{ package.title }}</strong><p>{{ package.category }} &middot; ${{ package.price }}/day &middot; {% if package.is_published %}Published{% else %}Draft{% endif %}</p></div>
+            <a href="{% url 'inventory:package_manage' package.pk %}">Manage <span class="visually-hidden">{{ package.title }}</span></a>
+          </li>
+        {% empty %}
+          <li><p>No kits yet. Create a draft and add at least one equipment component.</p></li>
+        {% endfor %}
+      </ul>
+    </section>
+
+    <section class="card" aria-labelledby="addons-heading">
+      <div class="inventory-heading">
+        <div><h2 id="addons-heading">Optional add-ons</h2><p>Create extras here, then allow them on individual kits.</p></div>
+        {% if equipment_types %}<a class="button" href="{% url 'inventory:addon_add' %}">Create add-on</a>{% endif %}
+      </div>
+      <ul class="inventory-types">
+        {% for addon in addons %}
+          <li>
+            <div><strong>{{ addon.name }}</strong><p>{{ addon.quantity }} &times; {{ addon.equipment_type.name }} &middot; ${{ addon.price }}/day &middot; {% if addon.is_active %}Active{% else %}Inactive{% endif %}</p></div>
+            <a href="{% url 'inventory:addon_edit' addon.pk %}">Edit <span class="visually-hidden">{{ addon.name }}</span></a>
+          </li>
+        {% empty %}
+          <li><p>No add-ons yet. Add an equipment type first, then create an optional extra.</p></li>
+        {% endfor %}
+      </ul>
     </section>
   </div>
 {% endblock %}
