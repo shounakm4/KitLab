@@ -77,9 +77,10 @@ def check_extension_availability(booking, new_end_date):
     if type(new_end_date) is not date or new_end_date <= booking.end_date:
         result["reason"] = "Choose an end date later than the current end date."
         return result
-    deadline = timezone.make_aware(datetime.combine(booking.end_date, time(18)), timezone.get_default_timezone())
-    if timezone.now() > deadline:
-        result["reason"] = "The extension deadline has passed."
+    # extension requests close at 17:00, while the equipment return deadline stays 18:00
+    deadline = booking.extension_cutoff
+    if timezone.now() >= deadline:
+        result["reason"] = "Extensions close at 17:00 on the current return day, Singapore time."
         return result
     details = packing_details(booking)
     issues = details["issues"] + reserved_unit_issues(booking, booking.end_date + timedelta(days=1), new_end_date)

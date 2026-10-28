@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+{% load tz %}
+{% block title %}Extend {{ booking.reference }} | KitLab{% endblock %}
+{% block content %}
+  <a class="back-link" href="{% url 'booking_detail' booking.reference %}">&larr; Back to booking</a>
+  <section class="card cancellation-review">
+    <p class="eyebrow">{{ booking.reference }}</p>
+    <h1>Extend your rental</h1>
+    <h2>{{ booking.package_title }}</h2>
+    <p>Current return: {{ booking.end_date|date:"j M Y" }}, by 18:00.</p>
+    <p>Extension requests close {% timezone "Asia/Singapore" %}{{ extension.cutoff|date:"j M Y, H:i" }}{% endtimezone %} Singapore time.</p>
+    {% if extension_error %}<p class="confirmation-error" role="alert">{{ extension_error }}</p>{% endif %}
+    {% if extension.allowed %}
+      <p>Keep the same equipment at your original agreed rate of ${{ booking.daily_charge }}/day.</p>
+      <form method="get" class="confirmation-form">
+        <div class="field">
+          <label for="{{ form.new_end.id_for_label }}">New return date</label>
+          {{ form.new_end }}
+          {{ form.new_end.errors }}
+        </div>
+        <button class="button full-width" type="submit">Check extra days</button>
+      </form>
+      {% if extension_quote %}
+        {# a quote does not move the reservations or charge for any days yet #}
+        <section class="quote-result">
+          <h2>Your extension quote</h2>
+          <dl class="price-list">
+            <div><dt>Current return</dt><dd>{{ extension_previous_end|date:"j M Y" }}</dd></div>
+            <div><dt>New return</dt><dd>{{ extension_new_end|date:"j M Y" }}, by 18:00</dd></div>
+            <div><dt>Extra days</dt><dd>{{ extension_quote.extra_days }}</dd></div>
+            <div><dt>Original daily rate</dt><dd>${{ extension_quote.daily_charge }}</dd></div>
+            <div class="total"><dt>Extra simulated payment</dt><dd>${{ extension_quote.charge }}</dd></div>
+            <div><dt>New rental total</dt><dd>${{ extension_quote.new_total }}</dd></div>
+          </dl>
+          <p>The original payment stays recorded. Only the extra days are charged now.</p>
+          <form method="post" class="confirmation-form">
+            {% csrf_token %}
+            {{ confirmation_form.review_token }}
+            <label class="terms-check" for="{{ confirmation_form.accept_charge.id_for_label }}">
+              {{ confirmation_form.accept_charge }}
+              <span>I accept the extra charge and the new return date.</span>
+            </label>
+            <button class="button full-width" type="submit">Confirm extension &middot; ${{ extension_quote.charge }}</button>
+          </form>
+        </section>
+      {% endif %}
+    {% else %}
+      <p role="status">{{ extension.reason }}</p>
+    {% endif %}
+  </section>
+{% endblock %}

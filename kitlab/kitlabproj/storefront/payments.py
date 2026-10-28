@@ -18,3 +18,11 @@ def record_full_refund(payment, customer):
         raise RuntimeError("Refund recording needs a cancellation transaction.")
     # the amount comes from the original payment, never a browser-supplied refund value
     return Refund.objects.create(payment=payment, amount=payment.amount, performed_by=customer)
+
+
+def record_extension_payment(extension):
+    # this extra charge shares the date/allocation transaction and never replaces the initial payment
+    if not connection.in_atomic_block:
+        raise RuntimeError("Extension payment recording needs a transaction.")
+    return Payment.objects.create(booking=extension.booking, extension=extension,
+        amount=extension.charge, request_key=extension.request_key, kind="Extension")

@@ -25,7 +25,8 @@ resetting existing data. The catalogue, calendar and quote now read the database
 Customer confirmation now saves accepted terms, exact units and one simulated
 payment together. Sign in as a Customer to use checkout and My Bookings.
 Eligible customer cancellation and full simulated refunds are implemented.
-Extensions and completion earnings are not implemented.
+Collected-rental extensions are implemented with a strict 17:00 Singapore cutoff.
+Completion earnings are not implemented.
 The development server is for local use.
 
 PAR02 partner inventory
@@ -191,3 +192,18 @@ AccountsConfig registers the accounts app. Identity tables still come from
 Django auth; moving account views/forms creates no account schema migration.
 The shared templates/accounts/ directory and existing web addresses are retained.
 Combined test label: inventory storefront accounts
+
+Day 7 collected-rental extensions
+  Run migrate for storefront 0004, which preserves original purchase totals/dates
+  and adds RentalExtension plus separate Extension payments. Existing payments
+  and refunds are retained. The current booking total includes accepted extra days.
+
+  On an owned Collected booking, choose Extend rental before 17:00 Singapore time
+  on its current return day. Review and accept the extra-day charge. Return is still
+  by 18:00. Exact same units and the original daily rate/commission are preserved.
+  Company collection/handover is Shounak's separate Day 7 work, not implemented
+  by the customer extension step. Live bookings were not auto-marked Collected.
+
+  All 240 tests pass. File-backed extension/stock races and a populated migration
+  preservation check passed. Browser/mobile and human review remain pending.
+  Shared details: docs/day7-extension-contract.md.
