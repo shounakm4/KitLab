@@ -18,4 +18,6 @@ urlpatterns = [
     path("bookings/<str:reference>/", views.booking_detail, name="booking_detail"),
     # opening the page reviews the refund, only its confirmed post can cancel
     path("bookings/<str:reference>/cancel/", views.booking_cancel, name="booking_cancel"),
+    # a collected rental can quote and confirm extra days for the same equipment
+    path("bookings/<str:reference>/extend/", views.booking_extend, name="booking_extend"),
 ]

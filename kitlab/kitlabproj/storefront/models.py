@@ -44,6 +44,9 @@ class Booking(models.Model):
     # keep the accepted charge and original fee rate for later refunds and earnings
     daily_charge = models.DecimalField(max_digits=8, decimal_places=2, null=True, blank=True)
     total = models.DecimalField(max_digits=8, decimal_places=2, null=True, blank=True)
+    # keep the first agreed period and charge when extensions increase the current total
+    initial_end_date = models.DateField(null=True, blank=True)
+    initial_total = models.DecimalField(max_digits=8, decimal_places=2, null=True, blank=True)
     commission_rate = models.DecimalField(max_digits=5, decimal_places=4, default=Decimal("0.1000"),
         validators=[MinValueValidator(0), MaxValueValidator(1)])
 
@@ -63,6 +66,11 @@ class Booking(models.Model):
         # the rental policy follows the project's singapore timezone, not the browser clock
         return timezone.make_aware(datetime.combine(self.start_date, time(9)), timezone.get_default_timezone())
 
+    @property
+    def extension_cutoff(self):
+        # requests close one hour before the 18:00 return deadline
+        return timezone.make_aware(datetime.combine(self.end_date, time(17)), timezone.get_default_timezone())
+
     def clean(self):
         if self.package_id and self.shop_id and self.package.shop_id != self.shop_id:
             raise ValidationError("The booking and kit must belong to the same shop.")
@@ -74,6 +82,12 @@ class Booking(models.Model):
                 raise ValidationError("A purchase must have a positive accepted charge.")
             if self.start_date and self.end_date and self.total != self.daily_charge * self.rental_days:
                 raise ValidationError("The accepted total must match the daily charge and rental days.")
+            if not self.initial_end_date or self.initial_total is None:
+                raise ValidationError("A purchase must keep its original period and amount.")
+            if not self.start_date <= self.initial_end_date <= self.end_date:
+                raise ValidationError("The original rental period must stay inside the current period.")
+            if self.initial_total != self.daily_charge * ((self.initial_end_date - self.start_date).days + 1):
+                raise ValidationError("The original charge must match the original rental period.")
 
     def save(self, *args, **kwargs):
         # run the model checks even when saving through a service or shell
@@ -135,7 +149,8 @@ class Payment(CheckedModel):
     booking = models.ForeignKey(Booking, on_delete=models.RESTRICT, related_name="payments")
     reference = models.CharField(max_length=24, unique=True, default=payment_reference)
     request_key = models.UUIDField(unique=True)
-    kind = models.CharField(max_length=10, choices=[("Initial", "Initial")], default="Initial")
+    kind = models.CharField(max_length=10, choices=[("Initial", "Initial"), ("Extension", "Extension")], default="Initial")
+    extension = models.OneToOneField("RentalExtension", on_delete=models.RESTRICT, null=True, blank=True, related_name="payment")
     amount = models.DecimalField(max_digits=8, decimal_places=2, validators=[MinValueValidator(Decimal("0.01"))])
     created_at = models.DateTimeField(auto_now_add=True)
 
@@ -143,11 +158,17 @@ class Payment(CheckedModel):
         constraints = [
             models.UniqueConstraint(fields=["booking"], condition=models.Q(kind="Initial"), name="storefront_one_initial_payment"),
             models.CheckConstraint(condition=models.Q(amount__gt=0), name="storefront_payment_positive_amount"),
+            models.CheckConstraint(condition=models.Q(kind="Initial", extension__isnull=True) |
+                models.Q(kind="Extension", extension__isnull=False), name="storefront_payment_source"),
         ]
 
     def clean(self):
-        if self.booking_id and (self.amount != self.booking.total or self.request_key != self.booking.confirmation_key):
-            raise ValidationError("The initial payment must match the accepted booking and request key.")
+        if self.booking_id and self.kind == "Initial":
+            if self.amount != self.booking.initial_total or self.request_key != self.booking.confirmation_key:
+                raise ValidationError("The initial payment must match the original accepted charge and request key.")
+        if self.extension_id and self.kind == "Extension":
+            if self.extension.booking_id != self.booking_id or self.amount != self.extension.charge or self.request_key != self.extension.request_key:
+                raise ValidationError("The extension payment must match its booking, charge and request key.")
 
 
 class BookingEvent(CheckedModel):
@@ -184,3 +205,40 @@ class Refund(CheckedModel):
                 raise ValidationError("A cancellation refund needs a cancelled booking.")
             if self.performed_by_id != booking.customer_id:
                 raise ValidationError("Only the owning customer can request this cancellation refund.")
+
+
+class RentalExtension(CheckedModel):
+    # each accepted extension keeps its own dates, original rate and extra charge
+    booking = models.ForeignKey(Booking, on_delete=models.RESTRICT, related_name="extensions")
+    request_key = models.UUIDField(unique=True)
+    previous_end_date = models.DateField()
+    new_end_date = models.DateField()
+    extra_days = models.PositiveIntegerField(validators=[MinValueValidator(1)])
+    daily_charge = models.DecimalField(max_digits=8, decimal_places=2, validators=[MinValueValidator(Decimal("0.01"))])
+    charge = models.DecimalField(max_digits=8, decimal_places=2, validators=[MinValueValidator(Decimal("0.01"))])
+    commission_rate = models.DecimalField(max_digits=5, decimal_places=4, validators=[MinValueValidator(0), MaxValueValidator(1)])
+    cutoff_at = models.DateTimeField()
+    performed_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.RESTRICT)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["pk"]
+        constraints = [
+            models.UniqueConstraint(fields=["booking", "new_end_date"], name="storefront_unique_extension_end"),
+            models.CheckConstraint(condition=models.Q(new_end_date__gt=models.F("previous_end_date")), name="storefront_extension_date_order"),
+            models.CheckConstraint(condition=models.Q(charge__gt=0, extra_days__gt=0), name="storefront_extension_positive_charge"),
+        ]
+
+    def clean(self):
+        if self.previous_end_date and self.new_end_date:
+            if self.extra_days != (self.new_end_date - self.previous_end_date).days:
+                raise ValidationError("Extra days must match the extension interval.")
+        if self.daily_charge is not None and self.charge != self.daily_charge * self.extra_days:
+            raise ValidationError("The charge must use the accepted daily rate and extra days.")
+        if self.booking_id:
+            if self.daily_charge != self.booking.daily_charge or self.commission_rate != self.booking.commission_rate:
+                raise ValidationError("Extensions must preserve the original daily rate and commission.")
+            if self.performed_by_id != self.booking.customer_id:
+                raise ValidationError("Only the owning customer can extend this rental.")
+            if self._state.adding and (self.booking.status != "Collected" or self.previous_end_date != self.booking.end_date):
+                raise ValidationError("An extension must start from the current collected rental's end date.")

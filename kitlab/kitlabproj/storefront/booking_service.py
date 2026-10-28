@@ -147,7 +147,8 @@ def confirm_booking(user, package_id, token, accept_terms=False):
                 shop_name=accepted["shop_name"], collection_address=accepted["collection_address"],
                 collection_area=accepted["collection_area"], daily_charge=Decimal(accepted["daily_charge"]),
                 total=Decimal(accepted["total"]), commission_rate=Decimal(accepted["commission_rate"]),
-                rental_terms=accepted["rental_terms"])
+                rental_terms=accepted["rental_terms"], initial_end_date=end,
+                initial_total=Decimal(accepted["total"]))
             for accepted_line in accepted["lines"]:
                 source = {"package_id": accepted_line["source_id"]} if accepted_line["kind"] == "Base" else {"addon_id": accepted_line["source_id"]}
                 line = BookingLine.objects.create(booking=booking, kind=accepted_line["kind"],

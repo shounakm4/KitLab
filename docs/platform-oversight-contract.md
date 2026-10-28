@@ -1,5 +1,7 @@
 # Employee moderation, oversight and financial read interfaces
 
+Day 7 update: [collected-rental extensions](day7-extension-contract.md) now add separate Extension payments. Financial reads reconcile the preserved initial charge, extension chain and current total. The original scope notes below describe the earlier platform increment.
+
 This branch adds employee platform pages for ADM01 and the financial checks supporting Days 5–6. The customer confirmation/cancellation flows remain the shared storefront services.
 
 ## Schema and permissions

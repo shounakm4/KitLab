@@ -1,4 +1,4 @@
-from datetime import timedelta
+from datetime import date, timedelta
 
 from django import forms
 from django.utils import timezone
@@ -101,3 +101,26 @@ class ConfirmationForm(forms.Form):
 class CancellationForm(forms.Form):
     # a separate confirmation avoids cancelling a booking just by opening its link
     confirm_cancellation = forms.BooleanField(error_messages={"required": "Confirm that you want to cancel this booking."})
+
+
+class ExtensionForm(forms.Form):
+    # the view supplies the current end date so this picker starts on the following day
+    new_end = forms.DateField(label="New return date", input_formats=["%Y-%m-%d"],
+        widget=forms.DateInput(attrs={"type": "date"}, format="%Y-%m-%d"))
+
+    def __init__(self, *args, booking, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.booking = booking
+        first_day = booking.end_date + timedelta(days=1) if booking.end_date < date.max else date.max
+        self.fields["new_end"].widget.attrs["min"] = first_day.isoformat()
+
+    def clean_new_end(self):
+        value = self.cleaned_data["new_end"]
+        if value <= self.booking.end_date:
+            raise forms.ValidationError("Choose a return date later than the current return date.")
+        return value
+
+
+class ExtensionConfirmationForm(forms.Form):
+    review_token = forms.CharField(max_length=20000, widget=forms.HiddenInput)
+    accept_charge = forms.BooleanField(error_messages={"required": "Accept the extra charge before confirming this extension."})
