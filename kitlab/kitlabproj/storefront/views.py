@@ -7,10 +7,11 @@ from django.views.decorators.http import require_http_methods, require_GET
 from inventory.models import Package
 from inventory.services import check_availability
 from .calendar import rental_calendar
-from .forms import CatalogueFilterForm, ConfirmationForm, QuoteForm, CancellationForm
+from .forms import CatalogueFilterForm, ConfirmationForm, QuoteForm, CancellationForm, ExtensionForm, ExtensionConfirmationForm
 from .models import Booking
 from .booking_service import BookingError, confirm_booking, prepare_review, read_review, require_customer
 from .cancellation_service import cancel_booking, cancellation_options
+from .extension_service import owned_rental, extension_options, prepare_extension_review, read_extension_review, confirm_extension
 from .quote import count_rental_days, get_quote
 
 
@@ -163,9 +164,9 @@ def booking_detail(request, reference):
     require_customer(request.user)
     # ownership is in the database lookup, a guessed reference cannot bypass it
     booking = get_object_or_404(Booking.objects.filter(customer=request.user, confirmation_key__isnull=False)
-        .prefetch_related("lines__requirements", "events__performed_by", "payments__refund", "allocations__unit"), reference=reference)
+        .prefetch_related("lines__requirements", "events__performed_by", "payments__refund", "allocations__unit", "extensions"), reference=reference)
     return render(request, "storefront/booking_detail.html", {
-        "booking": booking, "cancellation": cancellation_options(booking),
+        "booking": booking, "cancellation": cancellation_options(booking), "extension": extension_options(booking),
     })
 
 
@@ -188,3 +189,46 @@ def booking_cancel(request, reference):
     return render(request, "storefront/booking_cancel.html", {
         "booking": booking, "form": form, "cancellation": cancellation_options(booking), "cancellation_error": error,
     })
+
+
+@login_required
+@require_http_methods(["GET", "POST"])
+def booking_extend(request, reference):
+    booking = owned_rental(request.user, reference)
+    error = ""
+    review = {}
+    request_key = None
+    data = request.GET if request.GET else None
+    if request.method == "POST":
+        confirmation = ExtensionConfirmationForm(request.POST)
+        if confirmation.is_valid():
+            try:
+                extension = confirm_extension(request.user, reference, confirmation.cleaned_data["review_token"],
+                    accept_charge=confirmation.cleaned_data["accept_charge"])
+                return redirect("booking_detail", reference=extension.booking.reference)
+            except BookingError as problem:
+                error = str(problem)
+        else:
+            error = " ".join(message for errors in confirmation.errors.values() for message in errors)
+        try:
+            # preserve the same request key when showing an updated failed review
+            payload = read_extension_review(confirmation.cleaned_data.get("review_token", ""), request.user, reference)
+            data = {"new_end": payload["terms"]["new_end"]}
+            request_key = payload["key"]
+        except BookingError as problem:
+            data = None
+            error = str(problem)
+        booking.refresh_from_db()
+
+    form = ExtensionForm(data, booking=booking)
+    if form.is_bound and form.is_valid():
+        try:
+            review = prepare_extension_review(request.user, reference, form.cleaned_data["new_end"], request_key=request_key)
+        except BookingError as problem:
+            error = str(problem)
+    context = {"booking": booking, "form": form, "extension": extension_options(booking), "extension_error": error}
+    context.update(review)
+    if review:
+        # the customer must accept the displayed extra charge, never carry the checkbox forward
+        context["confirmation_form"] = ExtensionConfirmationForm(initial={"review_token": review["review_token"]})
+    return render(request, "storefront/booking_extend.html", context)
