@@ -8,6 +8,7 @@ from .models import UnitAllocation
 from .services import allocation_is_overdue
 
 
+# find problems with the assigned units without replacing them
 def reserved_unit_issues(booking, start_date, end_date):
     """Check the allocated identities, never choose replacement stock."""
     allocations = list(booking.allocations.select_related("unit__equipment_type").order_by("unit__code"))
@@ -40,6 +41,7 @@ def reserved_unit_issues(booking, start_date, end_date):
     return issues
 
 
+# compare the saved equipment requirements with the assigned units
 def packing_details(booking):
     """Use accepted requirements, not mutable package components or add-ons."""
     lines = list(booking.lines.prefetch_related("requirements").all())
@@ -64,6 +66,7 @@ def packing_details(booking):
     return {"lines": lines, "allocations": allocations, "issues": issues}
 
 
+# check whether the same units can stay booked for longer
 def check_extension_availability(booking, new_end_date):
     """Trusted service interface; caller must authorize and recheck inside its write transaction.
 

@@ -10,7 +10,9 @@ from storefront.models import Booking
 from .models import AddOn, EquipmentType, EquipmentUnit, Package, PackageAddOn, PackageComponent, Shop, UnitAllocation
 
 
+# check kit editing, publication, extras and stock previews
 class PackageManagementTests(TestCase):
+    # create sample shops, kits, equipment and extras
     @classmethod
     def setUpTestData(cls):
         users = get_user_model()
@@ -29,31 +31,38 @@ class PackageManagementTests(TestCase):
         cls.addon = AddOn.objects.create(shop=cls.shop, equipment_type=cls.kind, name="Extra projector", quantity=1, price="3.00")
         cls.foreign_addon = AddOn.objects.create(shop=cls.foreign_shop, equipment_type=cls.foreign_kind, name="Foreign extra", quantity=1, price="4.00")
 
+    # sign in as the owner and fix the test date
     def setUp(self):
         self.client.force_login(self.owner)
         clock = patch("django.utils.timezone.localdate", return_value=date(2026, 10, 27))
         clock.start()
         self.addCleanup(clock.stop)
 
+    # build a partner page address for the test
     def url(self, name, *args):
         return reverse("inventory:" + name, args=args)
 
+    # build sample kit details with optional changes
     def package_data(self, **changes):
         return {"title": "Presentation", "category": "Meeting", "description": "Own kit", "price": "10.00", **changes}
 
+    # build sample extra details with optional changes
     def addon_data(self, **changes):
         return {"name": "Extra projector", "description": "", "equipment_type": self.kind.pk,
                 "quantity": 1, "price": "3.00", "is_active": "on", **changes}
 
+    # submit a request to publish the sample kit
     def publish(self):
         return self.client.post(self.url("package_publication", self.package.pk), {"action": "publish"})
 
+    # save a sample reservation and its exact unit
     def book(self):
         booking = Booking.objects.create(reference="PAR03-HISTORY", customer=self.customer, shop=self.shop,
             package=self.package, start_date=date(2026, 11, 5), end_date=date(2026, 11, 7))
         UnitAllocation.objects.create(booking=booking, unit=self.units[0], start_date=booking.start_date, end_date=booking.end_date)
         return booking
 
+    # list the partner pages and actions to test
     def endpoint_cases(self):
         return [
             ("package_add", [], False), ("package_manage", [self.package.pk], False),

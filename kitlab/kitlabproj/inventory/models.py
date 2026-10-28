@@ -5,6 +5,7 @@ from django.core.validators import MinValueValidator
 from decimal import Decimal
 
 
+# store one owner's shop and collection details
 class Shop(models.Model):
     APPROVAL_STATES = [
         ("Pending", "Pending"),
@@ -28,10 +29,12 @@ class Shop(models.Model):
     # Changes to reviewed details invalidate an older employee review form.
     review_revision = models.PositiveIntegerField(default=1)
 
+    # use the shop name when displaying this record
     def __str__(self):
         return self.name
 
 
+# describe a kind of equipment, such as a projector
 class EquipmentType(models.Model):
     shop = models.ForeignKey(Shop, on_delete=models.RESTRICT, related_name="equipment_types")
     name = models.CharField(max_length=120)
@@ -40,10 +43,12 @@ class EquipmentType(models.Model):
     class Meta:
         ordering = ["name", "pk"]
 
+    # use the equipment name when displaying this record
     def __str__(self):
         return self.name
 
 
+# store one physical item and its current condition
 class EquipmentUnit(models.Model):
     STATES = [("Active", "Active"), ("Maintenance", "Maintenance"), ("Retired", "Retired")]
 
@@ -61,12 +66,14 @@ class EquipmentUnit(models.Model):
             models.UniqueConstraint(fields=["shop", "code"], name="inventory_unique_shop_unit_code")
         ]
 
+    # check that the item and its type belong to the same shop
     def clean(self):
         super().clean()
         if self.equipment_type_id and self.shop_id:
             if self.equipment_type.shop_id != self.shop_id:
                 raise ValidationError({"equipment_type": "Choose an equipment type from your shop."})
 
+    # use the unit code to identify this physical item
     def __str__(self):
         return self.code
 

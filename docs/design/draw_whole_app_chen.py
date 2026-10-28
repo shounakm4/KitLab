@@ -12,6 +12,7 @@ INK,MUTED,TEAL='#171717','#5E6462','#1F6F5F'
 FONTROOT=Path('/System/Library/Fonts/Supplemental')
 CURRENT={'User','Shop','EquipmentType','EquipmentUnit'}
 FONTS={}
+# reuse fonts instead of loading them for every label
 def font(size,bold=False):
     key=(size,bold)
     if key not in FONTS:
@@ -20,7 +21,9 @@ def font(size,bold=False):
         FONTS[key]=ImageFont.truetype(str(p),size*S)
     return FONTS[key]
 
+# group the shapes and labels for one diagram
 class Panel:
+    # start a blank diagram with its title and notes
     def __init__(self,slug,title,subtitle,notes):
         self.slug,self.title,self.notes=slug,title,notes
         self.nodes={};self.edges=[];self.attrs=[];self.triangle=None
@@ -28,6 +31,7 @@ class Panel:
         self.im=Image.new('RGB',(W*S,H*S),'white');self.d=ImageDraw.Draw(self.im)
         self.text(40,42,title,33,bold=True,anchor='start')
         self.text(40,82,subtitle,21,MUTED,anchor='start')
+    # draw a label in the image and svg
     def text(self,x,y,t,size=22,color=INK,bold=False,anchor='middle',under=False,bg=False):
         f=font(size,bold);length=self.d.textlength(t,font=f)/S
         if bg:
@@ -38,16 +42,22 @@ class Panel:
         if under:
             left=x-length/2 if anchor=='middle' else x
             self.d.line([(left*S,(y+size*.48)*S),((left+length)*S,(y+size*.48)*S)],fill=color,width=2*S)
+    # draw a line between diagram points
     def line(self,pts,color=INK,width=1.8):
         self.svg.append('<polyline points="'+' '.join(f'{x},{y}' for x,y in pts)+f'" fill="none" stroke="{color}" stroke-width="{width}"/>')
         self.d.line([(round(x*S),round(y*S)) for x,y in pts],fill=color,width=round(width*S))
+    # remember an entity and its position
     def node(self,key,x,y,label=None,tag=None):
         self.nodes[key]=(x,y,label or key,tag)
+    # remember a relationship and its participation labels
     def rel(self,a,b,verb,center,left='(0,N)',right='(1,1)',via_a=None,via_b=None,cards=None):
         self.edges.append((a,b,verb,center,left,right,via_a or [],via_b or [],cards))
+    # remember a field and whether it is a primary key
     def attr(self,key,x,y,label,pk=False,rx=None):
         self.attrs.append((key,x,y,label,pk,rx or max(65,len(label)*6.5+25)))
+    # remember how the user splits into different roles
     def isa(self,user,roles,center):self.triangle=(user,roles,center)
+    # draw the saved entities, fields and relationships
     def render(self):
         for a,b,v,c,la,lb,va,vb,cards in self.edges:
             pa=self.nodes[a][:2];pb=self.nodes[b][:2]

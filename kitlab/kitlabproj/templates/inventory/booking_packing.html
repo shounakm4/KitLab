@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{# show saved requirements and the exact allocated equipment #}
 {% block title %}Packing {{ booking.reference }} | KitLab{% endblock %}
 {% block content %}
 <p><a href="{% url 'inventory:partner_bookings' %}">Back to bookings</a></p>

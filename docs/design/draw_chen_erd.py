@@ -15,16 +15,19 @@ im = Image.new('RGB', (W*SCALE,H*SCALE),'white')
 draw = ImageDraw.Draw(im)
 fontroot = Path('/System/Library/Fonts/Supplemental')
 
+# choose a readable font for the diagram
 def font(size, bold=False):
     path = fontroot / ('Arial Bold.ttf' if bold else 'Arial.ttf')
     if not path.exists():
         path = Path('/usr/share/fonts/truetype/dejavu/DejaVuSans'+('-Bold' if bold else '')+'.ttf')
     return ImageFont.truetype(str(path), round(size*SCALE))
 
+# draw a connecting line in both image formats
 def line(points, color=INK, width=2):
     svg.append('<polyline points="'+' '.join(f'{x},{y}' for x,y in points)+f'" fill="none" stroke="{color}" stroke-width="{width}"/>')
     draw.line([(int(x*SCALE),int(y*SCALE)) for x,y in points],fill=color,width=round(width*SCALE))
 
+# draw a label and underline it when needed
 def text(x,y,label,size=24,color=INK,bold=False,anchor='middle',underline=False):
     attrs = f'x="{x}" y="{y}" text-anchor="{anchor}" dominant-baseline="middle" font-family="Arial,Helvetica,sans-serif" font-size="{size}" fill="{color}"'
     if bold: attrs += ' font-weight="600"'
@@ -37,6 +40,7 @@ def text(x,y,label,size=24,color=INK,bold=False,anchor='middle',underline=False)
         left=x*SCALE-length/2 if anchor=='middle' else x*SCALE
         draw.line([(left,y*SCALE+size*SCALE*.49),(left+length,y*SCALE+size*SCALE*.49)],fill=color,width=2*SCALE)
 
+# draw a box for a database entity
 def entity(x,y,label,app):
     box=(x-120,y-36,x+120,y+36)
     svg.append(f'<rect x="{box[0]}" y="{box[1]}" width="240" height="72" fill="#F0F6F3" stroke="{TEAL}" stroke-width="2.5"/>')
@@ -44,12 +48,14 @@ def entity(x,y,label,app):
     text(x,y-9,label,28,bold=True)
     text(x,y+19,app,19,MUTED)
 
+# draw a relationship between entities
 def diamond(x,y,label):
     points=[(x,y-47),(x+108,y),(x,y+47),(x-108,y)]
     svg.append('<polygon points="'+' '.join(f'{a},{b}' for a,b in points)+f'" fill="white" stroke="{INK}" stroke-width="2"/>')
     draw.polygon([(a*SCALE,b*SCALE) for a,b in points],fill='white',outline=INK,width=4)
     text(x,y,label,23)
 
+# draw an oval for a field or primary key
 def attr(x,y,label,rx=95,key=False):
     ry=29
     svg.append(f'<ellipse cx="{x}" cy="{y}" rx="{rx}" ry="{ry}" fill="white" stroke="{INK}" stroke-width="1.6"/>')
