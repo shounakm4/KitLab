@@ -14,14 +14,14 @@ def reserved_unit_issues(booking, start_date, end_date):
     allocations = list(booking.allocations.select_related("unit__equipment_type").order_by("unit__code"))
     now = timezone.now()
     local_now = timezone.localtime(now, timezone.get_default_timezone())
-    overdue = Q(booking__status="Collected", end_date__lt=local_now.date())
+    overdue = Q(booking__status="Collected", booking__return_record__isnull=True, end_date__lt=local_now.date())
     if local_now.time() > time(18):
-        overdue |= Q(booking__status="Collected", end_date=local_now.date())
+        overdue |= Q(booking__status="Collected", booking__return_record__isnull=True, end_date=local_now.date())
     conflicts = UnitAllocation.objects.filter(unit_id__in=[a.unit_id for a in allocations]).exclude(
         booking=booking
     ).filter(booking__status__in=["Confirmed", "Collected", "Completed"]).filter(
         Q(start_date__lte=end_date, end_date__gte=start_date) | overdue
-    ).select_related("booking")
+    ).select_related("booking__return_record")
     blocked = {}
     for allocation in conflicts:
         reason = "Still outstanding from an earlier overdue rental" if allocation_is_overdue(allocation, now) else "Reserved for another rental in this period"
@@ -48,7 +48,7 @@ def packing_details(booking):
     allocations = list(booking.allocations.filter(unit__shop_id=booking.shop_id,
         unit__equipment_type__shop_id=booking.shop_id).select_related("unit__equipment_type").order_by("unit__code"))
     issues = []
-    if booking.status in ["Confirmed", "Collected"]:
+    if booking.status in ["Confirmed", "Collected"] and getattr(booking, "return_record", None) is None:
         issues = reserved_unit_issues(booking, booking.start_date, booking.end_date)
         required = {}
         allocated = {}
@@ -76,6 +76,9 @@ def check_extension_availability(booking, new_end_date):
     result = {"available": False, "reason": "", "unit_ids_by_type": {}, "shortages": []}
     if booking.status != "Collected":
         result["reason"] = "Only a collected rental can be extended."
+        return result
+    if getattr(booking, "return_record", None) is not None:
+        result["reason"] = "A returned kit cannot be extended."
         return result
     if type(new_end_date) is not date or new_end_date <= booking.end_date:
         result["reason"] = "Choose an end date later than the current end date."

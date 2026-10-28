@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{# record handover or inspect every unit in the returned kit #}
+{% block title %}{{ title }} | KitLab{% endblock %}
+{% block content %}
+<p><a href="{% url 'inventory:partner_packing' booking.reference %}">Back to packing list</a></p>
+<p class="eyebrow">{{ shop.name }} · {{ booking.reference }}</p>
+<h1>{{ title }}</h1>
+<p>Check the exact allocated units, including all extras. Returns are recorded for the entire kit together. Describe any damage; damaged equipment is placed in Maintenance.</p>
+<form method="post" class="card inventory-form">
+{% csrf_token %}
+{% include "inventory/form_fields.html" %}
+<button class="button" type="submit">{{ button_label }}</button>
+</form>
+{% endblock %}
