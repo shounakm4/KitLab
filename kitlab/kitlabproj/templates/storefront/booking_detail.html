@@ -9,7 +9,7 @@
       <h1>{{ booking.package_title }}</h1>
       <p>{{ booking.shop_name }} &middot; Booked {{ booking.created_at|date:"j M Y, H:i" }}</p>
     </div>
-    <span class="badge">{{ booking.status }}</span>
+    <span class="badge">{% if booking.return_record %}Returned — awaiting completion{% else %}{{ booking.status }}{% endif %}</span>
   </div>
 
   <div class="booking-detail-grid">
