@@ -18,7 +18,7 @@ def booking_selection(request):
     # All filters are optional, so an empty query displays every booking.
     form = BookingFilterForm(request.GET)
     bookings = Booking.objects.select_related("customer", "shop", "package").prefetch_related(
-        "payments__refund", "allocations__unit", "lines"
+        "payments__refund", "allocations__unit", "lines", "extensions"
     ).order_by("-created_at", "-pk")
     attention = ""
     if not form.is_valid():
@@ -112,7 +112,7 @@ def booking_list(request):
 def booking_detail(request, reference):
     require_employee(request.user)
     bookings = Booking.objects.select_related("customer", "shop", "package").prefetch_related(
-        "payments__refund", "lines__requirements", "allocations__unit__equipment_type", "events__performed_by"
+        "payments__refund", "lines__requirements", "allocations__unit__equipment_type", "events__performed_by", "extensions"
     )
     booking = get_object_or_404(bookings, reference=reference)
     money = booking_money(booking)

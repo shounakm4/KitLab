@@ -32,16 +32,35 @@ def booking_money(booking):
         if accepted_daily != booking.daily_charge or booking.total != expected_total:
             issues.append("Accepted item prices do not reconcile with the booking total.")
 
-        # There should be exactly one initial payment at this project stage.
-        if len(payments) != 1:
+        # keep the original payment separate from charges for accepted extra days
+        initial = [payment for payment in payments if payment.kind == "Initial"]
+        original_total = booking.initial_total if booking.initial_total is not None else booking.total
+        original_end = booking.initial_end_date or booking.end_date
+        if len(initial) != 1 or initial[0].amount != original_total:
             issues.append("Original payment does not match the accepted booking.")
-        elif payments[0].kind != "Initial" or paid != booking.total:
-            issues.append("Original payment does not match the accepted booking.")
+        if any(payment.request_key != booking.confirmation_key for payment in initial):
+            issues.append("Payment request key does not match the booking.")
+        if original_total != accepted_daily * ((original_end - booking.start_date).days + 1):
+            issues.append("Original rental period does not match its accepted charge.")
 
-        for payment in payments:
-            if payment.request_key != booking.confirmation_key:
-                issues.append("Payment request key does not match the booking.")
-                break  # Report each type of issue once.
+        extensions = list(booking.extensions.all())
+        extra_payments = {payment.extension_id: payment for payment in payments if payment.kind == "Extension"}
+        expected_end = original_end
+        extension_problem = len(extra_payments) != len(extensions)
+        for extension in extensions:
+            payment = extra_payments.get(extension.pk)
+            if (not payment or payment.amount != extension.charge or payment.request_key != extension.request_key or
+                extension.previous_end_date != expected_end or extension.new_end_date <= extension.previous_end_date or
+                extension.extra_days != (extension.new_end_date - extension.previous_end_date).days or
+                extension.daily_charge != booking.daily_charge or extension.commission_rate != booking.commission_rate or
+                extension.charge != extension.daily_charge * extension.extra_days):
+                extension_problem = True
+            expected_end = extension.new_end_date
+        if expected_end != booking.end_date or extension_problem:
+            issues.append("Extension dates, payments or original rates do not reconcile.")
+        if paid != booking.total or any(payment.kind not in ("Initial", "Extension") for payment in payments):
+            issues.append("Payments do not match the current accepted rental total.")
+
         for refund in refunds:
             if refund.amount != refund.payment.amount:
                 issues.append("Refund does not match its original payment.")

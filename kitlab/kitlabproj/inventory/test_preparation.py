@@ -143,9 +143,9 @@ class PreparationTests(CatalogueDataTests):
         self.assertEqual(Payment.objects.count(), 1)
         for end in [date(2026, 11, 7), "2026-11-08", None]:
             self.assertFalse(check_extension_availability(self.booking, end)["available"])
-        with patch("django.utils.timezone.now", return_value=datetime.fromisoformat("2026-11-07T18:00:00+08:00")):
+        with patch("django.utils.timezone.now", return_value=datetime.fromisoformat("2026-11-07T16:59:59+08:00")):
             self.assertTrue(check_extension_availability(self.booking, date(2026, 11, 8))["available"])
-        with patch("django.utils.timezone.now", return_value=datetime.fromisoformat("2026-11-07T18:00:01+08:00")):
+        with patch("django.utils.timezone.now", return_value=datetime.fromisoformat("2026-11-07T17:00:00+08:00")):
             self.assertFalse(check_extension_availability(self.booking, date(2026, 11, 8))["available"])
         unit = self.booking.allocations.first().unit
         unit.state = "Maintenance"
