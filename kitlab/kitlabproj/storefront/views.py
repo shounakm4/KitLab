@@ -17,6 +17,7 @@ from .quote import count_rental_days, get_quote
 
 def published_packages():
     # approval, publication and contents must all pass before a kit can be browsed
+    # a published kit must also pass platform visibility before customers can browse it
     return Package.objects.filter(
         is_published=True, is_hidden=False, shop__approval_status="Approved", price__gt=0,
         components__isnull=False,

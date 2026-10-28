@@ -45,6 +45,7 @@ def dashboard(request):
 @login_required(login_url="inventory:login")
 @require_http_methods(["GET", "POST"])
 def shop_edit(request):
+    # save owner edits through the version check so earlier review forms become stale
     shop = _owner_shop(request)
     if shop is None:
         return _no_shop(request)
@@ -118,12 +119,13 @@ def unit_edit(request, pk=None):
 
 # save valid catalogue changes together or show the error
 def _save_catalogue_form(form):
-    # Return model/constraint errors to the page without a partially saved record.
+    # return model/constraint errors to the page without a partially saved record.
+    # save only the owner-editable fields so an older form cannot undo a platform hide
     try:
         with transaction.atomic():
             if isinstance(form, PackageForm) and form.instance.pk:
                 package = form.save(commit=False)
-                # Owner edits must not write an older platform visibility value.
+                # owner edits must not write an older platform visibility value.
                 package.save(update_fields=form.Meta.fields)
                 form.save_m2m()
             else:
@@ -193,6 +195,7 @@ def package_manage(request, pk):
 @login_required(login_url="inventory:login")
 @require_http_methods(["POST"])
 def package_publication(request, pk):
+    # publishing belongs to the owner, hiding belongs to the platform
     shop = _owner_shop(request)
     if shop is None:
         return _no_shop(request)
@@ -202,7 +205,7 @@ def package_publication(request, pk):
     if action in ["publish", "unpublish"]:
         package.is_published = action == "publish"
         try:
-            package.save(update_fields=["is_published"])  # Preserve platform visibility.
+            package.save(update_fields=["is_published"])  # preserves platform visibility.
         except ValidationError as validation:
             error = " ".join(validation.messages)
             package.refresh_from_db()

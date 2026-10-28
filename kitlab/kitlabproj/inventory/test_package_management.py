@@ -247,7 +247,7 @@ class PackageManagementTests(TestCase):
         self.assertEqual(self.client.get(reverse("package_detail", args=[self.package.pk])).status_code, 200)
         for _ in range(2):
             self.client.post(self.url("package_publication", self.package.pk), {"action": "unpublish"})
-        # Checkout now requires a customer; an owner is denied before kit lookup.
+        # checks the customer flow separately because shop owners cannot check out
         self.assertEqual(self.client.get(reverse("checkout", args=[self.package.pk])).status_code, 403)
         self.client.force_login(self.customer)
         for name in ["package_detail", "checkout"]:

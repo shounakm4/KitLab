@@ -15,6 +15,7 @@ from django.urls import reverse
 from inventory.demo_data import load_demo_catalogue
 from inventory.models import Package, UnitAllocation
 from inventory.services import allocate_units
+# reuses the same account roles as the registration and employee pages
 from accounts.access import PARTNER_APPLICANTS, PLATFORM_EMPLOYEES
 from .booking_service import BookingError, REVIEW_SECONDS, confirm_booking, prepare_review
 from .booking_service import read_review

@@ -8,6 +8,7 @@ from .models import ListingModeration, Package
 
 
 def moderate_listing(user, package_id, action, reason, request_key):
+    # save visibility and its history together so a failure leaves neither half-saved
     require_employee(user)
     if action not in ("Hide", "Restore"):
         raise ValidationError("Choose Hide or Restore.")
@@ -22,7 +23,7 @@ def moderate_listing(user, package_id, action, reason, request_key):
     with transaction.atomic():
         existing = ListingModeration.objects.filter(request_key=request_key).first()
         if existing is not None:
-            # A retry refers to its original action, even after a later restore/hide.
+            # a retry refers to its original action, even after a later restore/hide.
             if (existing.package_id != package_id or existing.employee_id != user.pk
                     or existing.action != action or existing.reason != reason):
                 raise PermissionDenied("This action key belongs to a different request.")
@@ -35,7 +36,7 @@ def moderate_listing(user, package_id, action, reason, request_key):
         changed = Package.objects.filter(pk=package.pk, is_hidden=not hide).update(is_hidden=hide)
         if changed != 1:
             raise ValidationError("The listing changed. Reload before submitting again.")
-        # Visibility and its audit record either both save or both roll back.
+        # visibility and its audit record either both save or both roll back.
         return ListingModeration.objects.create(
             package=package, employee=user, action=action, reason=reason, request_key=request_key,
         )

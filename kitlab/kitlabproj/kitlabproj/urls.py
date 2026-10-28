@@ -19,6 +19,7 @@ from django.urls import include, path
 from accounts import views as account_views
 from accounts import partner_views, platform_views
 
+# connects the custom employee pages and shared account routes
 urlpatterns = [
     path("employee/listings/", platform_views.listing_list, name="employee_listing_list"),
     path("employee/listings/<int:package_id>/", platform_views.listing_detail, name="employee_listing_detail"),

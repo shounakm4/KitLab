@@ -1,0 +1,52 @@
+{
+  "dataset_version": "ml01-raw-v1",
+  "fictional": true,
+  "seed": 2108,
+  "as_of": "2026-10-28T00:00:00+08:00",
+  "currency": "SGD",
+  "timezone": "Asia/Singapore",
+  "purpose": "Raw synthetic scenario data; not evidence of real customer demand.",
+  "generator": "ml/generate_raw_data.py",
+  "tables": {
+    "businesses": {
+      "rows": 30,
+      "sha256": "c46a1a3efaaa7db9263571a4c9a367434cfccdad95e6d4e06b2678ab42f5f125"
+    },
+    "customers": {
+      "rows": 480,
+      "sha256": "c6b4c9a1a78c6ca9b534203c6ed53b38dc8bb5085cc762d1c9a2b5ebb53d1385"
+    },
+    "equipment_types": {
+      "rows": 360,
+      "sha256": "69de5ef614400ae4afce5d2ef5b8a1b03c94e16d6ea1c9e8058f38159f1a34af"
+    },
+    "packages": {
+      "rows": 120,
+      "sha256": "3806a424b556879fd41d6f022b16c076e86fe86be24ffdf0f79865f6672fcc5d"
+    },
+    "package_components": {
+      "rows": 306,
+      "sha256": "780e9c1f4b5ea2c4f78bd2b2274fded6f6787a05fd74c04876aca30f6c1c3bab"
+    },
+    "addons": {
+      "rows": 300,
+      "sha256": "84ebbd1b5ec14e8297d4eca77b59fd4d3b8e1e313fd1ef5c30dab2c96a771520"
+    },
+    "package_addons": {
+      "rows": 865,
+      "sha256": "9b246ba2d4aa4eb2a44281d7e61f39d7a4b1b07766976efa0047a4f6b58367c3"
+    },
+    "bookings": {
+      "rows": 3600,
+      "sha256": "06cbe2c9aa41b534fb7b92a2f08f8f1ff7de8ea553e3207d0b3b902df7c00e99"
+    },
+    "booking_addon_offers": {
+      "rows": 25936,
+      "sha256": "b1446869984184494cc542f07e481f419fe4861efd89d6aedad85a5ac1f433af"
+    },
+    "booking_addon_choices": {
+      "rows": 6431,
+      "sha256": "b0df0935aa0c351ef4dee0e3bb6997eb5672d4f39b075e40673268372ee6fced"
+    }
+  }
+}

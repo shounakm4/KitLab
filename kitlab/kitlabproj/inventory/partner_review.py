@@ -10,6 +10,7 @@ SHOP_FIELDS = ("name", "contact", "description", "collection_address", "collecti
 
 
 def require_applicant(user):
+    # an active applicant or existing shop owner can use the application flow
     if not user.is_authenticated or not user.is_active:
         raise PermissionDenied
     is_applicant = user.groups.filter(name=PARTNER_APPLICANTS).exists()
@@ -19,6 +20,7 @@ def require_applicant(user):
 
 
 def submit_application(user, data, revision=None):
+    # copy only business fields, ownership and approval are controlled by the server
     require_applicant(user)
     shop_details = {field: data[field] for field in SHOP_FIELDS}
     shop = Shop.objects.filter(owner=user).first()
@@ -38,7 +40,7 @@ def submit_application(user, data, revision=None):
     for field, value in shop_details.items():
         setattr(shop, field, value)
     shop.full_clean()
-    # The conditional update prevents an old form overwriting a newer submission.
+    # the conditional update prevents an old form overwriting a newer submission.
     rejected_application = Shop.objects.filter(
         pk=shop.pk, owner=user, approval_status="Rejected", review_revision=revision
     )
@@ -52,6 +54,7 @@ def submit_application(user, data, revision=None):
 
 
 def record_decision(user, shop_id, outcome, reason, revision):
+    # check the role and version again here so calling the service cannot bypass them
     require_employee(user)
     if outcome not in ("Approved", "Rejected"):
         raise ValidationError("Choose Approved or Rejected.")
@@ -62,11 +65,11 @@ def record_decision(user, shop_id, outcome, reason, revision):
         shop = Shop.objects.get(pk=shop_id)
         if shop.owner_id == user.pk:
             raise PermissionDenied("You cannot review your own shop.")
-        # Works as a conditional state change; no SQLite row-lock claim is made.
+        # only the pending version shown to the employee can receive this decision
         pending_application = Shop.objects.filter(
             pk=shop.pk, approval_status="Pending", review_revision=revision
         )
-        # F() increments the saved value in the database, not a stale Python copy.
+        # f() increments the saved value in the database, not a stale python copy.
         updated_count = pending_application.update(
             approval_status=outcome, review_revision=F("review_revision") + 1
         )
@@ -80,8 +83,9 @@ def record_decision(user, shop_id, outcome, reason, revision):
 
 
 def update_shop_details(user, shop_id, data, revision):
+    # match the owner and version so an old form cannot overwrite newer details
     shop_details = {field: data[field] for field in SHOP_FIELDS}
-    # Preserve approval; invalidate review forms that showed the earlier details.
+    # preserves approval; invalidate review forms that showed the earlier details.
     owned_shop = Shop.objects.filter(pk=shop_id, owner=user, review_revision=revision)
     updated_count = owned_shop.update(**shop_details, review_revision=F("review_revision") + 1)
     if updated_count != 1:

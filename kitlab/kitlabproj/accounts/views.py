@@ -12,6 +12,7 @@ from inventory.models import Shop
 
 @require_http_methods(["GET", "POST"])
 def register(request):
+    # only a valid submitted form can create an account and sign it in
     if request.user.is_authenticated:
         return redirect("accounts:workspace")
 
@@ -22,7 +23,7 @@ def register(request):
 
     if request.method == "POST" and form.is_valid():
         try:
-            # Account and applicant membership must succeed together.
+            # saves the account and applicant membership together, or rolls both back
             with transaction.atomic():
                 user = form.save()
                 if form.cleaned_data["account_type"] == "partner":
@@ -31,7 +32,7 @@ def register(request):
                     )
                     user.groups.add(applicant_group)
         except IntegrityError:
-            # Another request may have saved this username after form validation.
+            # another request may have saved this username after form validation.
             username = form.cleaned_data["username"]
             User = form.Meta.model
             username_taken = User.objects.filter(username=username).exists()
@@ -51,6 +52,7 @@ def register(request):
 @login_required
 @require_http_methods(["GET"])
 def workspace(request):
+    # send employees and shop owners to their own workspace after signing in
     access = account_access(request.user)
     if access["employee"]:
         return redirect("employee_workspace")
@@ -62,7 +64,8 @@ def workspace(request):
 @login_required
 @require_http_methods(["GET"])
 def employee(request):
-    require_employee(request.user)  # Enforce permission even when a URL is entered directly.
+    # check the employee role before showing applications waiting for review
+    require_employee(request.user)  # enforce permission even when a url is entered directly.
     return render(request, "accounts/employee.html", {
         "pending_applications": Shop.objects.filter(approval_status="Pending").count(),
     })
