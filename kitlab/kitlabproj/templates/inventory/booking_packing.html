@@ -3,7 +3,7 @@
 {% block title %}Packing {{ booking.reference }} | KitLab{% endblock %}
 {% block content %}
 <p><a href="{% url 'inventory:partner_bookings' %}">Back to bookings</a></p>
-<div class="page-heading"><div><p class="eyebrow">{{ shop.name }} · {{ booking.reference }}</p><h1>{{ booking.package_title }}</h1><p><span class="badge">{{ booking.status }}</span></p></div></div>
+<div class="page-heading"><div><p class="eyebrow">{{ shop.name }} · {{ booking.reference }}</p><h1>{{ booking.package_title }}</h1><p><span class="badge">{% if return_record %}Returned — awaiting completion{% else %}{{ booking.status }}{% endif %}</span></p></div></div>
 <div class="stack">
 <section class="card" aria-labelledby="schedule-heading">
 <h2 id="schedule-heading">Rental schedule</h2>
@@ -23,6 +23,29 @@
 <table class="inventory-table"><caption>Physical items assigned to {{ booking.reference }}</caption><thead><tr><th scope="col">Unit code</th><th scope="col">Current equipment type</th><th scope="col">Current condition</th></tr></thead><tbody>
 {% for allocation in allocations %}<tr><th scope="row">{{ allocation.unit.code }}</th><td>{{ allocation.unit.equipment_type.name }}</td><td>{{ allocation.unit.state }}</td></tr>{% empty %}<tr><td colspan="3">No allocated units recorded.</td></tr>{% endfor %}
 </tbody></table></div>
+</section>
+
+<section class="card" aria-labelledby="handover-heading">
+<h2 id="handover-heading">Collection and return</h2>
+{% if return_record %}
+<p><strong>Returned — awaiting completion</strong>. Whole kit received by {{ return_record.performed_by.username }} at {{ return_record.created_at|date:"j M Y H:i" }} (Singapore time).</p>
+<p>The whole-kit return is recorded. Original reserved dates remain unchanged while completion is pending.</p>
+<ul>{% for inspection in return_record.inspections.all %}<li>{{ inspection.allocation.unit.code }}: {{ inspection.condition }}{% if inspection.notes %} — {{ inspection.notes }}{% endif %}</li>{% endfor %}</ul>
+{% elif booking.status == "Confirmed" %}
+{% if collection.allowed %}
+<form method="post" action="{% url 'inventory:partner_collect' booking.reference %}">
+{% csrf_token %}{% include "inventory/form_fields.html" with form=collection_form %}
+<button type="submit" class="button">Record collection</button>
+</form>
+{% else %}<p>{{ collection.reason }}</p>{% endif %}
+{% elif booking.status == "Collected" %}
+<p>The equipment is physically out. Inspect every unit when the whole kit and all extras come back.</p>
+<a class="button" href="{% url 'inventory:partner_return' booking.reference %}">Return entire kit</a>
+{% else %}<p>No collection or return action is available for this booking.</p>{% endif %}
+</section>
+<section class="card" aria-labelledby="history-heading">
+<h2 id="history-heading">Booking history</h2>
+<ul>{% for event in events %}<li>{{ event.timestamp|date:"j M Y H:i" }} — {{ event.action }} by {{ event.performed_by.username }}. {{ event.note }}</li>{% empty %}<li>No actions recorded.</li>{% endfor %}</ul>
 </section>
 </div>
 {% endblock %}

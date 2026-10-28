@@ -86,10 +86,14 @@ def booking_attention(booking, money, now=None):
     singapore = ZoneInfo(settings.TIME_ZONE)
     pickup = timezone.make_aware(datetime.combine(booking.start_date, time(9)), singapore)
     due = timezone.make_aware(datetime.combine(booking.end_date, time(18)), singapore)
-    overdue = booking.status == "Collected" and now > due
+    overdue = (booking.status == "Collected" and getattr(booking, "return_record", None) is None and now > due)
     uncollected = booking.status == "Confirmed" and now >= pickup
     reasons = list(money["issues"])
-    if booking.status in ("Confirmed", "Collected"):
+    returned = getattr(booking, "return_record", None) is not None
+    if returned and booking.status == "Collected":
+        # show the remaining business task without claiming the equipment is still out
+        reasons.append("Whole kit returned; completion and earnings are pending.")
+    if booking.status in ("Confirmed", "Collected") and not returned:
         for allocation in booking.allocations.all():
             if allocation.unit.state != "Active":
                 reasons.append("An allocated unit is in maintenance or retired.")
