@@ -9,6 +9,7 @@ HISTORY_PROTECTION = (
 )
 
 
+# choose which shop details the owner can edit
 class ShopForm(forms.ModelForm):
     class Meta:
         model = Shop
@@ -17,6 +18,7 @@ class ShopForm(forms.ModelForm):
         widgets = {"description": forms.Textarea(attrs={"rows": 4})}
 
 
+# collect the name and description of an equipment type
 class EquipmentTypeForm(forms.ModelForm):
     class Meta:
         model = EquipmentType
@@ -24,12 +26,14 @@ class EquipmentTypeForm(forms.ModelForm):
         widgets = {"description": forms.Textarea(attrs={"rows": 3})}
 
 
+# collect details for one physical item
 class EquipmentUnitForm(forms.ModelForm):
     class Meta:
         model = EquipmentUnit
         fields = ["equipment_type", "code", "state", "notes"]
         widgets = {"notes": forms.Textarea(attrs={"rows": 3})}
 
+    # only offer equipment types from the owner's shop
     def __init__(self, *args, shop, **kwargs):
         super().__init__(*args, **kwargs)
         # The view obtains shop from request.user, never from a submitted shop ID.
@@ -40,6 +44,7 @@ class EquipmentUnitForm(forms.ModelForm):
             self.fields["equipment_type"].disabled = True
         self.fields["state"].help_text = "Only Active units can be considered for new allocations."
 
+    # remove extra spaces and reject a repeated unit code
     def clean_code(self):
         code = self.cleaned_data["code"].strip()
         duplicates = EquipmentUnit.objects.filter(shop=self.instance.shop, code=code)
@@ -50,6 +55,7 @@ class EquipmentUnitForm(forms.ModelForm):
         return code
 
 
+# collect a kit's details and daily price
 class PackageForm(forms.ModelForm):
     class Meta:
         model = Package
@@ -58,10 +64,12 @@ class PackageForm(forms.ModelForm):
         labels = {"price": "Daily price (SGD)"}
         widgets = {"description": forms.Textarea(attrs={"rows": 4})}
 
+    # link the kit to the shop supplied by the view
     def __init__(self, *args, shop, **kwargs):
         super().__init__(*args, **kwargs)
         self.instance.shop = shop
 
+    # keep booked kit details unchanged
     def clean(self):
         cleaned = super().clean()
         if self.instance.pk and self.instance.bookings.exists() and self.changed_data:
@@ -69,17 +77,20 @@ class PackageForm(forms.ModelForm):
         return cleaned
 
 
+# collect the equipment type and quantity needed by a kit
 class PackageComponentForm(forms.ModelForm):
     class Meta:
         model = PackageComponent
         fields = ["equipment_type", "quantity"]
         help_texts = {"quantity": "Physical units of this type required by one kit."}
 
+    # only offer equipment types from the kit's shop
     def __init__(self, *args, package, **kwargs):
         super().__init__(*args, **kwargs)
         self.instance.package = package
         self.fields["equipment_type"].queryset = EquipmentType.objects.filter(shop=package.shop)
 
+    # protect equipment requirements used by earlier bookings
     def clean(self):
         cleaned = super().clean()
         if self.instance.package.bookings.exists():
@@ -87,6 +98,7 @@ class PackageComponentForm(forms.ModelForm):
         return cleaned
 
 
+# collect an extra's equipment, quantity and daily price
 class AddOnForm(forms.ModelForm):
     class Meta:
         model = AddOn
@@ -95,15 +107,16 @@ class AddOnForm(forms.ModelForm):
         widgets = {"description": forms.Textarea(attrs={"rows": 3})}
         help_texts = {"quantity": "Physical units supplied when this extra is selected once."}
 
+    # keep the extra and its equipment in this shop
     def __init__(self, *args, shop, **kwargs):
         super().__init__(*args, **kwargs)
         self.instance.shop = shop
         self.fields["equipment_type"].queryset = EquipmentType.objects.filter(shop=shop)
 
+    # protect booked extras while still allowing deactivation
     def clean(self):
         cleaned = super().clean()
-        # No accepted extra lines exist yet, so conservatively protect every extra
-        # linked to a booked kit. Deactivation remains safe and retains the record.
+        # keep this existing guard for extras linked to booked kits
         if (self.instance.pk and self.instance.packages.filter(bookings__isnull=False).exists()
                 and any(name != "is_active" for name in self.changed_data)):
             raise forms.ValidationError(
@@ -113,6 +126,7 @@ class AddOnForm(forms.ModelForm):
         return cleaned
 
 
+# let the owner choose the extras allowed with a kit
 class PackageAddOnsForm(forms.Form):
     addons = forms.ModelMultipleChoiceField(
         queryset=AddOn.objects.none(), required=False, widget=forms.CheckboxSelectMultiple,
@@ -120,6 +134,7 @@ class PackageAddOnsForm(forms.Form):
         help_text="Only these extras will be offered with this kit. Each extra is selected once.",
     )
 
+    # show this shop's extras and the current selections
     def __init__(self, *args, package, **kwargs):
         super().__init__(*args, **kwargs)
         self.package = package
@@ -128,6 +143,7 @@ class PackageAddOnsForm(forms.Form):
         )
         self.initial["addons"] = package.addons.all()
 
+    # keep allowed extras unchanged when the kit has bookings
     def clean(self):
         cleaned = super().clean()
         if self.package.bookings.exists() and self.changed_data:
@@ -149,6 +165,7 @@ class PartnerReviewFilterForm(forms.Form):
     shop = forms.CharField(required=False, max_length=120, label="Shop name")
 
 
+# collect collection or return dates and a booking status
 class PartnerBookingFilterForm(forms.Form):
     date_kind = forms.ChoiceField(label="Date to filter", required=False,
         choices=[("collection", "Collection date"), ("return", "Return date")])
@@ -157,6 +174,7 @@ class PartnerBookingFilterForm(forms.Form):
     status = forms.ChoiceField(required=False, choices=[("", "All statuses")] +
         [(state, state) for state in ["Confirmed", "Collected", "Completed", "Cancelled"]])
 
+    # check that the date range runs forwards
     def clean(self):
         data = super().clean()
         if data.get("start") and data.get("end") and data["end"] < data["start"]:

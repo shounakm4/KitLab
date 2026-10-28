@@ -12,7 +12,9 @@ from .models import EquipmentType, EquipmentUnit, Package, PackageComponent, Sho
 from .services import active_units_for_shop
 
 
+# check inventory access, validation and saved records
 class InventoryTests(TestCase):
+    # create two shops to test ownership boundaries
     @classmethod
     def setUpTestData(cls):
         User = get_user_model()
@@ -37,9 +39,11 @@ class InventoryTests(TestCase):
             shop=cls.foreign_shop, equipment_type=cls.foreign_kind, code="FOREIGN-001"
         )
 
+    # sign in as the shop owner before each test
     def setUp(self):
         self.client.force_login(self.owner)
 
+    # build sample unit details with optional changes
     def unit_data(self, **changes):
         return {"equipment_type": self.kind.pk, "code": "PROJ-002", "state": "Active", "notes": "", **changes}
 

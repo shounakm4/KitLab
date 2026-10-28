@@ -7,6 +7,7 @@ from django.core.exceptions import ValidationError
 from .models import EquipmentUnit, UnitAllocation
 
 
+# find active equipment in this shop before checking dates
 def active_units_for_shop(shop):
     """only active stock, check_availability adds the date and reservation checks"""
     return EquipmentUnit.objects.filter(
@@ -14,6 +15,7 @@ def active_units_for_shop(shop):
     ).order_by("pk")
 
 
+# check whether a collected item is past its return deadline
 def allocation_is_overdue(allocation, now=None):
     """An outstanding Collected unit is overdue strictly after its 18:00 due time."""
     due = timezone.make_aware(datetime.combine(allocation.end_date, time(18)), timezone.get_default_timezone())

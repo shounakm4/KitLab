@@ -5,7 +5,9 @@ from . import views
 
 app_name = "inventory"
 
+# connect partner page addresses to their view functions
 urlpatterns = [
+    # booking lists and exact packing details
     path("bookings/", views.partner_bookings, name="partner_bookings"),
     path("bookings/<str:reference>/", views.partner_packing, name="partner_packing"),
     path("", views.dashboard, name="dashboard"),
@@ -13,11 +15,13 @@ urlpatterns = [
         template_name="inventory/login.html", next_page="inventory:dashboard"
     ), name="login"),
     path("logout/", LogoutView.as_view(next_page="inventory:login"), name="logout"),
+    # shop details, equipment types and physical items
     path("shop/edit/", views.shop_edit, name="shop_edit"),
     path("types/add/", views.type_edit, name="type_add"),
     path("types/<int:pk>/edit/", views.type_edit, name="type_edit"),
     path("units/add/", views.unit_edit, name="unit_add"),
     path("units/<int:pk>/edit/", views.unit_edit, name="unit_edit"),
+    # kits, component quantities and optional extras
     path("kits/add/", views.package_edit, name="package_add"),
     path("kits/<int:pk>/", views.package_manage, name="package_manage"),
     path("kits/<int:pk>/edit/", views.package_edit, name="package_edit"),

@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{# reuse this form page for shop, equipment, kit and extra edits #}
 {% block title %}{{ title }} | KitLab{% endblock %}
 {% block content %}
   {% url 'inventory:dashboard' as dashboard_url %}

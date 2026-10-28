@@ -18,7 +18,9 @@ from .preparation import check_extension_availability
 from .services import check_availability
 
 
+# check packing pages, warnings and extension stock rules
 class PreparationTests(CatalogueDataTests):
+    # confirm a sample purchase and sign in as its shop owner
     def setUp(self):
         super().setUp()
         review = prepare_review(self.reservation.customer, self.movie.pk, "2026-11-05", "2026-11-07", [self.light.pk])
@@ -153,7 +155,9 @@ class PreparationTests(CatalogueDataTests):
         self.assertFalse(check_extension_availability(self.booking, date(2026, 11, 8))["available"])
 
 
+# check two customers competing for shared equipment
 class SharedStockRaceTests(TransactionTestCase):
+    # start two booking attempts and allow only one to get the projector
     def test_different_packages_compete_for_last_shared_projector(self):
         load_demo_catalogue(date(2026, 10, 27))
         packages = [Package.objects.get(title=name) for name in ["Movie Night Kit", "Presentation Kit"]]

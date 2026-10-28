@@ -14,15 +14,18 @@ from .services import check_availability
 from .partner_review import update_shop_details
 
 
+# find the shop owned by the signed-in user
 def _owner_shop(request):
     # A trusted shop-owner relationship grants access, not a posted role or shop ID.
     return Shop.objects.filter(owner=request.user).first()
 
 
+# show an access message when the user has no shop
 def _no_shop(request):
     return render(request, "inventory/no_shop.html", status=403)
 
 
+# show this shop's equipment, kits and extras
 @login_required(login_url="inventory:login")
 @require_http_methods(["GET"])
 def dashboard(request):
@@ -38,6 +41,7 @@ def dashboard(request):
     })
 
 
+# check and save changes to the owner's shop
 @login_required(login_url="inventory:login")
 @require_http_methods(["GET", "POST"])
 def shop_edit(request):
@@ -58,6 +62,7 @@ def shop_edit(request):
     })
 
 
+# add or edit an equipment type in this shop
 @login_required(login_url="inventory:login")
 @require_http_methods(["GET", "POST"])
 def type_edit(request, pk=None):
@@ -78,6 +83,7 @@ def type_edit(request, pk=None):
     })
 
 
+# add or edit one physical item in this shop
 @login_required(login_url="inventory:login")
 @require_http_methods(["GET", "POST"])
 def unit_edit(request, pk=None):
@@ -110,6 +116,7 @@ def unit_edit(request, pk=None):
     })
 
 
+# save valid catalogue changes together or show the error
 def _save_catalogue_form(form):
     # Return model/constraint errors to the page without a partially saved record.
     try:
@@ -130,6 +137,7 @@ def _save_catalogue_form(form):
     return False
 
 
+# create a draft kit or edit its details
 @login_required(login_url="inventory:login")
 @require_http_methods(["GET", "POST"])
 def package_edit(request, pk=None):
@@ -148,6 +156,7 @@ def package_edit(request, pk=None):
     })
 
 
+# gather kit details and check stock for the chosen dates
 def _package_context(request, package):
     form = QuoteForm(request.GET if any(key in request.GET for key in ["start", "end", "addon"]) else None,
                      package=package)
@@ -169,6 +178,7 @@ def _package_context(request, package):
     }
 
 
+# show the owner's kit management page
 @login_required(login_url="inventory:login")
 @require_http_methods(["GET"])
 def package_manage(request, pk):
@@ -179,6 +189,7 @@ def package_manage(request, pk):
     return render(request, "inventory/package_manage.html", _package_context(request, package))
 
 
+# publish or unpublish the kit after checking its rules
 @login_required(login_url="inventory:login")
 @require_http_methods(["POST"])
 def package_publication(request, pk):
@@ -202,6 +213,7 @@ def package_publication(request, pk):
     return render(request, "inventory/package_manage.html", context)
 
 
+# set the equipment type and quantity needed by a kit
 @login_required(login_url="inventory:login")
 @require_http_methods(["GET", "POST"])
 def component_edit(request, package_pk, pk=None):
@@ -221,6 +233,7 @@ def component_edit(request, package_pk, pk=None):
     })
 
 
+# remove a requirement only when booking history allows it
 @login_required(login_url="inventory:login")
 @require_http_methods(["POST"])
 def component_remove(request, package_pk, pk):
@@ -242,6 +255,7 @@ def component_remove(request, package_pk, pk):
     return redirect("inventory:package_manage", pk=package.pk)
 
 
+# create or edit an optional extra for this shop
 @login_required(login_url="inventory:login")
 @require_http_methods(["GET", "POST"])
 def addon_edit(request, pk=None):
@@ -258,6 +272,7 @@ def addon_edit(request, pk=None):
     })
 
 
+# save which extras customers may choose with this kit
 @login_required(login_url="inventory:login")
 @require_http_methods(["GET", "POST"])
 def package_addons(request, pk):
@@ -281,6 +296,7 @@ def package_addons(request, pk):
     })
 
 
+# list this shop's bookings using the selected filters
 @login_required(login_url="inventory:login")
 @require_http_methods(["GET"])
 def partner_bookings(request):
@@ -309,6 +325,7 @@ def partner_bookings(request):
     return render(request, "inventory/booking_list.html", {"shop": shop, "form": form, "rows": rows})
 
 
+# show the accepted contents and exact units for one booking
 @login_required(login_url="inventory:login")
 @require_http_methods(["GET"])
 def partner_packing(request, reference):

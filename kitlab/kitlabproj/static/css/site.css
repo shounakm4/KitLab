@@ -617,7 +617,7 @@ legend {
   margin: 4px 0 0;
 }
 
-/* Partner inventory reuses the shared cards, colours, buttons and form fields. */
+/* arrange partner headings and buttons, with room to wrap */
 .inventory-heading,
 .inventory-actions {
   display: flex;
@@ -637,9 +637,11 @@ legend {
 .inventory-types p { margin: 4px 0 0; white-space: pre-line; }
 .inventory-types a { flex-shrink: 0; }
 .inventory-types li > div { min-width: 0; }
+/* let wide equipment tables scroll on smaller screens */
 .inventory-table-wrap { position: relative; max-width: 100%; overflow-x: auto; }
 .inventory-table { width: 100%; min-width: 480px; border-collapse: collapse; text-align: left; }
 .inventory-table th, .inventory-table td { padding: 12px 10px; border-bottom: 1px solid var(--border); }
+/* keep partner forms readable and show validation errors */
 .inventory-form { max-width: 680px; display: grid; gap: 20px; }
 .inventory-form textarea { width: 100%; padding: 9px 11px; border: 1px solid var(--border); border-radius: 6px; font: inherit; resize: vertical; }
 .inventory-form small { color: var(--muted); }
@@ -852,7 +854,7 @@ legend {
 .table-scroll-note { display: none; }
 @media (max-width: 700px) { .table-scroll-note { display: block; } }
 
-/* Partner packing uses server-rendered forms and the existing inventory table. */
+/* wrap booking filters and highlight equipment needing attention */
 .packing-filters { display: flex; flex-wrap: wrap; gap: 16px; align-items: end; margin-bottom: 24px; }
 .packing-filters .field { flex: 1 1 150px; min-width: 0; }
 .packing-filters .inventory-errors { flex-basis: 100%; }
