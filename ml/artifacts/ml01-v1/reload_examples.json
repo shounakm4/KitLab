@@ -1,0 +1,912 @@
+[
+  {
+    "booking_id": "R02796",
+    "addon_id": "B014-A01",
+    "inputs": {
+      "package_category": "Movie night",
+      "equipment_type": "light",
+      "rental_days": 4.0,
+      "addon_daily_price": 13.2,
+      "prior_completed_rentals": 7.0,
+      "prior_type_added_count": 1.0,
+      "prior_type_added_rate": 0.14285714285714285
+    },
+    "expected_score": 0.2544378659244927
+  },
+  {
+    "booking_id": "R02796",
+    "addon_id": "B014-A02",
+    "inputs": {
+      "package_category": "Movie night",
+      "equipment_type": "disco",
+      "rental_days": 4.0,
+      "addon_daily_price": 7.2,
+      "prior_completed_rentals": 7.0,
+      "prior_type_added_count": 2.0,
+      "prior_type_added_rate": 0.2857142857142857
+    },
+    "expected_score": 0.2918402204810801
+  },
+  {
+    "booking_id": "R02796",
+    "addon_id": "B014-A03",
+    "inputs": {
+      "package_category": "Movie night",
+      "equipment_type": "canopy",
+      "rental_days": 4.0,
+      "addon_daily_price": 22.0,
+      "prior_completed_rentals": 7.0,
+      "prior_type_added_count": 1.0,
+      "prior_type_added_rate": 0.14285714285714285
+    },
+    "expected_score": 0.19917452229757754
+  },
+  {
+    "booking_id": "R02796",
+    "addon_id": "B014-A04",
+    "inputs": {
+      "package_category": "Movie night",
+      "equipment_type": "microphone",
+      "rental_days": 4.0,
+      "addon_daily_price": 7.2,
+      "prior_completed_rentals": 7.0,
+      "prior_type_added_count": 1.0,
+      "prior_type_added_rate": 0.14285714285714285
+    },
+    "expected_score": 0.2739638739178408
+  },
+  {
+    "booking_id": "R02796",
+    "addon_id": "B014-A05",
+    "inputs": {
+      "package_category": "Movie night",
+      "equipment_type": "cable",
+      "rental_days": 4.0,
+      "addon_daily_price": 2.7,
+      "prior_completed_rentals": 7.0,
+      "prior_type_added_count": 0.0,
+      "prior_type_added_rate": 0.0
+    },
+    "expected_score": 0.19574428736475435
+  },
+  {
+    "booking_id": "R02796",
+    "addon_id": "B014-A06",
+    "inputs": {
+      "package_category": "Movie night",
+      "equipment_type": "fan",
+      "rental_days": 4.0,
+      "addon_daily_price": 7.0,
+      "prior_completed_rentals": 7.0,
+      "prior_type_added_count": 1.0,
+      "prior_type_added_rate": 0.14285714285714285
+    },
+    "expected_score": 0.28083308517048045
+  },
+  {
+    "booking_id": "R02796",
+    "addon_id": "B014-A07",
+    "inputs": {
+      "package_category": "Movie night",
+      "equipment_type": "bubble",
+      "rental_days": 4.0,
+      "addon_daily_price": 11.0,
+      "prior_completed_rentals": 7.0,
+      "prior_type_added_count": 1.0,
+      "prior_type_added_rate": 0.14285714285714285
+    },
+    "expected_score": 0.22571111286838105
+  },
+  {
+    "booking_id": "R02796",
+    "addon_id": "B014-A08",
+    "inputs": {
+      "package_category": "Movie night",
+      "equipment_type": "chair",
+      "rental_days": 4.0,
+      "addon_daily_price": 4.0,
+      "prior_completed_rentals": 7.0,
+      "prior_type_added_count": 0.0,
+      "prior_type_added_rate": 0.0
+    },
+    "expected_score": 0.23741758617260678
+  },
+  {
+    "booking_id": "R02797",
+    "addon_id": "B008-A01",
+    "inputs": {
+      "package_category": "Workshop",
+      "equipment_type": "light",
+      "rental_days": 3.0,
+      "addon_daily_price": 13.2,
+      "prior_completed_rentals": 11.0,
+      "prior_type_added_count": 8.0,
+      "prior_type_added_rate": 0.7272727272727273
+    },
+    "expected_score": 0.6400618049786087
+  },
+  {
+    "booking_id": "R02797",
+    "addon_id": "B008-A02",
+    "inputs": {
+      "package_category": "Workshop",
+      "equipment_type": "speaker",
+      "rental_days": 3.0,
+      "addon_daily_price": 13.5,
+      "prior_completed_rentals": 11.0,
+      "prior_type_added_count": 1.0,
+      "prior_type_added_rate": 0.09090909090909091
+    },
+    "expected_score": 0.21520459803213357
+  },
+  {
+    "booking_id": "R02797",
+    "addon_id": "B008-A03",
+    "inputs": {
+      "package_category": "Workshop",
+      "equipment_type": "bubble",
+      "rental_days": 3.0,
+      "addon_daily_price": 9.0,
+      "prior_completed_rentals": 11.0,
+      "prior_type_added_count": 3.0,
+      "prior_type_added_rate": 0.2727272727272727
+    },
+    "expected_score": 0.2697503285118976
+  },
+  {
+    "booking_id": "R02797",
+    "addon_id": "B008-A05",
+    "inputs": {
+      "package_category": "Workshop",
+      "equipment_type": "disco",
+      "rental_days": 3.0,
+      "addon_daily_price": 8.8,
+      "prior_completed_rentals": 11.0,
+      "prior_type_added_count": 4.0,
+      "prior_type_added_rate": 0.36363636363636365
+    },
+    "expected_score": 0.32512848894177937
+  },
+  {
+    "booking_id": "R02797",
+    "addon_id": "B008-A06",
+    "inputs": {
+      "package_category": "Workshop",
+      "equipment_type": "canopy",
+      "rental_days": 3.0,
+      "addon_daily_price": 20.0,
+      "prior_completed_rentals": 11.0,
+      "prior_type_added_count": 1.0,
+      "prior_type_added_rate": 0.09090909090909091
+    },
+    "expected_score": 0.14984144159377732
+  },
+  {
+    "booking_id": "R02797",
+    "addon_id": "B008-A07",
+    "inputs": {
+      "package_category": "Workshop",
+      "equipment_type": "cable",
+      "rental_days": 3.0,
+      "addon_daily_price": 3.0,
+      "prior_completed_rentals": 11.0,
+      "prior_type_added_count": 1.0,
+      "prior_type_added_rate": 0.09090909090909091
+    },
+    "expected_score": 0.1822110719273901
+  },
+  {
+    "booking_id": "R02797",
+    "addon_id": "B008-A09",
+    "inputs": {
+      "package_category": "Workshop",
+      "equipment_type": "projector",
+      "rental_days": 3.0,
+      "addon_daily_price": 26.4,
+      "prior_completed_rentals": 11.0,
+      "prior_type_added_count": 0.0,
+      "prior_type_added_rate": 0.0
+    },
+    "expected_score": 0.11897534046853492
+  },
+  {
+    "booking_id": "R02797",
+    "addon_id": "B008-A10",
+    "inputs": {
+      "package_category": "Workshop",
+      "equipment_type": "microphone",
+      "rental_days": 3.0,
+      "addon_daily_price": 7.2,
+      "prior_completed_rentals": 11.0,
+      "prior_type_added_count": 4.0,
+      "prior_type_added_rate": 0.36363636363636365
+    },
+    "expected_score": 0.38077609885649083
+  },
+  {
+    "booking_id": "R02798",
+    "addon_id": "B025-A01",
+    "inputs": {
+      "package_category": "Karaoke",
+      "equipment_type": "chair",
+      "rental_days": 5.0,
+      "addon_daily_price": 4.0,
+      "prior_completed_rentals": 10.0,
+      "prior_type_added_count": 1.0,
+      "prior_type_added_rate": 0.1
+    },
+    "expected_score": 0.2590926349198729
+  },
+  {
+    "booking_id": "R02798",
+    "addon_id": "B025-A03",
+    "inputs": {
+      "package_category": "Karaoke",
+      "equipment_type": "table",
+      "rental_days": 5.0,
+      "addon_daily_price": 9.0,
+      "prior_completed_rentals": 10.0,
+      "prior_type_added_count": 4.0,
+      "prior_type_added_rate": 0.4
+    },
+    "expected_score": 0.3578183137792561
+  },
+  {
+    "booking_id": "R02798",
+    "addon_id": "B025-A04",
+    "inputs": {
+      "package_category": "Karaoke",
+      "equipment_type": "light",
+      "rental_days": 5.0,
+      "addon_daily_price": 12.0,
+      "prior_completed_rentals": 10.0,
+      "prior_type_added_count": 3.0,
+      "prior_type_added_rate": 0.3
+    },
+    "expected_score": 0.3426292727470358
+  },
+  {
+    "booking_id": "R02798",
+    "addon_id": "B025-A05",
+    "inputs": {
+      "package_category": "Karaoke",
+      "equipment_type": "bubble",
+      "rental_days": 5.0,
+      "addon_daily_price": 10.0,
+      "prior_completed_rentals": 10.0,
+      "prior_type_added_count": 2.0,
+      "prior_type_added_rate": 0.2
+    },
+    "expected_score": 0.24870790449861555
+  },
+  {
+    "booking_id": "R02798",
+    "addon_id": "B025-A06",
+    "inputs": {
+      "package_category": "Karaoke",
+      "equipment_type": "canopy",
+      "rental_days": 5.0,
+      "addon_daily_price": 22.0,
+      "prior_completed_rentals": 10.0,
+      "prior_type_added_count": 2.0,
+      "prior_type_added_rate": 0.2
+    },
+    "expected_score": 0.2169024965531617
+  },
+  {
+    "booking_id": "R02798",
+    "addon_id": "B025-A07",
+    "inputs": {
+      "package_category": "Karaoke",
+      "equipment_type": "cable",
+      "rental_days": 5.0,
+      "addon_daily_price": 3.3,
+      "prior_completed_rentals": 10.0,
+      "prior_type_added_count": 1.0,
+      "prior_type_added_rate": 0.1
+    },
+    "expected_score": 0.2127177118181347
+  },
+  {
+    "booking_id": "R02798",
+    "addon_id": "B025-A09",
+    "inputs": {
+      "package_category": "Karaoke",
+      "equipment_type": "projector",
+      "rental_days": 5.0,
+      "addon_daily_price": 21.6,
+      "prior_completed_rentals": 10.0,
+      "prior_type_added_count": 1.0,
+      "prior_type_added_rate": 0.1
+    },
+    "expected_score": 0.19478687556839633
+  },
+  {
+    "booking_id": "R02798",
+    "addon_id": "B025-A10",
+    "inputs": {
+      "package_category": "Karaoke",
+      "equipment_type": "screen",
+      "rental_days": 5.0,
+      "addon_daily_price": 10.8,
+      "prior_completed_rentals": 10.0,
+      "prior_type_added_count": 0.0,
+      "prior_type_added_rate": 0.0
+    },
+    "expected_score": 0.20891734766136477
+  },
+  {
+    "booking_id": "R02799",
+    "addon_id": "B006-A01",
+    "inputs": {
+      "package_category": "Workshop",
+      "equipment_type": "canopy",
+      "rental_days": 2.0,
+      "addon_daily_price": 18.0,
+      "prior_completed_rentals": 4.0,
+      "prior_type_added_count": 0.0,
+      "prior_type_added_rate": 0.0
+    },
+    "expected_score": 0.16330527346925597
+  },
+  {
+    "booking_id": "R02799",
+    "addon_id": "B006-A03",
+    "inputs": {
+      "package_category": "Workshop",
+      "equipment_type": "screen",
+      "rental_days": 2.0,
+      "addon_daily_price": 13.2,
+      "prior_completed_rentals": 4.0,
+      "prior_type_added_count": 0.0,
+      "prior_type_added_rate": 0.0
+    },
+    "expected_score": 0.22765145821607125
+  },
+  {
+    "booking_id": "R02799",
+    "addon_id": "B006-A04",
+    "inputs": {
+      "package_category": "Workshop",
+      "equipment_type": "bubble",
+      "rental_days": 2.0,
+      "addon_daily_price": 10.0,
+      "prior_completed_rentals": 4.0,
+      "prior_type_added_count": 1.0,
+      "prior_type_added_rate": 0.25
+    },
+    "expected_score": 0.22946971548535186
+  },
+  {
+    "booking_id": "R02799",
+    "addon_id": "B006-A05",
+    "inputs": {
+      "package_category": "Workshop",
+      "equipment_type": "projector",
+      "rental_days": 2.0,
+      "addon_daily_price": 26.4,
+      "prior_completed_rentals": 4.0,
+      "prior_type_added_count": 0.0,
+      "prior_type_added_rate": 0.0
+    },
+    "expected_score": 0.1612964298503718
+  },
+  {
+    "booking_id": "R02799",
+    "addon_id": "B006-A06",
+    "inputs": {
+      "package_category": "Workshop",
+      "equipment_type": "cable",
+      "rental_days": 2.0,
+      "addon_daily_price": 2.7,
+      "prior_completed_rentals": 4.0,
+      "prior_type_added_count": 2.0,
+      "prior_type_added_rate": 0.5
+    },
+    "expected_score": 0.31260385677701524
+  },
+  {
+    "booking_id": "R02799",
+    "addon_id": "B006-A07",
+    "inputs": {
+      "package_category": "Workshop",
+      "equipment_type": "microphone",
+      "rental_days": 2.0,
+      "addon_daily_price": 8.0,
+      "prior_completed_rentals": 4.0,
+      "prior_type_added_count": 1.0,
+      "prior_type_added_rate": 0.25
+    },
+    "expected_score": 0.2712359619933445
+  },
+  {
+    "booking_id": "R02799",
+    "addon_id": "B006-A10",
+    "inputs": {
+      "package_category": "Workshop",
+      "equipment_type": "speaker",
+      "rental_days": 2.0,
+      "addon_daily_price": 16.5,
+      "prior_completed_rentals": 4.0,
+      "prior_type_added_count": 1.0,
+      "prior_type_added_rate": 0.25
+    },
+    "expected_score": 0.2754565401165948
+  },
+  {
+    "booking_id": "R02800",
+    "addon_id": "B004-A01",
+    "inputs": {
+      "package_category": "Movie night",
+      "equipment_type": "bubble",
+      "rental_days": 3.0,
+      "addon_daily_price": 9.0,
+      "prior_completed_rentals": 6.0,
+      "prior_type_added_count": 1.0,
+      "prior_type_added_rate": 0.16666666666666666
+    },
+    "expected_score": 0.2346390329532911
+  },
+  {
+    "booking_id": "R02800",
+    "addon_id": "B004-A02",
+    "inputs": {
+      "package_category": "Movie night",
+      "equipment_type": "fan",
+      "rental_days": 3.0,
+      "addon_daily_price": 6.3,
+      "prior_completed_rentals": 6.0,
+      "prior_type_added_count": 1.0,
+      "prior_type_added_rate": 0.16666666666666666
+    },
+    "expected_score": 0.2859122350120171
+  },
+  {
+    "booking_id": "R02800",
+    "addon_id": "B004-A04",
+    "inputs": {
+      "package_category": "Movie night",
+      "equipment_type": "microphone",
+      "rental_days": 3.0,
+      "addon_daily_price": 8.8,
+      "prior_completed_rentals": 6.0,
+      "prior_type_added_count": 0.0,
+      "prior_type_added_rate": 0.0
+    },
+    "expected_score": 0.21413270790851302
+  },
+  {
+    "booking_id": "R02800",
+    "addon_id": "B004-A05",
+    "inputs": {
+      "package_category": "Movie night",
+      "equipment_type": "disco",
+      "rental_days": 3.0,
+      "addon_daily_price": 7.2,
+      "prior_completed_rentals": 6.0,
+      "prior_type_added_count": 1.0,
+      "prior_type_added_rate": 0.16666666666666666
+    },
+    "expected_score": 0.23575978750623625
+  },
+  {
+    "booking_id": "R02800",
+    "addon_id": "B004-A06",
+    "inputs": {
+      "package_category": "Movie night",
+      "equipment_type": "cable",
+      "rental_days": 3.0,
+      "addon_daily_price": 3.3,
+      "prior_completed_rentals": 6.0,
+      "prior_type_added_count": 3.0,
+      "prior_type_added_rate": 0.5
+    },
+    "expected_score": 0.3772777143580437
+  },
+  {
+    "booking_id": "R02800",
+    "addon_id": "B004-A08",
+    "inputs": {
+      "package_category": "Movie night",
+      "equipment_type": "table",
+      "rental_days": 3.0,
+      "addon_daily_price": 9.9,
+      "prior_completed_rentals": 6.0,
+      "prior_type_added_count": 0.0,
+      "prior_type_added_rate": 0.0
+    },
+    "expected_score": 0.1694921083008493
+  },
+  {
+    "booking_id": "R02800",
+    "addon_id": "B004-A09",
+    "inputs": {
+      "package_category": "Movie night",
+      "equipment_type": "chair",
+      "rental_days": 3.0,
+      "addon_daily_price": 4.4,
+      "prior_completed_rentals": 6.0,
+      "prior_type_added_count": 0.0,
+      "prior_type_added_rate": 0.0
+    },
+    "expected_score": 0.23719852836029073
+  },
+  {
+    "booking_id": "R02800",
+    "addon_id": "B004-A10",
+    "inputs": {
+      "package_category": "Movie night",
+      "equipment_type": "light",
+      "rental_days": 3.0,
+      "addon_daily_price": 13.2,
+      "prior_completed_rentals": 6.0,
+      "prior_type_added_count": 0.0,
+      "prior_type_added_rate": 0.0
+    },
+    "expected_score": 0.2027109836850342
+  },
+  {
+    "booking_id": "R02801",
+    "addon_id": "B018-A02",
+    "inputs": {
+      "package_category": "Movie night",
+      "equipment_type": "canopy",
+      "rental_days": 3.0,
+      "addon_daily_price": 18.0,
+      "prior_completed_rentals": 13.0,
+      "prior_type_added_count": 1.0,
+      "prior_type_added_rate": 0.07692307692307693
+    },
+    "expected_score": 0.15126522474900336
+  },
+  {
+    "booking_id": "R02801",
+    "addon_id": "B018-A03",
+    "inputs": {
+      "package_category": "Movie night",
+      "equipment_type": "microphone",
+      "rental_days": 3.0,
+      "addon_daily_price": 8.8,
+      "prior_completed_rentals": 13.0,
+      "prior_type_added_count": 2.0,
+      "prior_type_added_rate": 0.15384615384615385
+    },
+    "expected_score": 0.24427704969516156
+  },
+  {
+    "booking_id": "R02801",
+    "addon_id": "B018-A04",
+    "inputs": {
+      "package_category": "Movie night",
+      "equipment_type": "light",
+      "rental_days": 3.0,
+      "addon_daily_price": 13.2,
+      "prior_completed_rentals": 13.0,
+      "prior_type_added_count": 2.0,
+      "prior_type_added_rate": 0.15384615384615385
+    },
+    "expected_score": 0.23172154425568944
+  },
+  {
+    "booking_id": "R02801",
+    "addon_id": "B018-A05",
+    "inputs": {
+      "package_category": "Movie night",
+      "equipment_type": "table",
+      "rental_days": 3.0,
+      "addon_daily_price": 9.9,
+      "prior_completed_rentals": 13.0,
+      "prior_type_added_count": 0.0,
+      "prior_type_added_rate": 0.0
+    },
+    "expected_score": 0.1198327455156602
+  },
+  {
+    "booking_id": "R02801",
+    "addon_id": "B018-A09",
+    "inputs": {
+      "package_category": "Movie night",
+      "equipment_type": "disco",
+      "rental_days": 3.0,
+      "addon_daily_price": 7.2,
+      "prior_completed_rentals": 13.0,
+      "prior_type_added_count": 1.0,
+      "prior_type_added_rate": 0.07692307692307693
+    },
+    "expected_score": 0.1681561419080864
+  },
+  {
+    "booking_id": "R02801",
+    "addon_id": "B018-A10",
+    "inputs": {
+      "package_category": "Movie night",
+      "equipment_type": "bubble",
+      "rental_days": 3.0,
+      "addon_daily_price": 11.0,
+      "prior_completed_rentals": 13.0,
+      "prior_type_added_count": 6.0,
+      "prior_type_added_rate": 0.46153846153846156
+    },
+    "expected_score": 0.4489250239330117
+  },
+  {
+    "booking_id": "R02802",
+    "addon_id": "B026-A01",
+    "inputs": {
+      "package_category": "Movie night",
+      "equipment_type": "table",
+      "rental_days": 1.0,
+      "addon_daily_price": 9.9,
+      "prior_completed_rentals": 3.0,
+      "prior_type_added_count": 0.0,
+      "prior_type_added_rate": 0.0
+    },
+    "expected_score": 0.17972551075880308
+  },
+  {
+    "booking_id": "R02802",
+    "addon_id": "B026-A03",
+    "inputs": {
+      "package_category": "Movie night",
+      "equipment_type": "chair",
+      "rental_days": 1.0,
+      "addon_daily_price": 3.6,
+      "prior_completed_rentals": 3.0,
+      "prior_type_added_count": 1.0,
+      "prior_type_added_rate": 0.3333333333333333
+    },
+    "expected_score": 0.3224537934707992
+  },
+  {
+    "booking_id": "R02802",
+    "addon_id": "B026-A04",
+    "inputs": {
+      "package_category": "Movie night",
+      "equipment_type": "microphone",
+      "rental_days": 1.0,
+      "addon_daily_price": 8.8,
+      "prior_completed_rentals": 3.0,
+      "prior_type_added_count": 0.0,
+      "prior_type_added_rate": 0.0
+    },
+    "expected_score": 0.2263268679751398
+  },
+  {
+    "booking_id": "R02802",
+    "addon_id": "B026-A05",
+    "inputs": {
+      "package_category": "Movie night",
+      "equipment_type": "cable",
+      "rental_days": 1.0,
+      "addon_daily_price": 3.0,
+      "prior_completed_rentals": 3.0,
+      "prior_type_added_count": 0.0,
+      "prior_type_added_rate": 0.0
+    },
+    "expected_score": 0.2072892066784522
+  },
+  {
+    "booking_id": "R02802",
+    "addon_id": "B026-A06",
+    "inputs": {
+      "package_category": "Movie night",
+      "equipment_type": "fan",
+      "rental_days": 1.0,
+      "addon_daily_price": 7.7,
+      "prior_completed_rentals": 3.0,
+      "prior_type_added_count": 1.0,
+      "prior_type_added_rate": 0.3333333333333333
+    },
+    "expected_score": 0.3018746362166649
+  },
+  {
+    "booking_id": "R02802",
+    "addon_id": "B026-A07",
+    "inputs": {
+      "package_category": "Movie night",
+      "equipment_type": "bubble",
+      "rental_days": 1.0,
+      "addon_daily_price": 11.0,
+      "prior_completed_rentals": 3.0,
+      "prior_type_added_count": 1.0,
+      "prior_type_added_rate": 0.3333333333333333
+    },
+    "expected_score": 0.2465536843978904
+  },
+  {
+    "booking_id": "R02802",
+    "addon_id": "B026-A08",
+    "inputs": {
+      "package_category": "Movie night",
+      "equipment_type": "canopy",
+      "rental_days": 1.0,
+      "addon_daily_price": 20.0,
+      "prior_completed_rentals": 3.0,
+      "prior_type_added_count": 0.0,
+      "prior_type_added_rate": 0.0
+    },
+    "expected_score": 0.17139820279126353
+  },
+  {
+    "booking_id": "R02802",
+    "addon_id": "B026-A09",
+    "inputs": {
+      "package_category": "Movie night",
+      "equipment_type": "disco",
+      "rental_days": 1.0,
+      "addon_daily_price": 8.8,
+      "prior_completed_rentals": 3.0,
+      "prior_type_added_count": 0.0,
+      "prior_type_added_rate": 0.0
+    },
+    "expected_score": 0.19123870340917756
+  },
+  {
+    "booking_id": "R02803",
+    "addon_id": "B010-A03",
+    "inputs": {
+      "package_category": "Movie night",
+      "equipment_type": "disco",
+      "rental_days": 5.0,
+      "addon_daily_price": 8.0,
+      "prior_completed_rentals": 10.0,
+      "prior_type_added_count": 1.0,
+      "prior_type_added_rate": 0.1
+    },
+    "expected_score": 0.20852630760798174
+  },
+  {
+    "booking_id": "R02803",
+    "addon_id": "B010-A04",
+    "inputs": {
+      "package_category": "Movie night",
+      "equipment_type": "bubble",
+      "rental_days": 5.0,
+      "addon_daily_price": 10.0,
+      "prior_completed_rentals": 10.0,
+      "prior_type_added_count": 0.0,
+      "prior_type_added_rate": 0.0
+    },
+    "expected_score": 0.16295947264904279
+  },
+  {
+    "booking_id": "R02803",
+    "addon_id": "B010-A05",
+    "inputs": {
+      "package_category": "Movie night",
+      "equipment_type": "cable",
+      "rental_days": 5.0,
+      "addon_daily_price": 3.3,
+      "prior_completed_rentals": 10.0,
+      "prior_type_added_count": 1.0,
+      "prior_type_added_rate": 0.1
+    },
+    "expected_score": 0.22189328951091408
+  },
+  {
+    "booking_id": "R02803",
+    "addon_id": "B010-A06",
+    "inputs": {
+      "package_category": "Movie night",
+      "equipment_type": "fan",
+      "rental_days": 5.0,
+      "addon_daily_price": 6.3,
+      "prior_completed_rentals": 10.0,
+      "prior_type_added_count": 1.0,
+      "prior_type_added_rate": 0.1
+    },
+    "expected_score": 0.25779389549798554
+  },
+  {
+    "booking_id": "R02803",
+    "addon_id": "B010-A08",
+    "inputs": {
+      "package_category": "Movie night",
+      "equipment_type": "light",
+      "rental_days": 5.0,
+      "addon_daily_price": 12.0,
+      "prior_completed_rentals": 10.0,
+      "prior_type_added_count": 4.0,
+      "prior_type_added_rate": 0.4
+    },
+    "expected_score": 0.42427687068271575
+  },
+  {
+    "booking_id": "R02803",
+    "addon_id": "B010-A10",
+    "inputs": {
+      "package_category": "Movie night",
+      "equipment_type": "chair",
+      "rental_days": 5.0,
+      "addon_daily_price": 3.6,
+      "prior_completed_rentals": 10.0,
+      "prior_type_added_count": 1.0,
+      "prior_type_added_rate": 0.1
+    },
+    "expected_score": 0.2711239529831661
+  },
+  {
+    "booking_id": "R02833",
+    "addon_id": "B019-A02",
+    "inputs": {
+      "package_category": "Outdoor",
+      "equipment_type": "speaker",
+      "rental_days": 4.0,
+      "addon_daily_price": 13.5,
+      "prior_completed_rentals": 0.0,
+      "prior_type_added_count": 0.0,
+      "prior_type_added_rate": 0.0
+    },
+    "expected_score": 0.298809686639554
+  },
+  {
+    "booking_id": "R02833",
+    "addon_id": "B019-A04",
+    "inputs": {
+      "package_category": "Outdoor",
+      "equipment_type": "fan",
+      "rental_days": 4.0,
+      "addon_daily_price": 6.3,
+      "prior_completed_rentals": 0.0,
+      "prior_type_added_count": 0.0,
+      "prior_type_added_rate": 0.0
+    },
+    "expected_score": 0.2954139171065185
+  },
+  {
+    "booking_id": "R02833",
+    "addon_id": "B019-A05",
+    "inputs": {
+      "package_category": "Outdoor",
+      "equipment_type": "light",
+      "rental_days": 4.0,
+      "addon_daily_price": 10.8,
+      "prior_completed_rentals": 0.0,
+      "prior_type_added_count": 0.0,
+      "prior_type_added_rate": 0.0
+    },
+    "expected_score": 0.2747219818832491
+  },
+  {
+    "booking_id": "R02833",
+    "addon_id": "B019-A06",
+    "inputs": {
+      "package_category": "Outdoor",
+      "equipment_type": "cable",
+      "rental_days": 4.0,
+      "addon_daily_price": 3.3,
+      "prior_completed_rentals": 0.0,
+      "prior_type_added_count": 0.0,
+      "prior_type_added_rate": 0.0
+    },
+    "expected_score": 0.2560819146408
+  },
+  {
+    "booking_id": "R02833",
+    "addon_id": "B019-A07",
+    "inputs": {
+      "package_category": "Outdoor",
+      "equipment_type": "screen",
+      "rental_days": 4.0,
+      "addon_daily_price": 12.0,
+      "prior_completed_rentals": 0.0,
+      "prior_type_added_count": 0.0,
+      "prior_type_added_rate": 0.0
+    },
+    "expected_score": 0.30570052573774836
+  },
+  {
+    "booking_id": "R02833",
+    "addon_id": "B019-A08",
+    "inputs": {
+      "package_category": "Outdoor",
+      "equipment_type": "microphone",
+      "rental_days": 4.0,
+      "addon_daily_price": 8.8,
+      "prior_completed_rentals": 0.0,
+      "prior_type_added_count": 0.0,
+      "prior_type_added_rate": 0.0
+    },
+    "expected_score": 0.2792061395095466
+  }
+]

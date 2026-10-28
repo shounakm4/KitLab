@@ -4,7 +4,7 @@ from django.contrib.auth.forms import UserCreationForm
 
 
 class RegistrationForm(UserCreationForm):
-    # Django supplies the username, password confirmation and password checks.
+    # django supplies the username, password confirmation and password checks.
     email = forms.EmailField(required=True)
     account_type = forms.ChoiceField(
         choices=[
@@ -19,6 +19,7 @@ class RegistrationForm(UserCreationForm):
         fields = ["username", "email", "account_type", "password1", "password2"]
 
     def clean_email(self):
+        # trim and lowercase the email so different casing does not create another account
         email = self.cleaned_data["email"].strip().lower()
         User = get_user_model()
         email_taken = User.objects.filter(email__iexact=email).exists()

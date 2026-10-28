@@ -1,0 +1,121 @@
+package_id,business_id,title,category,daily_price,is_published
+B001-P01,B001,Outdoor Kit 01,Outdoor,43.70,1
+B001-P02,B001,Movie night Kit 01,Movie night,48.45,1
+B001-P03,B001,Birthday Kit 01,Birthday,33.60,1
+B001-P04,B001,Presentation Kit 01,Presentation,37.05,1
+B002-P01,B002,Outdoor Kit 02,Outdoor,43.70,1
+B002-P02,B002,Presentation Kit 02,Presentation,33.15,1
+B002-P03,B002,Karaoke Kit 02,Karaoke,26.35,1
+B002-P04,B002,Birthday Kit 02,Birthday,33.60,1
+B003-P01,B003,Workshop Kit 03,Workshop,25.50,1
+B003-P02,B003,Movie night Kit 03,Movie night,48.45,1
+B003-P03,B003,Karaoke Kit 03,Karaoke,26.35,1
+B003-P04,B003,Outdoor Kit 03,Outdoor,48.30,1
+B004-P01,B004,Movie night Kit 04,Movie night,43.35,1
+B004-P02,B004,Birthday Kit 04,Birthday,27.20,1
+B004-P03,B004,Outdoor Kit 04,Outdoor,48.30,1
+B004-P04,B004,Presentation Kit 04,Presentation,37.05,1
+B005-P01,B005,Outdoor Kit 05,Outdoor,39.10,1
+B005-P02,B005,Birthday Kit 05,Birthday,30.40,1
+B005-P03,B005,Movie night Kit 05,Movie night,43.35,1
+B005-P04,B005,Karaoke Kit 05,Karaoke,32.55,1
+B006-P01,B006,Workshop Kit 06,Workshop,31.50,1
+B006-P02,B006,Outdoor Kit 06,Outdoor,48.30,1
+B006-P03,B006,Karaoke Kit 06,Karaoke,26.35,1
+B006-P04,B006,Birthday Kit 06,Birthday,30.40,1
+B007-P01,B007,Workshop Kit 07,Workshop,25.50,1
+B007-P02,B007,Movie night Kit 07,Movie night,53.55,1
+B007-P03,B007,Outdoor Kit 07,Outdoor,43.70,1
+B007-P04,B007,Karaoke Kit 07,Karaoke,26.35,1
+B008-P01,B008,Outdoor Kit 08,Outdoor,48.30,1
+B008-P02,B008,Movie night Kit 08,Movie night,48.45,1
+B008-P03,B008,Workshop Kit 08,Workshop,28.50,1
+B008-P04,B008,Presentation Kit 08,Presentation,33.15,1
+B009-P01,B009,Movie night Kit 09,Movie night,43.35,1
+B009-P02,B009,Presentation Kit 09,Presentation,33.15,1
+B009-P03,B009,Workshop Kit 09,Workshop,28.50,1
+B009-P04,B009,Birthday Kit 09,Birthday,33.60,1
+B010-P01,B010,Workshop Kit 10,Workshop,28.50,1
+B010-P02,B010,Movie night Kit 10,Movie night,48.45,1
+B010-P03,B010,Presentation Kit 10,Presentation,40.95,1
+B010-P04,B010,Birthday Kit 10,Birthday,27.20,1
+B011-P01,B011,Movie night Kit 11,Movie night,48.45,1
+B011-P02,B011,Karaoke Kit 11,Karaoke,26.35,1
+B011-P03,B011,Outdoor Kit 11,Outdoor,48.30,1
+B011-P04,B011,Presentation Kit 11,Presentation,37.05,1
+B012-P01,B012,Workshop Kit 12,Workshop,25.50,1
+B012-P02,B012,Karaoke Kit 12,Karaoke,26.35,1
+B012-P03,B012,Birthday Kit 12,Birthday,33.60,1
+B012-P04,B012,Movie night Kit 12,Movie night,53.55,1
+B013-P01,B013,Workshop Kit 13,Workshop,25.50,1
+B013-P02,B013,Outdoor Kit 13,Outdoor,43.70,1
+B013-P03,B013,Movie night Kit 13,Movie night,43.35,1
+B013-P04,B013,Birthday Kit 13,Birthday,27.20,1
+B014-P01,B014,Karaoke Kit 14,Karaoke,26.35,1
+B014-P02,B014,Workshop Kit 14,Workshop,28.50,1
+B014-P03,B014,Presentation Kit 14,Presentation,33.15,1
+B014-P04,B014,Movie night Kit 14,Movie night,43.35,1
+B015-P01,B015,Movie night Kit 15,Movie night,48.45,1
+B015-P02,B015,Workshop Kit 15,Workshop,25.50,1
+B015-P03,B015,Karaoke Kit 15,Karaoke,26.35,1
+B015-P04,B015,Presentation Kit 15,Presentation,33.15,1
+B016-P01,B016,Karaoke Kit 16,Karaoke,26.35,1
+B016-P02,B016,Outdoor Kit 16,Outdoor,48.30,1
+B016-P03,B016,Movie night Kit 16,Movie night,43.35,1
+B016-P04,B016,Workshop Kit 16,Workshop,31.50,1
+B017-P01,B017,Outdoor Kit 17,Outdoor,39.10,1
+B017-P02,B017,Birthday Kit 17,Birthday,33.60,1
+B017-P03,B017,Movie night Kit 17,Movie night,43.35,1
+B017-P04,B017,Workshop Kit 17,Workshop,28.50,1
+B018-P01,B018,Movie night Kit 18,Movie night,48.45,1
+B018-P02,B018,Presentation Kit 18,Presentation,33.15,1
+B018-P03,B018,Birthday Kit 18,Birthday,33.60,1
+B018-P04,B018,Karaoke Kit 18,Karaoke,29.45,1
+B019-P01,B019,Birthday Kit 19,Birthday,30.40,1
+B019-P02,B019,Outdoor Kit 19,Outdoor,43.70,1
+B019-P03,B019,Presentation Kit 19,Presentation,33.15,1
+B019-P04,B019,Movie night Kit 19,Movie night,53.55,1
+B020-P01,B020,Workshop Kit 20,Workshop,31.50,1
+B020-P02,B020,Outdoor Kit 20,Outdoor,48.30,1
+B020-P03,B020,Karaoke Kit 20,Karaoke,29.45,1
+B020-P04,B020,Movie night Kit 20,Movie night,53.55,1
+B021-P01,B021,Karaoke Kit 21,Karaoke,29.45,1
+B021-P02,B021,Movie night Kit 21,Movie night,48.45,1
+B021-P03,B021,Birthday Kit 21,Birthday,33.60,1
+B021-P04,B021,Workshop Kit 21,Workshop,28.50,1
+B022-P01,B022,Movie night Kit 22,Movie night,53.55,1
+B022-P02,B022,Outdoor Kit 22,Outdoor,39.10,1
+B022-P03,B022,Karaoke Kit 22,Karaoke,26.35,1
+B022-P04,B022,Birthday Kit 22,Birthday,33.60,1
+B023-P01,B023,Birthday Kit 23,Birthday,33.60,1
+B023-P02,B023,Workshop Kit 23,Workshop,28.50,1
+B023-P03,B023,Outdoor Kit 23,Outdoor,39.10,1
+B023-P04,B023,Karaoke Kit 23,Karaoke,32.55,1
+B024-P01,B024,Outdoor Kit 24,Outdoor,39.10,1
+B024-P02,B024,Karaoke Kit 24,Karaoke,32.55,1
+B024-P03,B024,Workshop Kit 24,Workshop,31.50,1
+B024-P04,B024,Presentation Kit 24,Presentation,33.15,1
+B025-P01,B025,Karaoke Kit 25,Karaoke,29.45,1
+B025-P02,B025,Birthday Kit 25,Birthday,27.20,1
+B025-P03,B025,Movie night Kit 25,Movie night,43.35,1
+B025-P04,B025,Outdoor Kit 25,Outdoor,48.30,1
+B026-P01,B026,Movie night Kit 26,Movie night,48.45,1
+B026-P02,B026,Workshop Kit 26,Workshop,28.50,1
+B026-P03,B026,Outdoor Kit 26,Outdoor,48.30,1
+B026-P04,B026,Presentation Kit 26,Presentation,40.95,1
+B027-P01,B027,Movie night Kit 27,Movie night,43.35,1
+B027-P02,B027,Outdoor Kit 27,Outdoor,48.30,1
+B027-P03,B027,Workshop Kit 27,Workshop,28.50,1
+B027-P04,B027,Karaoke Kit 27,Karaoke,29.45,1
+B028-P01,B028,Workshop Kit 28,Workshop,25.50,1
+B028-P02,B028,Birthday Kit 28,Birthday,30.40,1
+B028-P03,B028,Outdoor Kit 28,Outdoor,39.10,1
+B028-P04,B028,Movie night Kit 28,Movie night,43.35,1
+B029-P01,B029,Presentation Kit 29,Presentation,33.15,1
+B029-P02,B029,Workshop Kit 29,Workshop,28.50,1
+B029-P03,B029,Movie night Kit 29,Movie night,48.45,1
+B029-P04,B029,Outdoor Kit 29,Outdoor,39.10,1
+B030-P01,B030,Presentation Kit 30,Presentation,37.05,1
+B030-P02,B030,Outdoor Kit 30,Outdoor,48.30,1
+B030-P03,B030,Movie night Kit 30,Movie night,53.55,1
+B030-P04,B030,Workshop Kit 30,Workshop,28.50,1

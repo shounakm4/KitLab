@@ -744,14 +744,14 @@ legend {
   }
 }
 
-/* Sign out submits a protected form while matching the navigation links. */
+/* keeps the sign-out form looking like the other navigation links */
 .main-nav form { margin: 0; }
 
-/* keep quote errors close to the fields the customer needs to fix */
+/* keeps quote errors close to the fields the customer needs to fix */
 .quote-form .errorlist, .filter-panel .errorlist { color: #8b2525; padding-left: 20px; }
 .quote-form [aria-invalid="true"], .filter-panel [aria-invalid="true"] { border-color: #8b2525; }
 .quote-actions { display: grid; gap: 10px; }
-/* make confirmation errors stand out and separate each accepted booking item */
+/* makes confirmation errors stand out and separate each accepted booking item */
 .confirmation-error { padding: 14px; border: 1px solid #e3a6a6; border-radius: 6px; color: #8b2525; background: #fff0f0; }
 .accepted-line { margin-top: 20px; padding-top: 12px; border-top: 1px solid var(--border); }
 .accepted-line h3 small { display: block; font-size: 13px; color: var(--muted); }
@@ -839,12 +839,13 @@ legend {
 .nav-button:hover { text-decoration: underline; }
 .nav-button:focus-visible { outline: 3px solid var(--teal); outline-offset: 4px; }
 
-/* Partner review history shares the existing card and form styles. */
+/* keeps the decision history readable within the existing cards */
 .review-history { margin-top: 24px; overflow-wrap: anywhere; }
 .decision-list { padding-left: 24px; }
 .decision-list li { margin-bottom: 20px; }
 .decision-list summary { cursor: pointer; }
 
+/* stack the money totals on small screens and keep wide tables scrollable */
 .platform-totals { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
 .platform-totals p { font-size: 1.4rem; font-weight: 700; }
 .pagination { display: flex; flex-wrap: wrap; gap: 16px; margin-top: 20px; }

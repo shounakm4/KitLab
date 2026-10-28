@@ -1,0 +1,215 @@
+{
+  "dataset": "fictional KitLab ml01-raw-v1",
+  "boundary": "2026-08-21T17:29:00+08:00",
+  "splits": {
+    "train": {
+      "bookings": 2468,
+      "rows": 17865,
+      "selected": 4423,
+      "not_selected": 13442
+    },
+    "purged": {
+      "bookings": 74,
+      "rows": 530,
+      "selected": 128,
+      "not_selected": 402
+    },
+    "test": {
+      "bookings": 636,
+      "rows": 4549,
+      "selected": 1143,
+      "not_selected": 3406
+    }
+  },
+  "threshold_selected_before_evaluation": 0.5,
+  "history": "Rolling observed history for both methods; no retraining or future completions.",
+  "ranking_definitions": {
+    "precision_at_3": "Mean hits/min(3, offered extras) across all test bookings, including bookings selecting none.",
+    "recall_at_3": "Mean hits/selected extras over bookings selecting at least one extra.",
+    "hit_rate_at_3": "Fraction of bookings selecting extras where at least one selected extra appears in the top three.",
+    "ties": "addon_id ascending; candidates remain within their own booking"
+  },
+  "majority_not_added_accuracy": 0.7487359859309738,
+  "results": {
+    "classifier": {
+      "classification": {
+        "rows": 4549,
+        "selected": 1143,
+        "not_selected": 3406,
+        "threshold": 0.5,
+        "precision": 0.5074626865671642,
+        "recall": 0.02974628171478565,
+        "f1": 0.05619834710743802,
+        "accuracy": 0.7489558144647175,
+        "roc_auc": 0.6091011230759984,
+        "confusion_matrix_true_rows_predicted_columns_0_1": [
+          [
+            3373,
+            33
+          ],
+          [
+            1109,
+            34
+          ]
+        ]
+      },
+      "ranking": {
+        "bookings": 636,
+        "bookings_with_selected_extras": 563,
+        "precision_at_3_all_bookings": 0.30188679245283095,
+        "recall_at_3_positive_bookings": 0.5195381882770871,
+        "hit_rate_at_3_positive_bookings": 0.7761989342806395
+      },
+      "cold_start": {
+        "classification": {
+          "rows": 217,
+          "selected": 55,
+          "not_selected": 162,
+          "threshold": 0.5,
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "accuracy": 0.7465437788018433,
+          "roc_auc": 0.44214365881032547,
+          "confusion_matrix_true_rows_predicted_columns_0_1": [
+            [
+              162,
+              0
+            ],
+            [
+              55,
+              0
+            ]
+          ]
+        },
+        "ranking": {
+          "bookings": 30,
+          "bookings_with_selected_extras": 28,
+          "precision_at_3_all_bookings": 0.22222222222222215,
+          "recall_at_3_positive_bookings": 0.36309523809523814,
+          "hit_rate_at_3_positive_bookings": 0.6785714285714286
+        }
+      },
+      "returning": {
+        "classification": {
+          "rows": 4332,
+          "selected": 1088,
+          "not_selected": 3244,
+          "threshold": 0.5,
+          "precision": 0.5074626865671642,
+          "recall": 0.03125,
+          "f1": 0.05887445887445888,
+          "accuracy": 0.7490766389658357,
+          "roc_auc": 0.6143756063229855,
+          "confusion_matrix_true_rows_predicted_columns_0_1": [
+            [
+              3211,
+              33
+            ],
+            [
+              1054,
+              34
+            ]
+          ]
+        },
+        "ranking": {
+          "bookings": 606,
+          "bookings_with_selected_extras": 535,
+          "precision_at_3_all_bookings": 0.30583058305830635,
+          "recall_at_3_positive_bookings": 0.5277258566978194,
+          "hit_rate_at_3_positive_bookings": 0.7813084112149533
+        }
+      }
+    },
+    "popular_baseline": {
+      "classification": {
+        "rows": 4549,
+        "selected": 1143,
+        "not_selected": 3406,
+        "threshold": 0.5,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "accuracy": 0.7487359859309738,
+        "roc_auc": 0.5534480863115834,
+        "confusion_matrix_true_rows_predicted_columns_0_1": [
+          [
+            3406,
+            0
+          ],
+          [
+            1143,
+            0
+          ]
+        ]
+      },
+      "ranking": {
+        "bookings": 636,
+        "bookings_with_selected_extras": 563,
+        "precision_at_3_all_bookings": 0.2929769392033547,
+        "recall_at_3_positive_bookings": 0.49940793368857367,
+        "hit_rate_at_3_positive_bookings": 0.7548845470692718
+      },
+      "cold_start": {
+        "classification": {
+          "rows": 217,
+          "selected": 55,
+          "not_selected": 162,
+          "threshold": 0.5,
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "accuracy": 0.7465437788018433,
+          "roc_auc": 0.47811447811447816,
+          "confusion_matrix_true_rows_predicted_columns_0_1": [
+            [
+              162,
+              0
+            ],
+            [
+              55,
+              0
+            ]
+          ]
+        },
+        "ranking": {
+          "bookings": 30,
+          "bookings_with_selected_extras": 28,
+          "precision_at_3_all_bookings": 0.26666666666666666,
+          "recall_at_3_positive_bookings": 0.37499999999999994,
+          "hit_rate_at_3_positive_bookings": 0.6428571428571429
+        }
+      },
+      "returning": {
+        "classification": {
+          "rows": 4332,
+          "selected": 1088,
+          "not_selected": 3244,
+          "threshold": 0.5,
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "accuracy": 0.7488457987072945,
+          "roc_auc": 0.5572028904040038,
+          "confusion_matrix_true_rows_predicted_columns_0_1": [
+            [
+              3244,
+              0
+            ],
+            [
+              1088,
+              0
+            ]
+          ]
+        },
+        "ranking": {
+          "bookings": 606,
+          "bookings_with_selected_extras": 535,
+          "precision_at_3_all_bookings": 0.2942794279427946,
+          "recall_at_3_positive_bookings": 0.5059190031152652,
+          "hit_rate_at_3_positive_bookings": 0.7607476635514019
+        }
+      }
+    }
+  }
+}

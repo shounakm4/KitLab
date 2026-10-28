@@ -151,15 +151,18 @@ class PackageAddOnsForm(forms.Form):
         return cleaned
 
 
+# sends the application version back so old forms cannot overwrite new details
 class ApplicationRevisionForm(forms.Form):
     revision = forms.IntegerField(min_value=1, widget=forms.HiddenInput)
 
 
+# require a decision and reason alongside the application version
 class ApprovalDecisionForm(ApplicationRevisionForm):
     outcome = forms.ChoiceField(choices=[("Approved", "Approve"), ("Rejected", "Reject")])
     reason = forms.CharField(max_length=1000, widget=forms.Textarea(attrs={"rows": 4}))
 
 
+# lets employees filter applications by status and shop name
 class PartnerReviewFilterForm(forms.Form):
     status = forms.ChoiceField(required=False, choices=[("", "All statuses")] + Shop.APPROVAL_STATES)
     shop = forms.CharField(required=False, max_length=120, label="Shop name")

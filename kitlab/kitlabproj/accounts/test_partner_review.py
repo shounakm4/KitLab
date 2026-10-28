@@ -15,6 +15,7 @@ from .access import PARTNER_APPLICANTS, PLATFORM_EMPLOYEES
 class PartnerReviewTests(TestCase):
     @classmethod
     def setUpTestData(cls):
+        # keep separate accounts for each role so permission checks use different users
         User = get_user_model()
         cls.applicant = User.objects.create_user(username="applicant")
         cls.other = User.objects.create_user(username="other-partner")
@@ -29,9 +30,11 @@ class PartnerReviewTests(TestCase):
         cls.second_employee.groups.add(employees)
 
     def setUp(self):
+        # start each test with a known session or clock so results are repeatable
         self.client.force_login(self.applicant)
 
     def details(self, **changes):
+        # builds sample business details with any overrides needed by the test
         details = {
             "name": "Local Events",
             "contact": "Business contact",
@@ -43,12 +46,15 @@ class PartnerReviewTests(TestCase):
         return details
 
     def create_application(self):
+        # create the sample application through the service instead of bypassing its rules
         return submit_application(self.applicant, self.details())
 
     def decision_url(self, shop):
+        # builds the employee review url for the given shop
         return reverse("partner_review_detail", args=[shop.pk])
 
     def test_complete_rejection_resubmission_approval_journey(self):
+        # covers rejection, corrected details and final approval with both decisions retained
         response = self.client.post(reverse("accounts:application_edit"), self.details())
         self.assertRedirects(response, reverse("accounts:application_status"))
         shop = Shop.objects.get(owner=self.applicant)
@@ -80,6 +86,7 @@ class PartnerReviewTests(TestCase):
         self.assertEqual(shop.approval_decisions.first().details["collection_address"], "20 Corrected Road")
 
     def test_application_uses_authenticated_owner_and_pending_status(self):
+        # checks that posted owner and approval values cannot change application authority
         self.client.post(reverse("accounts:application_edit"), self.details(
             owner=self.other.pk, approval_status="Approved", shop=999, review_revision=999,
         ))
@@ -89,11 +96,13 @@ class PartnerReviewTests(TestCase):
         self.assertFalse(ApprovalDecision.objects.exists())
 
     def test_incomplete_application_creates_no_shop(self):
+        # checks that missing business details prevent the shop from being saved
         response = self.client.post(reverse("accounts:application_edit"), self.details(contact=" "))
         self.assertIn("contact", response.context["form"].errors)
         self.assertFalse(Shop.objects.exists())
 
     def test_repeat_application_and_pending_edit_do_not_duplicate_or_overwrite(self):
+        # checks that resubmitting a pending application leaves the original unchanged
         shop = self.create_application()
         response = self.client.post(reverse("accounts:application_edit"), self.details(name="Overwritten"))
         self.assertRedirects(response, reverse("accounts:application_status"))
@@ -102,6 +111,7 @@ class PartnerReviewTests(TestCase):
         self.assertEqual(shop.name, "Local Events")
 
     def test_customer_and_anonymous_cannot_apply_or_review(self):
+        # checks that customers and signed-out visitors cannot use the partner review pages
         shop = self.create_application()
         urls = [reverse("accounts:application_status"), reverse("accounts:application_edit"),
                 reverse("partner_review_list"), self.decision_url(shop)]
@@ -115,6 +125,7 @@ class PartnerReviewTests(TestCase):
             self.assertEqual(self.client.get(url).status_code, 302)
 
     def test_other_partner_sees_and_changes_only_their_own_application(self):
+        # checks that another owner cannot read or overwrite this application
         shop = self.create_application()
         self.client.force_login(self.other)
         response = self.client.get(reverse("accounts:application_status"), {"shop": shop.pk})
@@ -128,6 +139,7 @@ class PartnerReviewTests(TestCase):
         self.assertEqual(self.client.get(self.decision_url(shop)).status_code, 403)
 
     def test_no_self_approval_even_for_employee_owner(self):
+        # checks that employee membership does not allow approval of an owned shop
         shop = self.create_application()
         self.applicant.groups.add(Group.objects.get(name=PLATFORM_EMPLOYEES))
         response = self.client.post(self.decision_url(shop), {
@@ -139,6 +151,7 @@ class PartnerReviewTests(TestCase):
         self.assertFalse(ApprovalDecision.objects.exists())
 
     def test_reason_and_outcome_required_and_no_state_change_on_invalid_form(self):
+        # checks that invalid review input leaves the application pending
         shop = self.create_application()
         self.client.force_login(self.employee)
         for change in [{"reason": " "}, {"outcome": "Suspended"}, {"revision": "bad"}, {"reason": "x" * 1001}]:
@@ -151,9 +164,10 @@ class PartnerReviewTests(TestCase):
         self.assertFalse(ApprovalDecision.objects.exists())
 
     def test_duplicate_or_second_employee_decision_has_no_extra_effect(self):
+        # checks that opening the page or repeating a decision adds no extra review
         shop = self.create_application()
 
-        # Opening a review page must not submit a decision.
+        # opening a review page must not submit a decision.
         self.client.force_login(self.employee)
         self.client.get(self.decision_url(shop), {
             "outcome": "Approved", "reason": "Not submitted", "revision": 1,
@@ -169,6 +183,7 @@ class PartnerReviewTests(TestCase):
         self.assertEqual(shop.approval_status, "Approved")
 
     def test_old_employee_form_rejected_after_owner_changes_details(self):
+        # checks that an employee cannot approve details changed since the form was opened
         shop = self.create_application()
         self.client.post(reverse("inventory:shop_edit"), self.details(collection_address="Changed road"))
         with self.assertRaises(ValidationError):
@@ -179,6 +194,7 @@ class PartnerReviewTests(TestCase):
         self.assertFalse(ApprovalDecision.objects.exists())
 
     def test_old_review_from_before_rejection_cannot_approve_resubmission(self):
+        # checks that a review from the previous application version is rejected
         shop = self.create_application()
         record_decision(self.employee, shop.pk, "Rejected", "Correct details", 1)
         submit_application(self.applicant, self.details(), revision=2)
@@ -189,6 +205,7 @@ class PartnerReviewTests(TestCase):
         self.assertEqual(shop.approval_status, "Pending")
 
     def test_stale_resubmission_does_not_change_rejected_details(self):
+        # checks that an old resubmission form cannot overwrite the current details
         shop = self.create_application()
         record_decision(self.employee, shop.pk, "Rejected", "Correct details", 1)
         response = self.client.post(reverse("accounts:application_edit"), self.details(name="Not saved", revision=1))
@@ -197,6 +214,7 @@ class PartnerReviewTests(TestCase):
         self.assertEqual((shop.name, shop.approval_status), ("Local Events", "Rejected"))
 
     def test_history_save_failure_rolls_back_decision_state(self):
+        # checks that a failed history save also undoes the approval change
         shop = self.create_application()
         with patch("inventory.partner_review.ApprovalDecision.objects.create", side_effect=IntegrityError("failed")):
             with self.assertRaises(IntegrityError):
@@ -206,6 +224,7 @@ class PartnerReviewTests(TestCase):
         self.assertFalse(ApprovalDecision.objects.exists())
 
     def test_review_filters_and_invalid_filter_are_safe(self):
+        # checks application filters, invalid choices and a missing shop
         shop = self.create_application()
         self.client.force_login(self.employee)
         self.assertContains(self.client.get(reverse("partner_review_list")), "Local Events")
@@ -217,6 +236,7 @@ class PartnerReviewTests(TestCase):
         self.assertEqual(self.client.get(reverse("partner_review_detail", args=[shop.pk + 99])).status_code, 404)
 
     def test_service_checks_permissions_independently_of_views(self):
+        # checks permissions when the service is called without a view
         shop = self.create_application()
         with self.assertRaises(PermissionDenied):
             submit_application(self.customer, self.details())
@@ -224,6 +244,7 @@ class PartnerReviewTests(TestCase):
             record_decision(self.applicant, shop.pk, "Approved", "Forged", 1)
 
     def test_revoked_employee_membership_cannot_post_review(self):
+        # checks that removing the employee role immediately blocks new decisions
         shop = self.create_application()
         self.client.force_login(self.employee)
         self.employee.groups.clear()
@@ -236,6 +257,7 @@ class PartnerReviewTests(TestCase):
         self.assertFalse(ApprovalDecision.objects.exists())
 
     def test_review_revision_has_one_decision_at_database_level(self):
+        # checks that the database rejects a second decision for the same version
         from django.db import transaction
         shop = self.create_application()
         record_decision(self.employee, shop.pk, "Rejected", "Correct details", 1)
@@ -247,6 +269,7 @@ class PartnerReviewTests(TestCase):
         self.assertEqual(ApprovalDecision.objects.count(), 1)
 
     def test_resubmission_rejects_missing_or_malformed_revision(self):
+        # checks that a missing or invalid version cannot overwrite rejected details
         shop = self.create_application()
         record_decision(self.employee, shop.pk, "Rejected", "Correct details", 1)
         for revision in ["", "not-a-number", "-1", "0"]:
@@ -259,6 +282,7 @@ class PartnerReviewTests(TestCase):
                              ("Local Events", "Rejected", 2))
 
     def test_review_decision_controls_real_package_publication(self):
+        # checks that only an approved shop can publish its package
         from inventory.models import EquipmentType, Package, PackageComponent
         shop = self.create_application()
         equipment_type = EquipmentType.objects.create(shop=shop, name="Projector")

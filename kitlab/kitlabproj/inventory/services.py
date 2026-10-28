@@ -23,7 +23,7 @@ def allocation_is_overdue(allocation, now=None):
 
 
 class AvailabilityChecker:
-    # load stock and reservations once, then reuse them for each calendar day
+    # loads stock and reservations once, then reuse them for each calendar day
     def __init__(self, package):
         self.package = package
         self.components = list(package.components.select_related("equipment_type").all())
@@ -36,6 +36,7 @@ class AvailabilityChecker:
         self.now = timezone.now()
 
     def check(self, start_date, end_date, addons=None):
+        # reject hidden kits before checking equipment, even when a direct url is used
         def refused(reason, shortages=None):
             return {"available": False, "reason": reason, "unit_ids_by_type": {}, "shortages": shortages or []}
 

@@ -14,3 +14,12 @@ See [kitlab/readme.txt](kitlab/readme.txt) for setup and run commands. The catal
 The [shared catalogue and availability contract](docs/day3-day4-contract.md) records the new models, migrations, service interface and remaining booking work.
 
 The [Day 5 booking contract](docs/day5-booking-contract.md) covers signed reviews, accepted snapshots, simulated money records, duplicate protection and SQLite transaction locking. The [Day 6 cancellation contract](docs/day6-cancellation-contract.md) adds eligible customer cancellation and full simulated refunds. The [Day 7 extension contract](docs/day7-extension-contract.md) adds collected-rental extensions before 17:00 Singapore time using the same units and original daily rate.
+
+## Offline ML01 preparation
+
+The [ML guide](ml/README.md) covers the fictional raw dataset, history-safe features,
+one trained add-on classifier, evaluation and saved-model verification. Raw CSVs
+are included under `data/raw/ml01-v1/`; the reviewed pipeline and metadata are in
+`ml/artifacts/ml01-v1/`. ML dependencies use a separate environment. The saved
+bundle is verified on Python 3.14.7; Python 3.13 compatibility is not yet verified.
+Django recommendation eligibility, fallback and page integration remain pending.
