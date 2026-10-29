@@ -66,6 +66,32 @@ def packing_details(booking):
     return {"lines": lines, "allocations": allocations, "issues": issues}
 
 
+# show time and physical-stock warnings together without changing booking state
+def partner_attention(booking, details=None, now=None):
+    now = timezone.now() if now is None else now
+    details = packing_details(booking) if details is None else details
+    returned = getattr(booking, "return_record", None) is not None
+    due = timezone.make_aware(datetime.combine(booking.end_date, time(18)), timezone.get_default_timezone())
+    overdue = booking.status == "Collected" and not returned and now > due
+    uncollected = booking.status == "Confirmed" and now > due
+    reasons = list(details["issues"])
+    if overdue:
+        reasons.append("Collected rental is overdue for return after 18:00 Singapore time.")
+    if uncollected:
+        reasons.append("Confirmed rental was not collected by 18:00 on its return day. Arrange employee follow-up.")
+    # an item still physically out can block handover even before it is overdue
+    if booking.status == "Confirmed":
+        for allocation in details["allocations"]:
+            # an overdue warning already explains this same physical hold
+            if f"{allocation.unit.code}: Still outstanding from an earlier overdue rental." in reasons:
+                continue
+            if allocation.unit.allocations.filter(booking__status="Collected",
+                    booking__return_record__isnull=True).exclude(booking=booking).exists():
+                reasons.append(f"{allocation.unit.code}: still physically out on another rental.")
+    return {"overdue": overdue, "uncollected": uncollected,
+        "needs_attention": bool(reasons), "reasons": list(dict.fromkeys(reasons))}
+
+
 # check whether the same units can stay booked for longer
 def check_extension_availability(booking, new_end_date):
     """Trusted service interface; caller must authorize and recheck inside its write transaction.
