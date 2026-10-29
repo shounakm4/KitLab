@@ -765,6 +765,9 @@ legend {
 /* reserve room for optional suggestions while keeping the normal extras form usable */
 .recommendations-panel { margin-top: 28px; padding: 24px; border: 1px solid var(--border); border-radius: 10px; background: var(--teal-pale); }
 .recommendations-panel h2 { margin-top: 0; }
+.addon-suggestion { padding: 16px 0; border-top: 1px solid var(--border); overflow-wrap: anywhere; }
+.addon-suggestion h3 { margin: 0 0 8px; }
+.addon-suggestion .button { max-width: 100%; white-space: normal; }
 .recommendations-panel small { display: block; margin-top: 14px; color: var(--muted); }
 #optional-addons { scroll-margin-top: 24px; }
 #optional-addons:focus-visible { outline: 3px solid var(--teal); outline-offset: 4px; }
