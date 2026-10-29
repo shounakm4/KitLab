@@ -42,7 +42,9 @@ class EquipmentUnitForm(forms.ModelForm):
         if self.instance.pk:
             # Keep physical identity stable; retire/recreate a misclassified unit.
             self.fields["equipment_type"].disabled = True
-        self.fields["state"].help_text = "Only Active units can be considered for new allocations."
+        # condition changes use a separate audited action; new items start active
+        self.fields["state"].disabled = True
+        self.fields["state"].help_text = "Use Maintenance and repair to change condition with a recorded reason."
 
     # remove extra spaces and reject a repeated unit code
     def clean_code(self):
@@ -174,6 +176,9 @@ class PartnerBookingFilterForm(forms.Form):
     status = forms.ChoiceField(required=False, choices=[("", "All statuses")] +
         [(state, state) for state in ["Confirmed", "Collected", "Completed", "Cancelled"]])
 
+    attention = forms.ChoiceField(required=False, choices=[("", "All bookings"),
+        ("needs_attention", "Needs attention"), ("overdue", "Overdue return")])
+
     # check that the date range runs forwards
     def clean(self):
         data = super().clean()
@@ -210,3 +215,13 @@ class KitReturnForm(forms.Form):
     def inspection_data(self):
         return {a.pk: {"condition": self.cleaned_data[f"condition_{a.pk}"],
             "notes": self.cleaned_data[f"notes_{a.pk}"]} for a in self.allocations}
+
+
+class UnitConditionForm(forms.Form):
+    # the service rechecks these hidden values; the browser cannot grant permission
+    action = forms.ChoiceField(choices=[("Maintenance", "Mark maintenance"),
+        ("Retire", "Retire unit"), ("Repair", "Complete repair")])
+    reason = forms.CharField(max_length=1000, widget=forms.Textarea(attrs={"rows": 3}),
+        label="Reason or repair work completed")
+    expected_state = forms.ChoiceField(choices=EquipmentUnit.STATES, widget=forms.HiddenInput)
+    request_key = forms.UUIDField(widget=forms.HiddenInput)

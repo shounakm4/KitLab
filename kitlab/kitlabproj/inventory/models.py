@@ -248,3 +248,31 @@ class UnitInspection(CheckedModel):
                 raise ValidationError("Inspect only units allocated to this returned kit.")
         if self.condition == "Damaged" and not self.notes.strip():
             raise ValidationError({"notes": "Describe the damage."})
+
+
+class UnitConditionEvent(CheckedModel):
+    # keep the reason and owner for each deliberate condition change
+    ACTIONS = [("Maintenance", "Mark maintenance"), ("Retire", "Retire unit"), ("Repair", "Complete repair")]
+    unit = models.ForeignKey(EquipmentUnit, on_delete=models.RESTRICT, related_name="condition_events")
+    performed_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.RESTRICT)
+    action = models.CharField(max_length=11, choices=ACTIONS)
+    previous_state = models.CharField(max_length=11, choices=EquipmentUnit.STATES)
+    new_state = models.CharField(max_length=11, choices=EquipmentUnit.STATES)
+    reason = models.CharField(max_length=1000)
+    request_key = models.UUIDField(unique=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-created_at", "-pk"]
+
+    # reject foreign ownership and transitions outside the maintenance rules
+    def clean(self):
+        if self.unit_id and self.performed_by_id and self.unit.shop.owner_id != self.performed_by_id:
+            raise ValidationError("Only the unit's shop owner can change its condition.")
+        allowed = {"Maintenance": {("Active", "Maintenance")},
+            "Retire": {("Active", "Retired"), ("Maintenance", "Retired")},
+            "Repair": {("Maintenance", "Active")}}
+        if (self.previous_state, self.new_state) not in allowed.get(self.action, set()):
+            raise ValidationError("This condition change is not allowed.")
+        if not self.reason.strip():
+            raise ValidationError({"reason": "Explain the maintenance, retirement or completed repair."})
