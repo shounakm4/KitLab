@@ -40,11 +40,28 @@
         {% endfor %}
       </div>
 
-      {# keep a place for recommendations without pretending the ranking is ready #}
+      {# suggestions stay optional and adding one always recalculates the full quote #}
       <section class="recommendations-panel" aria-labelledby="recommendations-title">
         <p class="eyebrow">Optional extras</p>
         <h2 id="recommendations-title">Recommended add-ons</h2>
-        <p>No suggestions to show yet. You can still choose optional extras for your kit.</p>
+        <div id="addon-suggestions">
+        {% if recommendations.items %}
+          <p>These extras fit your dates and current choices. Each one is optional.</p>
+          {% for suggestion in recommendations.items %}
+            <article class="addon-suggestion">
+              <h3>{{ suggestion.addon.name }}</h3>
+              <p>{{ suggestion.addon.description }}</p>
+              <p><strong>${{ suggestion.addon.price }}/day</strong> &middot; adds ${{ suggestion.extra_total }} for your {{ quote.rental_days }} day{{ quote.rental_days|pluralize }}</p>
+              <button class="button button-secondary" type="submit" form="rental-quote-form" name="suggested_addon" value="{{ suggestion.addon.pk }}" aria-label="Add {{ suggestion.addon.name }} to booking">Add to booking</button>
+            </article>
+          {% endfor %}
+        {% elif recommendations %}
+          <p>No more extras fit these dates and your current choices. You can continue with your quote.</p>
+        {% else %}
+          <p>Check your dates to see extras that fit your rental.</p>
+        {% endif %}
+        </div>
+        <p id="suggestions-stale" hidden>Your choices changed. Check availability to refresh your suggestions.</p>
         {% if form.addon.field.choices %}
           <a href="#optional-addons">View available add-ons &rarr;</a>
         {% endif %}
@@ -66,7 +83,7 @@
       <p>Start tomorrow or later. The start and end day both count.</p>
       <p class="notice">Availability uses this shop's equipment and reservations. A quote does not hold stock.</p>
 
-      <form method="get" class="quote-form" action="{% url 'package_detail' package.id %}">
+      <form method="get" id="rental-quote-form" class="quote-form" action="{% url 'package_detail' package.id %}">
         {{ form.non_field_errors }}
         {# the calendar helps choose dates, the server still checks them on submission #}
         <div class="rental-calendar" id="rental-calendar" data-range-start="{{ calendar.range_start }}">
