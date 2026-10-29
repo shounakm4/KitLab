@@ -2,12 +2,14 @@
 
 B2B2C event equipment rental marketplace (IS2108 project).
 
-Stack: Django 5.2, Python 3.13, SQLite, plain HTML/CSS.
+Stack: Django 5.2, Python 3.14.7, SQLite, plain HTML/CSS.
 Team: Shounak, Danial, Poorvek.
 
 ## Local setup
 
-The outer `kitlab/` folder contains `requirements.txt` and `readme.txt`. The ignored `venv/` is at the repository root. The Django project is in `kitlab/kitlabproj/`, with its settings package at `kitlab/kitlabproj/kitlabproj/`.
+The outer `kitlab/` folder contains `requirements.txt`, `readme.txt` and the ignored local `venv/`. The Django project is in `kitlab/kitlabproj/`, with its settings package at `kitlab/kitlabproj/kitlabproj/`.
+
+Use Python 3.14.7 to match the reviewed ML artifact's exact-version check. The optional `kitlab/requirements-ml.txt` pins its tested dependencies; the Django recommendation service is still pending. Virtual environments stay local and are recreated by each teammate.
 
 See [kitlab/readme.txt](kitlab/readme.txt) for setup and run commands. The catalogue, calendar and quotes read database records. Run `load_demo_data` after migrations for fictional demo records. Signed-in customers can confirm a booking with exact units and one simulated payment, then view their own bookings.
 
