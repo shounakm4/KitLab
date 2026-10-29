@@ -81,6 +81,11 @@ if (rentalCalendar) {
     const oldNotification = document.getElementById("availability-notification");
     if (oldQuote) oldQuote.hidden = true;
     if (oldNotification) oldNotification.hidden = true;
+    // old suggestions were checked against the previous dates and extras
+    const suggestions = document.getElementById("addon-suggestions");
+    const refreshMessage = document.getElementById("suggestions-stale");
+    if (suggestions) suggestions.hidden = true;
+    if (refreshMessage) refreshMessage.hidden = false;
   });
   showSelection();
 }
