@@ -1,3 +1,4 @@
+# calculate display labels from physical condition, reservations and outstanding rentals
 """Current rental labels are calculated, never saved as equipment condition."""
 from django.db.models import Prefetch
 from django.utils import timezone

@@ -1,3 +1,4 @@
+# save private booking issues and final employee replies without changing money or stock
 from django.core.exceptions import ValidationError
 from django.db import OperationalError, transaction
 from django.shortcuts import get_object_or_404

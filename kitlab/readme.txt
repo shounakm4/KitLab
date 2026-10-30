@@ -35,6 +35,13 @@ Support itself changes no rental, stock or money records. Employee cancellation
 and completion earnings remain separate teammate work.
 The development server is for local use.
 
+Calendar month changes update the calendar in place when JavaScript is enabled,
+keeping the current page position and rental choices. See docs/code-guide.md
+and docs/calendar-navigation-review.md at the repository root for explanations.
+Optional developer calendar checks (Node.js 18+; no packages to install):
+  node --test scripts/test_calendar_navigation.cjs
+Node.js is not required to run the Django application.
+
 PAR02 partner inventory
   Open /partner/ after starting the server.
   Local migrations have been applied; a new checkout must run migrate above.

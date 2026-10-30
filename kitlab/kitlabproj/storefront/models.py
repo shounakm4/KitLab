@@ -1,3 +1,4 @@
+# keep accepted rentals, simulated money, extensions, support and action history
 from django.conf import settings
 from django.core.exceptions import ValidationError
 from django.db import models
@@ -50,6 +51,7 @@ class Booking(models.Model):
     commission_rate = models.DecimalField(max_digits=5, decimal_places=4, default=Decimal("0.1000"),
         validators=[MinValueValidator(0), MaxValueValidator(1)])
 
+    # tell django how this model is stored, ordered and checked
     class Meta:
         constraints = [
             models.CheckConstraint(condition=models.Q(end_date__gte=models.F("start_date")), name="storefront_booking_date_order"),
@@ -57,6 +59,7 @@ class Booking(models.Model):
             models.CheckConstraint(condition=models.Q(commission_rate__gte=0, commission_rate__lte=1), name="storefront_booking_commission_range"),
         ]
 
+    # count both the start date and the return date as paid rental days
     @property
     def rental_days(self):
         return (self.end_date - self.start_date).days + 1
@@ -78,6 +81,7 @@ class Booking(models.Model):
         # requests close one hour before the 18:00 return deadline
         return timezone.make_aware(datetime.combine(self.end_date, time(17)), timezone.get_default_timezone())
 
+    # check the shop, accepted totals and original rental period before saving
     def clean(self):
         if self.package_id and self.shop_id and self.package.shop_id != self.shop_id:
             raise ValidationError("The booking and kit must belong to the same shop.")
@@ -101,6 +105,7 @@ class Booking(models.Model):
         self.full_clean()
         return super().save(*args, **kwargs)
 
+    # show a readable label when this record is displayed
     def __str__(self):
         return self.reference
 
@@ -117,6 +122,7 @@ class SupportCase(CheckedModel):
     created_at = models.DateTimeField(auto_now_add=True)
     resolved_at = models.DateTimeField(null=True, blank=True)
 
+    # tell django how this model is stored, ordered and checked
     class Meta:
         ordering = ["-created_at", "-pk"]
         constraints = [
@@ -127,6 +133,7 @@ class SupportCase(CheckedModel):
             ), name="storefront_support_resolution"),
         ]
 
+    # require a real purchase, a written issue and a reply for resolved cases
     def clean(self):
         if self.booking_id and not self.booking.confirmation_key:
             raise ValidationError("Support is available only for customer purchases.")
@@ -146,6 +153,7 @@ class BookingLine(CheckedModel):
     description = models.TextField(blank=True)
     daily_price = models.DecimalField(max_digits=8, decimal_places=2, validators=[MinValueValidator(Decimal("0.01"))])
 
+    # tell django how this model is stored, ordered and checked
     class Meta:
         ordering = ["pk"]
         constraints = [
@@ -157,6 +165,7 @@ class BookingLine(CheckedModel):
             models.CheckConstraint(condition=models.Q(daily_price__gt=0), name="storefront_line_positive_price"),
         ]
 
+    # keep each accepted kit or extra inside the bookings shop
     def clean(self):
         source = self.package if self.package_id else self.addon if self.addon_id else None
         if source and self.booking_id and source.shop_id != self.booking.shop_id:
@@ -170,6 +179,7 @@ class BookingRequirement(CheckedModel):
     equipment_name = models.CharField(max_length=120)
     quantity = models.PositiveIntegerField(validators=[MinValueValidator(1)])
 
+    # tell django how this model is stored, ordered and checked
     class Meta:
         ordering = ["pk"]
         constraints = [
@@ -177,6 +187,7 @@ class BookingRequirement(CheckedModel):
             models.CheckConstraint(condition=models.Q(quantity__gt=0), name="storefront_requirement_positive_quantity"),
         ]
 
+    # keep accepted equipment requirements inside the bookings shop
     def clean(self):
         if self.line_id and self.equipment_type_id and self.line.booking.shop_id != self.equipment_type.shop_id:
             raise ValidationError("Required equipment must belong to the booking's shop.")
@@ -192,6 +203,7 @@ class Payment(CheckedModel):
     amount = models.DecimalField(max_digits=8, decimal_places=2, validators=[MinValueValidator(Decimal("0.01"))])
     created_at = models.DateTimeField(auto_now_add=True)
 
+    # tell django how this model is stored, ordered and checked
     class Meta:
         constraints = [
             models.UniqueConstraint(fields=["booking"], condition=models.Q(kind="Initial"), name="storefront_one_initial_payment"),
@@ -200,6 +212,7 @@ class Payment(CheckedModel):
                 models.Q(kind="Extension", extension__isnull=False), name="storefront_payment_source"),
         ]
 
+    # match the simulated charge and retry key to its original purchase or extension
     def clean(self):
         if self.booking_id and self.kind == "Initial":
             if self.amount != self.booking.initial_total or self.request_key != self.booking.confirmation_key:
@@ -217,6 +230,7 @@ class BookingEvent(CheckedModel):
     note = models.CharField(max_length=255)
     timestamp = models.DateTimeField(auto_now_add=True)
 
+    # tell django how this model is stored, ordered and checked
     class Meta:
         ordering = ["-timestamp", "-pk"]
 
@@ -231,9 +245,11 @@ class Refund(CheckedModel):
     reason = models.CharField(max_length=255, default="Customer cancellation before collection cutoff")
     created_at = models.DateTimeField(auto_now_add=True)
 
+    # tell django how this model is stored, ordered and checked
     class Meta:
         constraints = [models.CheckConstraint(condition=models.Q(amount__gt=0), name="storefront_refund_positive_amount")]
 
+    # allow only the owning customers full original-payment refund on a cancelled booking
     def clean(self):
         if self.payment_id:
             booking = self.payment.booking
@@ -259,6 +275,7 @@ class RentalExtension(CheckedModel):
     performed_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.RESTRICT)
     created_at = models.DateTimeField(auto_now_add=True)
 
+    # tell django how this model is stored, ordered and checked
     class Meta:
         ordering = ["pk"]
         constraints = [
@@ -267,6 +284,7 @@ class RentalExtension(CheckedModel):
             models.CheckConstraint(condition=models.Q(charge__gt=0, extra_days__gt=0), name="storefront_extension_positive_charge"),
         ]
 
+    # check the extra days, original rate, ownership and collected rental period
     def clean(self):
         if self.previous_end_date and self.new_end_date:
             if self.extra_days != (self.new_end_date - self.previous_end_date).days:
