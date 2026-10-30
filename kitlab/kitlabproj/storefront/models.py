@@ -62,6 +62,13 @@ class Booking(models.Model):
         return (self.end_date - self.start_date).days + 1
 
     @property
+    def display_status(self):
+        # a return awaits completion only while the rental is still collected
+        if self.status == "Collected" and getattr(self, "return_record", None) is not None:
+            return "Returned — awaiting completion"
+        return self.status
+
+    @property
     def cancellation_cutoff(self):
         # the rental policy follows the project's singapore timezone, not the browser clock
         return timezone.make_aware(datetime.combine(self.start_date, time(9)), timezone.get_default_timezone())
