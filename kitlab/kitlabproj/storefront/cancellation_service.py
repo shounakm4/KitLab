@@ -1,3 +1,4 @@
+# cancel an eligible customer booking and record one full simulated refund
 from django.core.exceptions import ValidationError
 from django.db import IntegrityError, OperationalError, connection, transaction
 from django.shortcuts import get_object_or_404
@@ -30,6 +31,7 @@ def cancellation_options(booking, now=None):
     return options
 
 
+# recheck ownership, state and cutoff before saving the cancellation, refund and event
 def cancel_booking(user, reference, confirm_cancellation=False):
     if confirm_cancellation is not True:
         raise BookingError("Confirm that you want to cancel this booking.")

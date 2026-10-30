@@ -1,3 +1,4 @@
+# register this django application and its default record id type
 from django.apps import AppConfig
 
 

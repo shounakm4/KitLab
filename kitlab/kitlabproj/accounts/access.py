@@ -1,3 +1,4 @@
+# check account roles and share the right navigation links with each page
 from django.core.exceptions import PermissionDenied
 
 from inventory.models import Shop
@@ -7,6 +8,7 @@ PARTNER_APPLICANTS = "Partner applicants"
 PLATFORM_EMPLOYEES = "Platform employees"
 
 
+# find this active accounts roles and owned shop from the database
 def account_access(user):
     if not user.is_authenticated or not user.is_active:
         return {"employee": False, "partner_applicant": False, "shop": None}
@@ -19,10 +21,12 @@ def account_access(user):
     }
 
 
+# block access unless this account is a trusted platform employee
 def require_employee(user):
     if not account_access(user)["employee"]:
         raise PermissionDenied("Platform employee access is required.")
 
 
+# give templates the account permissions used to show navigation links
 def navigation(request):
     return {"account_access": account_access(request.user)}
