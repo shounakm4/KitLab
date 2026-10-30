@@ -1,3 +1,4 @@
+# handle customer browsing, quotes, checkout and owned booking pages
 from urllib.parse import urlencode
 
 from django.shortcuts import get_object_or_404, redirect, render
@@ -29,6 +30,7 @@ def find_package(package_id):
     return get_object_or_404(published_packages(), pk=package_id)
 
 
+# validate catalogue filters and show published kits with suitable stock and prices
 def home(request):
     form = CatalogueFilterForm(request.GET if request.GET else None)
     catalogue = published_packages()
@@ -66,6 +68,7 @@ def home(request):
     })
 
 
+# show one public kit with its date form, availability and optional extras
 def package_detail(request, package_id):
     package = find_package(package_id)
     return render(request, "storefront/package_detail.html", quote_context(request, package))
@@ -116,6 +119,7 @@ def checkout_review(user, package_id, start, end, addon_ids, confirmation_key=No
     return context
 
 
+# show accepted terms on a visit and save a booking only after a confirmed submission
 @login_required
 @require_http_methods(["GET", "POST"])
 def checkout(request, package_id):
@@ -158,6 +162,7 @@ def checkout(request, package_id):
     return render(request, "storefront/checkout.html", context)
 
 
+# list only real purchases belonging to the signed-in customer
 @login_required
 @require_GET
 def booking_list(request):
@@ -167,6 +172,7 @@ def booking_list(request):
     return render(request, "storefront/booking_list.html", {"bookings": bookings})
 
 
+# show this customers accepted purchase, payments and available booking actions
 @login_required
 @require_GET
 def booking_detail(request, reference):
@@ -179,6 +185,7 @@ def booking_detail(request, reference):
     })
 
 
+# review the eligible refund and cancel only after the customers explicit confirmation
 @login_required
 @require_http_methods(["GET", "POST"])
 def booking_cancel(request, reference):
@@ -200,6 +207,7 @@ def booking_cancel(request, reference):
     })
 
 
+# review extra days and accept the charge only after a separate confirmed submission
 @login_required
 @require_http_methods(["GET", "POST"])
 def booking_extend(request, reference):

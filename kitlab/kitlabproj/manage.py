@@ -1,4 +1,5 @@
 #!/usr/bin/env python
+# run django commands such as checks, migrations, tests and the local server
 """Django's command-line utility for administrative tasks."""
 import os
 import sys

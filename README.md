@@ -20,3 +20,5 @@ The [Day 8 customer suggestions contract](docs/day8-recommendations-contract.md)
 The [Day 9 booking support contract](docs/day9-support-contract.md) covers private customer cases, employee replies and the tested rental journey. Run migrations after pulling for the new support table.
 
 The [Day 10 customer review](docs/day10-customer-review.md) records mobile/keyboard fixes, regression results and screenshot evidence for the customer report sections.
+
+The [simple code guide](docs/code-guide.md) explains the folders, booking flow and common Django concepts. Short lowercase comments beside the source explain its functions and business rules. The [calendar navigation review](docs/calendar-navigation-review.md) covers month updates without a page reload and their checks.

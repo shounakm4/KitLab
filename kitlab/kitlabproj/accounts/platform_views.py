@@ -1,3 +1,4 @@
+# show employee listing, booking and simulated money records
 from uuid import uuid4
 
 from django.contrib.auth.decorators import login_required
@@ -37,6 +38,7 @@ def booking_selection(request):
     return form, bookings, attention
 
 
+# show only listings matching the employees validated filters
 @login_required
 @require_GET
 def listing_list(request):
@@ -59,6 +61,7 @@ def listing_list(request):
     return render(request, "accounts/listing_list.html", context)
 
 
+# validate an employee visibility decision and preserve its reason and request key
 @login_required
 @require_http_methods(["GET", "POST"])
 def listing_detail(request, package_id):
@@ -95,6 +98,7 @@ def listing_detail(request, package_id):
     return render(request, "accounts/listing_detail.html", context)
 
 
+# show filtered bookings with calculated money and attention checks
 @login_required
 @require_GET
 def booking_list(request):
@@ -107,6 +111,7 @@ def booking_list(request):
     return render(request, "accounts/booking_oversight_list.html", context)
 
 
+# show one purchase with its accepted contents, money and attention reasons
 @login_required
 @require_GET
 def booking_detail(request, reference):
@@ -121,6 +126,7 @@ def booking_detail(request, reference):
     return render(request, "accounts/booking_oversight_detail.html", context)
 
 
+# sum the simulated payments and refunds for the matching customer purchases
 @login_required
 @require_GET
 def finance(request):
