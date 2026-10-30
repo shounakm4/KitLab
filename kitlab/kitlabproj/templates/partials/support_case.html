@@ -1,0 +1,18 @@
+{# customer and employee see the same recorded issue and final response #}
+<section class="card support-content">
+  <p class="eyebrow">Case #{{ case.pk }} &middot; {{ booking.reference }}</p>
+  <h1>{{ case.subject }}</h1>
+  <p><span class="badge">{{ case.status }}</span></p>
+  <p>{{ booking.package_title }} &middot; {{ booking.shop_name }}</p>
+  <p>Submitted {{ case.created_at|date:"j M Y, H:i" }} Singapore time</p>
+  <h2>Your reported issue</h2>
+  {{ case.description|linebreaks }}
+  {% if case.status == "Resolved" %}
+    <h2>Platform response</h2>
+    {{ case.response|linebreaks }}
+    <p>Resolved {{ case.resolved_at|date:"j M Y, H:i" }} Singapore time</p>
+  {% else %}
+    <p role="status">Your request is open and awaiting a platform response.</p>
+  {% endif %}
+  <small>Support requests and replies do not change your rental or payments.</small>
+</section>

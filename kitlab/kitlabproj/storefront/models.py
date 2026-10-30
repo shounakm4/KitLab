@@ -98,6 +98,37 @@ class Booking(models.Model):
         return self.reference
 
 
+class SupportCase(CheckedModel):
+    # a case belongs to a purchase; resolving it never changes that purchase
+    booking = models.ForeignKey(Booking, on_delete=models.RESTRICT, related_name="support_cases")
+    request_key = models.UUIDField(default=uuid4)
+    subject = models.CharField(max_length=120)
+    description = models.TextField(max_length=4000)
+    status = models.CharField(max_length=8, choices=[("Open", "Open"), ("Resolved", "Resolved")], default="Open")
+    response = models.TextField(max_length=4000, blank=True)
+    resolved_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.RESTRICT, null=True, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    resolved_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        ordering = ["-created_at", "-pk"]
+        constraints = [
+            models.UniqueConstraint(fields=["booking", "request_key"], name="storefront_unique_support_request"),
+            models.CheckConstraint(condition=(
+                models.Q(status="Open", response="", resolved_by__isnull=True, resolved_at__isnull=True) |
+                (models.Q(status="Resolved", resolved_by__isnull=False, resolved_at__isnull=False) & ~models.Q(response=""))
+            ), name="storefront_support_resolution"),
+        ]
+
+    def clean(self):
+        if self.booking_id and not self.booking.confirmation_key:
+            raise ValidationError("Support is available only for customer purchases.")
+        if not self.subject.strip() or not self.description.strip():
+            raise ValidationError("Enter a subject and description.")
+        if self.status == "Resolved" and not self.response.strip():
+            raise ValidationError("Enter a response before resolving this case.")
+
+
 class BookingLine(CheckedModel):
     # one line is the base kit or one selected extra, with its accepted daily price
     booking = models.ForeignKey(Booking, on_delete=models.RESTRICT, related_name="lines")
