@@ -1,3 +1,4 @@
+# define shops, equipment, kits, reservations and partner action history
 from django.conf import settings
 from django.core.exceptions import ValidationError
 from django.db import models
@@ -40,6 +41,7 @@ class EquipmentType(models.Model):
     name = models.CharField(max_length=120)
     description = models.TextField(max_length=1000, blank=True)
 
+    # tell django how this model is stored, ordered and checked
     class Meta:
         ordering = ["name", "pk"]
 
@@ -60,6 +62,7 @@ class EquipmentUnit(models.Model):
     state = models.CharField(max_length=11, choices=STATES, default="Active")
     notes = models.TextField(max_length=1000, blank=True)
 
+    # tell django how this model is stored, ordered and checked
     class Meta:
         ordering = ["code", "pk"]
         constraints = [
@@ -83,11 +86,13 @@ class CheckedModel(models.Model):
     class Meta:
         abstract = True
 
+    # run the model checks before writing this record to the database
     def save(self, *args, **kwargs):
         self.full_clean()
         return super().save(*args, **kwargs)
 
 
+# store the base kit that a shop can publish after its contents pass checks
 class Package(CheckedModel):
     shop = models.ForeignKey(Shop, on_delete=models.RESTRICT, related_name="packages")
     title = models.CharField(max_length=120)
@@ -98,10 +103,12 @@ class Package(CheckedModel):
     is_hidden = models.BooleanField(default=False)  # Only platform moderation changes this.
     addons = models.ManyToManyField("AddOn", through="PackageAddOn", related_name="packages")
 
+    # tell django how this model is stored, ordered and checked
     class Meta:
         ordering = ["title", "pk"]
         constraints = [models.CheckConstraint(condition=models.Q(price__gt=0), name="inventory_package_positive_price")]
 
+    # require usable pricing and valid contents before a kit can be published
     def clean(self):
         if self.is_published:
             if not self.shop_id or self.shop.approval_status != "Approved":
@@ -111,15 +118,18 @@ class Package(CheckedModel):
             if self.components.exclude(equipment_type__shop_id=self.shop_id).exists():
                 raise ValidationError("Every component must belong to the kit's shop.")
 
+    # show a readable label when this record is displayed
     def __str__(self):
         return self.title
 
 
+# record how many items of one equipment type a kit needs
 class PackageComponent(CheckedModel):
     package = models.ForeignKey(Package, on_delete=models.RESTRICT, related_name="components")
     equipment_type = models.ForeignKey(EquipmentType, on_delete=models.RESTRICT, related_name="package_components")
     quantity = models.PositiveIntegerField(validators=[MinValueValidator(1)])
 
+    # tell django how this model is stored, ordered and checked
     class Meta:
         ordering = ["pk"]
         constraints = [
@@ -127,12 +137,14 @@ class PackageComponent(CheckedModel):
             models.CheckConstraint(condition=models.Q(quantity__gt=0), name="inventory_component_positive_quantity"),
         ]
 
+    # keep required equipment inside the kits own shop
     def clean(self):
         if self.package_id and self.equipment_type_id:
             if self.package.shop_id != self.equipment_type.shop_id:
                 raise ValidationError("Choose equipment from the kit's shop.")
 
 
+# store one optional extra with its own daily price and equipment quantity
 class AddOn(CheckedModel):
     shop = models.ForeignKey(Shop, on_delete=models.RESTRICT, related_name="addons")
     equipment_type = models.ForeignKey(EquipmentType, on_delete=models.RESTRICT, related_name="addons")
@@ -142,6 +154,7 @@ class AddOn(CheckedModel):
     price = models.DecimalField(max_digits=8, decimal_places=2, validators=[MinValueValidator(Decimal("0.01"))])
     is_active = models.BooleanField(default=True)
 
+    # tell django how this model is stored, ordered and checked
     class Meta:
         ordering = ["name", "pk"]
         constraints = [
@@ -149,21 +162,26 @@ class AddOn(CheckedModel):
             models.CheckConstraint(condition=models.Q(price__gt=0), name="inventory_addon_positive_price"),
         ]
 
+    # keep the extras equipment inside its own shop
     def clean(self):
         if self.shop_id and self.equipment_type_id and self.shop_id != self.equipment_type.shop_id:
             raise ValidationError("Choose equipment from the add-on's shop.")
 
+    # show a readable label when this record is displayed
     def __str__(self):
         return self.name
 
 
+# link a kit to the extras that its shop explicitly allows
 class PackageAddOn(CheckedModel):
     package = models.ForeignKey(Package, on_delete=models.RESTRICT, related_name="addon_links")
     addon = models.ForeignKey(AddOn, on_delete=models.RESTRICT, related_name="package_links")
 
+    # tell django how this model is stored, ordered and checked
     class Meta:
         constraints = [models.UniqueConstraint(fields=["package", "addon"], name="inventory_unique_package_addon")]
 
+    # link only a kit and extra belonging to the same shop
     def clean(self):
         if self.package_id and self.addon_id and self.package.shop_id != self.addon.shop_id:
             raise ValidationError("Choose an add-on from the kit's shop.")
@@ -176,12 +194,14 @@ class UnitAllocation(CheckedModel):
     start_date = models.DateField()
     end_date = models.DateField()
 
+    # tell django how this model is stored, ordered and checked
     class Meta:
         constraints = [
             models.UniqueConstraint(fields=["booking", "unit"], name="inventory_unique_booking_unit"),
             models.CheckConstraint(condition=models.Q(end_date__gte=models.F("start_date")), name="inventory_allocation_date_order"),
         ]
 
+    # match the exact units shop and reservation dates to its booking
     def clean(self):
         if self.booking_id and self.unit_id:
             if self.booking.shop_id != self.unit.shop_id or self.unit.shop_id != self.unit.equipment_type.shop_id:
@@ -190,6 +210,7 @@ class UnitAllocation(CheckedModel):
                 raise ValidationError("Allocation dates must match the booking dates.")
 
 
+# keep the employee, reason and shop details from an application review
 class ApprovalDecision(models.Model):
     shop = models.ForeignKey(Shop, on_delete=models.RESTRICT, related_name="approval_decisions")
     employee = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.RESTRICT)
@@ -199,6 +220,7 @@ class ApprovalDecision(models.Model):
     details = models.JSONField()  # Preserve the business details that were reviewed.
     created_at = models.DateTimeField(auto_now_add=True)
 
+    # tell django how this model is stored, ordered and checked
     class Meta:
         ordering = ["-created_at", "-pk"]
         constraints = [
@@ -206,6 +228,7 @@ class ApprovalDecision(models.Model):
         ]
 
 
+# keep each hide or restore decision as a separate history record
 class ListingModeration(CheckedModel):
     package = models.ForeignKey(Package, on_delete=models.RESTRICT, related_name="moderation_history")
     employee = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.RESTRICT)
@@ -214,6 +237,7 @@ class ListingModeration(CheckedModel):
     request_key = models.UUIDField(unique=True)
     created_at = models.DateTimeField(auto_now_add=True)
 
+    # tell django how this model is stored, ordered and checked
     class Meta:
         ordering = ["-created_at", "-pk"]
 
@@ -224,6 +248,7 @@ class KitReturn(CheckedModel):
     performed_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.RESTRICT)
     created_at = models.DateTimeField(auto_now_add=True)
 
+    # check that the parent booking and acting shop owner match this record
     def clean(self):
         if self.booking_id and self.performed_by_id:
             if self.booking.shop.owner_id != self.performed_by_id:
@@ -239,9 +264,11 @@ class UnitInspection(CheckedModel):
     condition = models.CharField(max_length=7, choices=[("Good", "Good"), ("Damaged", "Damaged")])
     notes = models.CharField(max_length=1000, blank=True)
 
+    # tell django how this model is stored, ordered and checked
     class Meta:
         ordering = ["allocation_id"]
 
+    # match the returned allocation to its parent return and require damage notes
     def clean(self):
         if self.kit_return_id and self.allocation_id:
             if self.allocation.booking_id != self.kit_return.booking_id:

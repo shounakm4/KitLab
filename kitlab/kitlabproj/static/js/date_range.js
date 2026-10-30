@@ -17,6 +17,7 @@ function todayString() {
 // both forms get their earliest date from django in singapore time
 const earliestStart = startInput ? startInput.min || todayString() : todayString();
 
+// keep both date inputs inside the allowed rental range
 function updateLimits(clearInvalidEnd) {
   startInput.min = earliestStart;
 

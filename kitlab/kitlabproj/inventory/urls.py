@@ -1,3 +1,4 @@
+# connect partner inventory and handover addresses to their view functions
 from django.contrib.auth.views import LoginView, LogoutView
 from django.urls import path
 

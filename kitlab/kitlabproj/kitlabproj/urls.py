@@ -1,3 +1,4 @@
+# send each public, customer, partner and employee address to the right application
 """
 URL configuration for kitlabproj project.
 

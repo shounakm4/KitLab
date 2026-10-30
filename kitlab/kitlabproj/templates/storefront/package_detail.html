@@ -90,12 +90,12 @@
         <div class="rental-calendar" id="rental-calendar" data-range-start="{{ calendar.range_start }}">
           <div class="calendar-heading">
             {% if calendar.previous %}
-              <a class="calendar-nav" href="?calendar_month={{ calendar.previous }}&amp;browse_calendar=1" data-month="{{ calendar.previous }}" aria-label="Previous month">&larr;</a>
+              <a class="calendar-nav" href="?calendar_month={{ calendar.previous }}&amp;browse_calendar=1#rental-calendar" data-month="{{ calendar.previous }}" data-direction="previous" aria-label="Previous month">&larr;</a>
             {% else %}
               <span class="calendar-nav" aria-hidden="true"></span>
             {% endif %}
             <strong>{{ calendar.title }}</strong>
-            <a class="calendar-nav" href="?calendar_month={{ calendar.next }}&amp;browse_calendar=1" data-month="{{ calendar.next }}" aria-label="Next month">&rarr;</a>
+            <a class="calendar-nav" href="?calendar_month={{ calendar.next }}&amp;browse_calendar=1#rental-calendar" data-month="{{ calendar.next }}" data-direction="next" aria-label="Next month">&rarr;</a>
           </div>
           <p class="calendar-help">Click once for a one-day rental, or click a later day to select a range. Click a highlighted day to clear your selection.</p>
           <div class="calendar-legend">

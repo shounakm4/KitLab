@@ -1,3 +1,4 @@
+# review and charge extra rental days while keeping the same units and original rate
 from datetime import date
 from decimal import Decimal
 from uuid import UUID, uuid4
@@ -43,6 +44,7 @@ def extension_options(booking):
     return options
 
 
+# check the extra interval and calculate its charge from the original accepted rate
 def _extension_quote(booking, new_end):
     options = extension_options(booking)
     if not options["allowed"]:
@@ -82,6 +84,7 @@ def prepare_extension_review(user, reference, new_end, request_key=None):
         "review_token": signing.dumps(payload, salt=EXTENSION_SALT, compress=True)}
 
 
+# check the signed extension review, its owner and its optional expiry limit
 def read_extension_review(token, user, reference, max_age=None):
     try:
         # a hidden field is editable, so verify the signature before using its dates or price
@@ -100,6 +103,7 @@ def read_extension_review(token, user, reference, max_age=None):
     return payload
 
 
+# recheck the quote and extend the same units with one extra payment and event
 def confirm_extension(user, reference, token, accept_charge=False):
     if accept_charge is not True:
         raise BookingError("Accept the extra charge before confirming this extension.")

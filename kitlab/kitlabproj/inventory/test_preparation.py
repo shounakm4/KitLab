@@ -1,3 +1,4 @@
+# check preparation with fictional records and isolated test data
 from concurrent.futures import ThreadPoolExecutor
 from datetime import date, datetime
 from threading import Barrier
@@ -32,6 +33,7 @@ class PreparationTests(CatalogueDataTests):
         clock.start()
         self.addCleanup(clock.stop)
 
+    # check: list detail and exact units exclude stock only demo
     def test_list_detail_and_exact_units_exclude_stock_only_demo(self):
         self.assertContains(self.client.get(self.list_url), self.booking.reference)
         self.assertNotContains(self.client.get(self.list_url), self.reservation.reference)
@@ -41,6 +43,7 @@ class PreparationTests(CatalogueDataTests):
         self.assertContains(response, "Ambient light set")
         self.assertNotContains(response, "Needs attention")
 
+    # check: snapshot survives catalogue edits
     def test_snapshot_survives_catalogue_edits(self):
         self.movie.title = "Changed catalogue title"
         self.movie.save()
@@ -52,18 +55,21 @@ class PreparationTests(CatalogueDataTests):
         self.assertNotContains(response, "Changed catalogue title")
         self.assertNotContains(response, "Needs attention")
 
+    # check: inclusive collection return and status filters
     def test_inclusive_collection_return_and_status_filters(self):
         for filters in [{"start": "2026-11-05", "end": "2026-11-05", "status": "Confirmed"}, {"date_kind": "return", "start": "2026-11-07", "end": "2026-11-07"}]:
             self.assertContains(self.client.get(self.list_url, filters), self.booking.reference)
         for filters in [{"start": "2026-11-06"}, {"end": "2026-11-04"}, {"status": "Cancelled"}]:
             self.assertNotContains(self.client.get(self.list_url, filters), self.booking.reference)
 
+    # check: invalid filters show errors
     def test_invalid_filters_show_errors(self):
         for filters in [{"start": "wrong"}, {"start": "2026-11-08", "end": "2026-11-05"}, {"status": "Invented"}, {"date_kind": "customer_id"}]:
             response = self.client.get(self.list_url, filters)
             self.assertContains(response, "Please correct")
             self.assertEqual(response.context["rows"], [])
 
+    # check: ownership anonymous customer and post protection
     def test_ownership_anonymous_customer_and_post_protection(self):
         self.assertEqual(self.client.post(self.detail_url).status_code, 405)
         self.client.force_login(self.party.shop.owner)
@@ -75,6 +81,7 @@ class PreparationTests(CatalogueDataTests):
         self.client.logout()
         self.assertEqual(self.client.get(self.detail_url).status_code, 302)
 
+    # check: maintenance and repair never replace units
     def test_maintenance_and_repair_never_replace_units(self):
         ids = list(self.booking.allocations.values_list("unit_id", flat=True))
         unit = self.booking.allocations.first().unit
@@ -87,6 +94,7 @@ class PreparationTests(CatalogueDataTests):
         unit.save()
         self.assertNotContains(self.client.get(self.detail_url), "Needs attention")
 
+    # check: overdue reason does not expose other booking
     def test_overdue_reason_does_not_expose_other_booking(self):
         unit = self.booking.allocations.first().unit
         prior = self.book_unit(unit, date(2026, 11, 1), date(2026, 11, 4), "PRIVATE-PRIOR", "Collected")
@@ -97,6 +105,7 @@ class PreparationTests(CatalogueDataTests):
         prior.booking.save()
         self.assertNotContains(self.client.get(self.detail_url), "Needs attention")
 
+    # check: return day 1800 boundary is shared by quotes and packing
     def test_return_day_1800_boundary_is_shared_by_quotes_and_packing(self):
         unit = self.booking.allocations.first().unit
         self.book_unit(unit, date(2026, 11, 1), date(2026, 11, 4), "DUE-TODAY", "Collected")
@@ -106,12 +115,14 @@ class PreparationTests(CatalogueDataTests):
                 result = check_availability(self.movie, date(2026, 11, 20), date(2026, 11, 21))
                 self.assertEqual(result["available"], not blocked)
 
+    # check: missing units and wrong dates are flagged
     def test_missing_units_and_wrong_dates_are_flagged(self):
         self.booking.allocations.first().delete()
         self.assertContains(self.client.get(self.detail_url), "do not match the accepted")
         UnitAllocation.objects.filter(pk=self.booking.allocations.first().pk).update(end_date=date(2026, 11, 8))
         self.assertContains(self.client.get(self.detail_url), "Allocation dates do not match")
 
+    # check: cancelled history has no active packing warning
     def test_cancelled_history_has_no_active_packing_warning(self):
         with patch("django.utils.timezone.now", return_value=datetime.fromisoformat("2026-11-04T12:00:00+08:00")):
             cancel_booking(self.booking.customer, self.booking.reference, confirm_cancellation=True)
@@ -120,6 +131,7 @@ class PreparationTests(CatalogueDataTests):
         self.assertNotContains(response, "Needs attention")
         self.assertEqual(len(response.context["allocations"]), 7)
 
+    # check: pages do not write
     def test_pages_do_not_write(self):
         models = [Booking, UnitAllocation, BookingLine, Payment, Refund, BookingEvent]
         before = [model.objects.count() for model in models]
@@ -127,6 +139,7 @@ class PreparationTests(CatalogueDataTests):
         self.client.get(self.detail_url)
         self.assertEqual(before, [model.objects.count() for model in models])
 
+    # check: extension preserves exact units and has no writes
     def test_extension_preserves_exact_units_and_has_no_writes(self):
         self.assertFalse(check_extension_availability(self.booking, date(2026, 11, 8))["available"])
         self.booking.status = "Collected"
@@ -165,6 +178,7 @@ class SharedStockRaceTests(TransactionTestCase):
         with patch("django.utils.timezone.localdate", return_value=date(2026, 10, 26)):
             tokens = [prepare_review(user, package.pk, "2026-11-05", "2026-11-07", [])["review_token"] for user, package in zip(users, packages)]
             barrier = Barrier(2)
+            # run one competing request with its own database connection
             def attempt(i):
                 close_old_connections()
                 try:

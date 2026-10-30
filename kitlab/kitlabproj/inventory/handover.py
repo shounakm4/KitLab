@@ -1,3 +1,4 @@
+# record collection and whole-kit inspections together without duplicate actions
 """Partner handover and whole-kit returns; completion earnings belong to Day 8."""
 from datetime import datetime, time
 

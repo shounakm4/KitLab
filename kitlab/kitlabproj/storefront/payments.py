@@ -1,3 +1,4 @@
+# record simulated payments or refunds inside their callers existing transaction
 from django.db import connection
 
 from .models import Payment, Refund
