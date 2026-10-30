@@ -23,3 +23,4 @@ are included under `data/raw/ml01-v1/`; the reviewed pipeline and metadata are i
 `ml/artifacts/ml01-v1/`. ML dependencies use a separate environment. The saved
 bundle is verified on Python 3.14.7; Python 3.13 compatibility is not yet verified.
 Django recommendation eligibility, fallback and page integration remain pending.
+The [Day 8 customer suggestions contract](docs/day8-recommendations-contract.md) covers optional add-on cards, combined-stock checks, history/popularity fallback and the pending teammate ranking integration.

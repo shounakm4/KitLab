@@ -183,3 +183,33 @@ class PartnerBookingFilterForm(forms.Form):
         if data.get("start") and data.get("end") and data["end"] < data["start"]:
             raise forms.ValidationError("The To date cannot be before the From date.")
         return data
+
+
+class CollectionForm(forms.Form):
+    confirm_handover = forms.BooleanField(label="All allocated kit and add-on units are available and being handed over")
+
+
+class KitReturnForm(forms.Form):
+    # field names contain allocation IDs, but the allowed set comes from the owned booking
+    confirm_return = forms.BooleanField(label="The entire kit and every add-on have been returned")
+
+    def __init__(self, *args, booking, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.allocations = list(booking.allocations.select_related("unit").order_by("unit__code"))
+        for allocation in self.allocations:
+            self.fields[f"condition_{allocation.pk}"] = forms.ChoiceField(
+                label=f"{allocation.unit.code} condition", choices=[("", "Choose inspection result"), ("Good", "Good"), ("Damaged", "Damaged")])
+            self.fields[f"notes_{allocation.pk}"] = forms.CharField(label=f"{allocation.unit.code} inspection notes",
+                max_length=1000, required=False, widget=forms.Textarea(attrs={"rows": 2}))
+
+    def clean(self):
+        data = super().clean()
+        for allocation in self.allocations:
+            if data.get(f"condition_{allocation.pk}") == "Damaged" and not data.get(f"notes_{allocation.pk}"):
+                self.add_error(f"notes_{allocation.pk}", "Describe the damage.")
+        # stale pages cannot silently omit units added to the allocation set
+        return data
+
+    def inspection_data(self):
+        return {a.pk: {"condition": self.cleaned_data[f"condition_{a.pk}"],
+            "notes": self.cleaned_data[f"notes_{a.pk}"]} for a in self.allocations}

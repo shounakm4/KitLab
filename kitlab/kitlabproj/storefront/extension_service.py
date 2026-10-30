@@ -32,6 +32,8 @@ def extension_options(booking):
     options = {"allowed": False, "reason": "", "cutoff": booking.extension_cutoff}
     if booking.status != "Collected":
         options["reason"] = "Extensions become available only after your rental has been collected."
+    elif getattr(booking, "return_record", None) is not None:
+        options["reason"] = "A returned kit cannot be extended."
     elif timezone.now() >= options["cutoff"]:
         options["reason"] = "Extensions close at 17:00 on the current return day, Singapore time."
     elif booking_money(booking)["issues"]:

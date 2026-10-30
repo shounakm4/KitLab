@@ -19,7 +19,9 @@ def active_units_for_shop(shop):
 def allocation_is_overdue(allocation, now=None):
     """An outstanding Collected unit is overdue strictly after its 18:00 due time."""
     due = timezone.make_aware(datetime.combine(allocation.end_date, time(18)), timezone.get_default_timezone())
-    return allocation.booking.status == "Collected" and (now or timezone.now()) > due
+    return (allocation.booking.status == "Collected"
+        and getattr(allocation.booking, "return_record", None) is None
+        and (now or timezone.now()) > due)
 
 
 class AvailabilityChecker:
@@ -32,7 +34,7 @@ class AvailabilityChecker:
         self.allocations = list(UnitAllocation.objects.filter(
             unit__shop_id=package.shop_id,
             booking__status__in=["Confirmed", "Collected", "Completed"],
-        ).select_related("booking"))
+        ).select_related("booking__return_record"))
         self.now = timezone.now()
 
     def check(self, start_date, end_date, addons=None):
