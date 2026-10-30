@@ -1,7 +1,7 @@
 # path links a web address to a view function
 from django.urls import path
 
-from . import views
+from . import views, support_views
 
 # each path has an address, the view that handles it, and a name
 # the name lets templates build links with {% url 'home' %} so links never break
@@ -20,4 +20,6 @@ urlpatterns = [
     path("bookings/<str:reference>/cancel/", views.booking_cancel, name="booking_cancel"),
     # a collected rental can quote and confirm extra days for the same equipment
     path("bookings/<str:reference>/extend/", views.booking_extend, name="booking_extend"),
+    path("bookings/<str:reference>/support/", support_views.booking_support, name="booking_support"),
+    path("bookings/<str:reference>/support/<int:case_id>/", support_views.support_detail, name="support_detail"),
 ]

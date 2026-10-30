@@ -43,7 +43,8 @@ class AddOnChoices(forms.ModelMultipleChoiceField):
 
 class QuoteForm(RentalDatesForm):
     addon = AddOnChoices(
-        queryset=AddOn.objects.none(), required=False, widget=forms.CheckboxSelectMultiple,
+        label="Optional add-ons", queryset=AddOn.objects.none(), required=False,
+        widget=forms.CheckboxSelectMultiple(attrs={"aria-describedby": "addon-errors"}),
         error_messages={
             "invalid_choice": "Choose only the add-ons listed for this kit.",
             "invalid_pk_value": "Choose only the add-ons listed for this kit.",
@@ -68,8 +69,8 @@ class QuoteForm(RentalDatesForm):
 
 
 class CatalogueFilterForm(RentalDatesForm):
-    category = forms.CharField(required=False, max_length=80)
-    shop = forms.CharField(required=False, max_length=120)
+    category = forms.CharField(required=False, max_length=80, widget=forms.TextInput(attrs={"id": "category"}))
+    shop = forms.CharField(required=False, max_length=120, widget=forms.TextInput(attrs={"id": "shop"}))
     max_price = forms.DecimalField(
         required=False, max_digits=8, decimal_places=2, min_value=0,
         widget=forms.NumberInput(attrs={"min": "0", "step": "0.01"}),
@@ -101,6 +102,14 @@ class ConfirmationForm(forms.Form):
 class CancellationForm(forms.Form):
     # a separate confirmation avoids cancelling a booking just by opening its link
     confirm_cancellation = forms.BooleanField(error_messages={"required": "Confirm that you want to cancel this booking."})
+
+
+class SupportForm(forms.Form):
+    # the same form key makes a double click or retry reuse the original case
+    request_key = forms.UUIDField(widget=forms.HiddenInput)
+    subject = forms.CharField(max_length=120)
+    description = forms.CharField(max_length=4000, widget=forms.Textarea(attrs={"rows": 6}),
+        help_text="Describe the booking issue. Do not include passwords or payment details.")
 
 
 class ExtensionForm(forms.Form):

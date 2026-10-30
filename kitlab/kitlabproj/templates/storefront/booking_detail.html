@@ -9,7 +9,7 @@
       <h1>{{ booking.package_title }}</h1>
       <p>{{ booking.shop_name }} &middot; Booked {{ booking.created_at|date:"j M Y, H:i" }}</p>
     </div>
-    <span class="badge">{% if booking.return_record %}Returned — awaiting completion{% else %}{{ booking.status }}{% endif %}</span>
+    <span class="badge">{{ booking.display_status }}</span>
   </div>
 
   <div class="booking-detail-grid">
@@ -113,9 +113,14 @@
         {% endif %}
       </section>
       <section class="card">
+        <h2>Booking support</h2>
+        <p>Report a booking issue and view the platform's response.</p>
+        <a class="button button-secondary full-width" href="{% url 'booking_support' booking.reference %}">Get booking support</a>
+      </section>
+      <section class="card">
         <h2>Accepted terms</h2>
         <p>{{ booking.rental_terms }}</p>
-        <small>Extensions require a collected rental and free equipment. Support actions are not available yet.</small>
+        <small>Extensions require a collected rental and free equipment.</small>
       </section>
     </aside>
   </div>

@@ -18,3 +18,7 @@ The [shared catalogue and availability contract](docs/day3-day4-contract.md) rec
 The [Day 5 booking contract](docs/day5-booking-contract.md) covers signed reviews, accepted snapshots, simulated money records, duplicate protection and SQLite transaction locking. The [Day 6 cancellation contract](docs/day6-cancellation-contract.md) adds eligible customer cancellation and full simulated refunds. The [Day 7 extension contract](docs/day7-extension-contract.md) adds collected-rental extensions before 17:00 Singapore time using the same units and original daily rate.
 
 The [Day 8 customer suggestions contract](docs/day8-recommendations-contract.md) covers optional add-on cards, combined-stock checks, history/popularity fallback and the pending teammate ranking integration.
+
+The [Day 9 booking support contract](docs/day9-support-contract.md) covers private customer cases, employee replies and the tested rental journey. Run migrations after pulling for the new support table.
+
+The [Day 10 customer review](docs/day10-customer-review.md) records mobile/keyboard fixes, regression results and screenshot evidence for the customer report sections.
