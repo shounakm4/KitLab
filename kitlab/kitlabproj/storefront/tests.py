@@ -227,11 +227,11 @@ class QuotePageTests(CatalogueDataTests):
         super().setUp()
         self.client.force_login(self.reservation.customer)
 
-    def test_initial_visit_and_recommendations_placeholder(self):
+    def test_initial_visit_waits_for_dates_before_showing_recommendations(self):
         response = self.client.get(self.detail_url)
         self.assertFalse(response.context["form"].is_bound)
         self.assertIsNone(response.context["quote"])
-        self.assertContains(response, "Recommended add-ons")
+        self.assertNotContains(response, "Recommended add-ons")
         self.assertContains(response, "Clear all")
         self.assertContains(response, 'min="2026-10-27"')
 

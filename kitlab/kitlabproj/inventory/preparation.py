@@ -41,7 +41,26 @@ def reserved_unit_issues(booking, start_date, end_date):
     return issues
 
 
-# compare the saved equipment requirements with the assigned units
+# compare physical allocations with the accepted quantities and dates
+def allocation_integrity_issues(booking, lines, allocations):
+    issues = []
+    required = {}
+    allocated = {}
+    for line in lines:
+        for requirement in line.requirements.all():
+            key = requirement.equipment_type_id
+            required[key] = required.get(key, 0) + requirement.quantity
+    for allocation in allocations:
+        key = allocation.unit.equipment_type_id
+        allocated[key] = allocated.get(key, 0) + 1
+    if not lines or required != allocated:
+        issues.append("Allocated quantities do not match the accepted equipment requirements.")
+    if any(a.start_date != booking.start_date or a.end_date != booking.end_date for a in allocations):
+        issues.append("Allocation dates do not match the booking dates.")
+    return issues
+
+
+# use the same saved requirements for packing and whole-kit return validation
 def packing_details(booking):
     """Use accepted requirements, not mutable package components or add-ons."""
     lines = list(booking.lines.prefetch_related("requirements").all())
@@ -50,19 +69,7 @@ def packing_details(booking):
     issues = []
     if booking.status in ["Confirmed", "Collected"] and getattr(booking, "return_record", None) is None:
         issues = reserved_unit_issues(booking, booking.start_date, booking.end_date)
-        required = {}
-        allocated = {}
-        for line in lines:
-            for requirement in line.requirements.all():
-                key = requirement.equipment_type_id
-                required[key] = required.get(key, 0) + requirement.quantity
-        for allocation in allocations:
-            key = allocation.unit.equipment_type_id
-            allocated[key] = allocated.get(key, 0) + 1
-        if not lines or required != allocated:
-            issues.append("Allocated quantities do not match the accepted equipment requirements.")
-        if any(a.start_date != booking.start_date or a.end_date != booking.end_date for a in allocations):
-            issues.append("Allocation dates do not match the booking dates.")
+        issues.extend(allocation_integrity_issues(booking, lines, allocations))
     return {"lines": lines, "allocations": allocations, "issues": issues}
 
 
