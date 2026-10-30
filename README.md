@@ -22,5 +22,11 @@ one trained add-on classifier, evaluation and saved-model verification. Raw CSVs
 are included under `data/raw/ml01-v1/`; the reviewed pipeline and metadata are in
 `ml/artifacts/ml01-v1/`. ML dependencies use a separate environment. The saved
 bundle is verified on Python 3.14.7; Python 3.13 compatibility is not yet verified.
-Django recommendation eligibility, fallback and page integration remain pending.
+The shared suggestion interface now calls the trained ML ranker. Setup and shared demo usernames are documented in [docs/demo-accounts.md](docs/demo-accounts.md); passwords remain in the private document.
 The [Day 8 customer suggestions contract](docs/day8-recommendations-contract.md) covers optional add-on cards, combined-stock checks, history/popularity fallback and the pending teammate ranking integration.
+The package/date page now loads model-ranked eligible extras for returning customers,
+with earlier-rental popularity for cold starts or model failure. The shared availability
+checker validates existing selections and all suggestions together. Adding an extra
+only updates the quote; checkout revalidates it. History requires a saved Completed
+event and accepted booking lines. The current partner return/completion workflow is
+still separate work, so accounts without that history receive fallback suggestions.

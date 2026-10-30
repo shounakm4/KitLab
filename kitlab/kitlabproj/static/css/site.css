@@ -865,3 +865,8 @@ legend {
 .packing-warning { background: #fff5df; border-left: 4px solid #936217; padding: 16px; margin: 16px 0; overflow-wrap: anywhere; }
 .packing-warning h3, .packing-warning ul { margin-top: 0; }
 @media (max-width: 600px) { .packing-filters { display: block; } .packing-filters .field { margin-bottom: 16px; } }
+
+/* keep optional extra prices and add actions readable on smaller screens */
+.recommended-extras { list-style: none; padding: 0; }
+.recommended-extras li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 0; border-bottom: 1px solid var(--border); }
+.recommended-extras p { margin: 6px 0 0; }

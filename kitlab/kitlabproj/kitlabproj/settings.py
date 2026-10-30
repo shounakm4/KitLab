@@ -134,3 +134,10 @@ DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 LOGIN_URL = "accounts:login"
 LOGIN_REDIRECT_URL = "accounts:workspace"
 LOGOUT_REDIRECT_URL = "home"
+
+# load only the reviewed model bundled with this checkout
+ML01_ARTIFACT_DIR = BASE_DIR.parent.parent / "ml" / "artifacts" / "ml01-v1"
+ML01_MODEL_SHA256 = "a1229350224d5eb070b0e7557b10bc7e72c1d498a3b2bd3a4660c75796c0cd44"
+
+# connect the shared storefront suggestion adapter to the trained model
+KITLAB_ADDON_RANKER = "storefront.ml_ranker.rank_addons"

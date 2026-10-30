@@ -41,12 +41,14 @@
       </div>
 
       {# suggestions stay optional and adding one always recalculates the full quote #}
+      {% if recommendations.items %}
       <section class="recommendations-panel" aria-labelledby="recommendations-title">
         <p class="eyebrow">Optional extras</p>
         <h2 id="recommendations-title">Recommended add-ons</h2>
         <div id="addon-suggestions">
         {% if recommendations.items %}
-          <p>These extras fit your dates and current choices. Each one is optional.</p>
+          {% if recommendations.source == "ranker" %}<p>Suggestions based on your earlier completed rentals.</p>
+          {% else %}<p>These extras fit your dates and current choices. Each one is optional.</p>{% endif %}
           {% for suggestion in recommendations.items %}
             <article class="addon-suggestion">
               <h3>{{ suggestion.addon.name }}</h3>
@@ -67,6 +69,7 @@
         {% endif %}
         <small>Extras are optional. Your quote includes only the ones you select.</small>
       </section>
+      {% endif %}
 
       <div class="shop-block">
         <p class="eyebrow">Provided and collected from</p>

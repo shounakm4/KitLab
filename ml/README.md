@@ -1,8 +1,10 @@
 # ML01 — add-on classifier
 
 This folder contains the offline preparation and trained model for history-based
-Recommended Add-ons. It does not yet expose a Django recommendation service or
-customer-facing panel. All supplied businesses, customers and rentals are fictional.
+Recommended Add-ons. The Django package/date page now uses this saved classifier
+through `storefront/recommendations.py` and `storefront/recommendation_model.py`.
+All supplied offline businesses, customers and rentals are fictional; they are not
+automatically imported into the application.
 
 ## Included files
 
@@ -37,8 +39,10 @@ ml/.venv/bin/python ml/verify_artifact.py
 The supplied bundle was trained and reloaded with Python **3.14.7** on macOS arm64.
 The loader checks that Python and package versions match the metadata. The team's
 Python 3.13 environment is not verified for this artifact; do not claim it is.
-Core Django setup remains separate and does not load this model yet. A future
-team-compatible rebuild must be evaluated and reload-verified in its actual environment.
+`kitlab/requirements.txt` includes these pinned ML packages for the Django runtime.
+The existing Django environment and trained model were verified together on 3.14.7.
+A future team-compatible rebuild must be evaluated and reload-verified in its actual
+environment. Missing/incompatible artifacts or packages fall back without blocking booking.
 
 Only load the reviewed local joblib artifact. The saved hashes detect accidental
 changes; editable metadata cannot establish trust in a model from another source.
@@ -119,6 +123,39 @@ was used. Synthetic results do not establish real demand or revenue uplift.
 
 The scenario has a static catalogue and aggregate stock. It omits extensions,
 maintenance and late returns, and is not evidence of physical-unit concurrency safety.
-The Django integration still needs equipment/category mapping, earlier-history queries,
-same-shop eligibility, combined-stock checks, cold-start/model-failure popularity fallback,
-and explicit priced customer additions followed by quote revalidation.
+## Django integration
+
+On a valid, available package/date quote, `recommend_addons` selects active allowed
+same-shop extras, excludes selected/included equipment types and checks stock. It
+uses an explicit equipment-name/category vocabulary, accepted historical equipment
+names and Completed event timestamps strictly earlier than the request. A completed
+status without a completion event does not invent history. Shounak's return service
+must write `BookingEvent(action="Completed")` when real completion is implemented.
+
+Returning customers use the saved classifier. Cold starts, missing/incompatible models,
+unsupported vocabulary or inference failures use earlier completed extra-choice counts
+by category/equipment, then overall equipment counts. Unlike the offline rate baseline,
+the runtime fallback does not invent offer denominators: the live schema does not yet
+store unselected offers. With no historical counts it uses stable catalogue order and
+the page makes no popularity or prediction claim. No raw CSV is read during requests.
+
+The ranked list is capped at three and checked cumulatively with existing selections.
+Prices are visible; Add to quote explicitly adds one extra and revalidates the normal
+quote. It does not create a booking/payment. Normal signed checkout still rechecks the
+full choice set. No eligible extras hides the panel; browsing/search are unchanged.
+
+The loader uses a fixed settings path, reviewed SHA-256, schema/classes and exact
+Python/package versions. Successful loads are cached for the process; restart Django
+after a reviewed model update and update `ML01_MODEL_SHA256` with its new digest.
+The model artifact and its offline results were not changed by runtime integration.
+
+```bash
+kitlab/venv/bin/python -m pip install -r kitlab/requirements.txt
+kitlab/venv/bin/python kitlab/kitlabproj/manage.py test storefront.test_recommendations
+```
+
+The example assumes the local environment is `kitlab/venv/`; adapt that executable
+path to an existing team environment. All 253 app tests and seven offline feature tests
+pass. The trained path and guest fallback were also checked in a real browser against
+an isolated test database, including an explicit extra changing $120 to $150 without
+creating another booking or payment. No production collection/return was fabricated.

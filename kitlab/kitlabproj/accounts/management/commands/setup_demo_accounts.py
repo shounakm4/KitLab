@@ -1,0 +1,56 @@
+import json
+from pathlib import Path
+
+from django.contrib.auth import authenticate, get_user_model
+from django.contrib.auth.models import Group
+from django.contrib.auth.password_validation import validate_password
+from django.core.management.base import BaseCommand, CommandError
+from django.db import transaction
+
+from accounts.access import PLATFORM_EMPLOYEES
+from inventory.models import Shop
+
+
+DEMO_ROLES = {
+    "kitlab_demo_customer": "customer", "kitlab_demo_customer_1": "customer", "kitlab_demo_customer_2": "customer",
+    "kitlab_demo_owner_bright": "owner", "kitlab_demo_owner_party": "owner", "kitlab_demo_owner_sound": "owner",
+    "kitlab_demo_employee_1": "employee", "kitlab_demo_employee_2": "employee",
+}
+
+
+class Command(BaseCommand):
+    help = "Set up eight local demo logins from a private JSON file; never overwrite a different usable password."
+
+    def add_arguments(self, parser):
+        # credentials stay outside source control rather than appearing in command arguments
+        parser.add_argument("--credentials", type=Path, required=True)
+
+    def handle(self, *args, **options):
+        # every account succeeds together or all changes are rolled back
+        try:
+            rows = json.loads(options["credentials"].read_text())["accounts"]
+            if len(rows) != len(DEMO_ROLES) or {row["username"]: row["role"] for row in rows} != DEMO_ROLES:
+                raise ValueError("Provide exactly the eight agreed demo usernames and roles.")
+            with transaction.atomic():
+                for row in rows:
+                    username, password, role = row["username"], row["password"], row["role"]
+                    user, created = get_user_model().objects.get_or_create(username=username,
+                        defaults={"email": username + "@example.test"})
+                    if not user.is_active or user.is_staff or user.is_superuser:
+                        raise ValueError(username + ": unexpected privileges")
+                    if role == "employee" and created:
+                        group, _ = Group.objects.get_or_create(name=PLATFORM_EMPLOYEES)
+                        user.groups.add(group)
+                    expected_groups = {PLATFORM_EMPLOYEES} if role == "employee" else set()
+                    groups = set(user.groups.values_list("name", flat=True))
+                    if groups != expected_groups or Shop.objects.filter(owner=user).exists() != (role == "owner"):
+                        raise ValueError(username + ": role differs; check seed setup")
+                    if created or not user.has_usable_password():
+                        validate_password(password, user=user)
+                        user.set_password(password)
+                        user.save(update_fields=["password"])
+                    if authenticate(username=username, password=password) is None:
+                        raise ValueError(username + ": existing password differs; no accounts changed")
+        except (ValueError, KeyError, TypeError, OSError) as error:
+            raise CommandError(str(error)) from error
+        self.stdout.write(self.style.SUCCESS("All eight demo accounts verified; existing matching passwords retained."))
