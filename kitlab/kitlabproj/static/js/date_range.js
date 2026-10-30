@@ -14,8 +14,7 @@ function todayString() {
   return now.getFullYear() + "-" + month + "-" + day;
 }
 
-// the quote form gets its earliest date from django in singapore time
-// the catalogue still uses today's date until its date filter is connected
+// both forms get their earliest date from django in singapore time
 const earliestStart = startInput ? startInput.min || todayString() : todayString();
 
 function updateLimits(clearInvalidEnd) {
@@ -44,18 +43,7 @@ if (startInput && endInput) {
 const availabilityNotification = document.getElementById("availability-notification");
 const dismissAvailability = document.getElementById("dismiss-availability");
 if (availabilityNotification && dismissAvailability) {
-  // leave the result visible for four seconds, then fade it out over one second
-  setTimeout(function () {
-    availabilityNotification.classList.add("is-fading");
-    setTimeout(function () {
-      availabilityNotification.hidden = true;
-      // keep keyboard focus on the page if the close button was being used
-      if (document.activeElement === dismissAvailability) {
-        document.querySelector(".quote-form button[type='submit']").focus();
-      }
-    }, 1000);
-  }, 4000);
-
+  // keep the result available until the customer dismisses it or changes choices
   dismissAvailability.addEventListener("click", function () {
     availabilityNotification.hidden = true;
     document.querySelector(".quote-form button[type='submit']").focus();

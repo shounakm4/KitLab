@@ -9,6 +9,7 @@
   <p class="eyebrow">Event equipment rentals</p>
   <h1>Browse kits for your next event</h1>
   <p class="intro">Pick a ready-made kit from a local shop and collect it on the day.</p>
+  {% include "partials/form_errors.html" with form=filter_form %}
 
   {# the form sends the choices in the web address, for example ?category=karaoke #}
   {# each box shows what the customer chose last time, so the filters do not reset #}
@@ -43,7 +44,7 @@
       {{ filter_form.end.errors }}
     </div>
     <div class="field">
-      <label for="id_max_price">Max price ($)</label>
+      <label for="id_max_price">Max base price ($)</label>
       {{ filter_form.max_price }}
       {{ filter_form.max_price.errors }}
     </div>
@@ -68,7 +69,7 @@
       {# empty runs when the list has no kits, so the customer sees a message and a way out #}
       <div class="empty-state">
         <strong>No kits match your filters</strong>
-        <p>Try a different category or a higher price, or start again.</p>
+        <p>Try different dates, a different category or a higher price, or start again.</p>
         <a class="button button-secondary" href="{% url 'home' %}">Clear filters</a>
       </div>
     {% endfor %}
