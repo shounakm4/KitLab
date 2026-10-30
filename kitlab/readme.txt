@@ -27,6 +27,12 @@ payment together. Sign in as a Customer to use checkout and My Bookings.
 Eligible customer cancellation and full simulated refunds are implemented.
 Collected-rental extensions are implemented with a strict 17:00 Singapore cutoff.
 Completion earnings are not implemented.
+Booking support is available from each customer's booking detail, including
+cancelled/completed history. Run migrate for storefront 0005 after pulling.
+Customers submit a subject/description and see Open/Resolved status and replies.
+Platform employees use /employee/support/ to respond and resolve a case once.
+Support itself changes no rental, stock or money records. Employee cancellation
+and completion earnings remain separate teammate work.
 The development server is for local use.
 
 PAR02 partner inventory

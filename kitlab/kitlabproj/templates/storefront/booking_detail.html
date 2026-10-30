@@ -113,9 +113,14 @@
         {% endif %}
       </section>
       <section class="card">
+        <h2>Booking support</h2>
+        <p>Report a booking issue and view the platform's response.</p>
+        <a class="button button-secondary full-width" href="{% url 'booking_support' booking.reference %}">Get booking support</a>
+      </section>
+      <section class="card">
         <h2>Accepted terms</h2>
         <p>{{ booking.rental_terms }}</p>
-        <small>Extensions require a collected rental and free equipment. Support actions are not available yet.</small>
+        <small>Extensions require a collected rental and free equipment.</small>
       </section>
     </aside>
   </div>
