@@ -29,13 +29,14 @@ def _no_shop(request):
 @login_required(login_url="inventory:login")
 @require_http_methods(["GET"])
 def dashboard(request):
+    from .rental_status import units_with_rental_status
     shop = _owner_shop(request)
     if shop is None:
         return _no_shop(request)
     return render(request, "inventory/dashboard.html", {
         "shop": shop,
         "equipment_types": shop.equipment_types.all(),
-        "units": shop.units.select_related("equipment_type").all(),
+        "units": units_with_rental_status(shop),
         "packages": shop.packages.all(),
         "addons": shop.addons.select_related("equipment_type").all(),
     })
@@ -334,6 +335,8 @@ def partner_bookings(request):
 def partner_packing(request, reference):
     from storefront.models import Booking
     from .preparation import packing_details
+    from .handover import collection_options
+    from .forms import CollectionForm
 
     shop = _owner_shop(request)
     if shop is None:
@@ -341,4 +344,56 @@ def partner_packing(request, reference):
     booking = get_object_or_404(Booking, shop=shop, reference=reference, confirmation_key__isnull=False)
     return render(request, "inventory/booking_packing.html", {
         "shop": shop, "booking": booking, **packing_details(booking),
+        "collection": collection_options(booking), "collection_form": CollectionForm(),
+        "return_record": getattr(booking, "return_record", None),
+        "events": booking.events.select_related("performed_by").all(),
     })
+
+
+# accept a handover only through a protected post
+@login_required(login_url="inventory:login")
+@require_http_methods(["POST"])
+def partner_collect(request, reference):
+    from storefront.booking_service import BookingError
+    from .forms import CollectionForm
+    from .handover import collect_booking, owned_booking
+    booking = owned_booking(request.user, reference)
+    form = CollectionForm(request.POST)
+    if form.is_valid():
+        try:
+            collect_booking(request.user, reference, confirmed=form.cleaned_data["confirm_handover"])
+        except BookingError as error:
+            form.add_error(None, str(error))
+        else:
+            return redirect("inventory:partner_packing", reference=reference)
+    return render(request, "inventory/handover.html", {"shop": booking.shop, "booking": booking,
+        "form": form, "title": "Record collection", "button_label": "Record collection"}, status=400)
+
+
+# show the whole-kit inspection form and save all results together
+@login_required(login_url="inventory:login")
+@require_http_methods(["GET", "POST"])
+def partner_return(request, reference):
+    from storefront.booking_service import BookingError
+    from .forms import KitReturnForm
+    from .handover import owned_booking, return_kit
+    booking = owned_booking(request.user, reference)
+    record = getattr(booking, "return_record", None)
+    if request.method == "GET" and record:
+        return redirect("inventory:partner_packing", reference=reference)
+    form = KitReturnForm(request.POST if request.method == "POST" else None, booking=booking)
+    if booking.status != "Collected" and not record:
+        form = KitReturnForm({}, booking=booking)
+        form.add_error(None, "Only a collected rental can be returned.")
+        return render(request, "inventory/handover.html", {"shop": booking.shop, "booking": booking,
+            "form": form, "title": "Return entire kit", "button_label": "Record whole-kit return"}, status=400)
+    if request.method == "POST" and form.is_valid():
+        try:
+            return_kit(request.user, reference, form.inspection_data(), confirmed=form.cleaned_data["confirm_return"])
+        except BookingError as error:
+            form.add_error(None, str(error))
+        else:
+            return redirect("inventory:partner_packing", reference=reference)
+    return render(request, "inventory/handover.html", {"shop": booking.shop, "booking": booking,
+        "form": form, "title": "Return entire kit", "button_label": "Record whole-kit return"},
+        status=400 if request.method == "POST" else 200)

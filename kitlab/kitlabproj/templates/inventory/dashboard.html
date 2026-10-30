@@ -59,10 +59,10 @@
         <div class="inventory-table-wrap" role="region" aria-labelledby="units-heading" tabindex="0">
           <table class="inventory-table">
             <caption class="visually-hidden">Your shop's physical equipment units</caption>
-            <thead><tr><th scope="col">Unit code</th><th scope="col">Equipment type</th><th scope="col">State</th><th scope="col">Action</th></tr></thead>
+            <thead><tr><th scope="col">Unit code</th><th scope="col">Equipment type</th><th scope="col">Condition</th><th scope="col">Rental activity</th><th scope="col">Action</th></tr></thead>
             <tbody>
               {% for unit in units %}
-                <tr><th scope="row">{{ unit.code }}</th><td>{{ unit.equipment_type.name }}</td><td><span class="badge">{{ unit.get_state_display }}</span></td><td><a href="{% url 'inventory:unit_edit' unit.pk %}">Edit <span class="visually-hidden">{{ unit.code }}</span></a></td></tr>
+                <tr><th scope="row">{{ unit.code }}</th><td>{{ unit.equipment_type.name }}</td><td><span class="badge">{{ unit.get_state_display }}</span></td><td><span class="badge">{{ unit.rental_status }}</span>{% if unit.rental_overdue %} <strong>Overdue</strong>{% endif %}{% if unit.next_reserved_date %}<br><small>Reserved from {{ unit.next_reserved_date|date:"j M Y" }}</small>{% endif %}</td><td><a href="{% url 'inventory:unit_edit' unit.pk %}">Edit <span class="visually-hidden">{{ unit.code }}</span></a></td></tr>
               {% endfor %}
             </tbody>
           </table>
@@ -70,7 +70,7 @@
       {% else %}
         <p>No physical units yet. Once a type exists, add and label each item separately.</p>
       {% endif %}
-      <p class="inventory-note">Keep units and their history: use Maintenance or Retired instead of deleting. Active units are checked against dated reservations and overdue rentals when a quote is requested.</p>
+      <p class="inventory-note">Keep units and their history: use Maintenance or Retired instead of deleting. Rental activity is calculated now: Rented means physically out; Reserved includes current and future reservations; Available means no remaining reservation. Units in Maintenance or Retired are Unavailable when they are not physically out. Overdue is a separate flag. Use the date availability check for a particular rental period.</p>
     </section>
 
     <section class="card" aria-labelledby="kits-heading">

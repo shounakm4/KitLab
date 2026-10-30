@@ -219,3 +219,35 @@ class ListingModeration(CheckedModel):
 
     class Meta:
         ordering = ["-created_at", "-pk"]
+
+
+class KitReturn(CheckedModel):
+    # one return confirms that every assigned item, including extras, came back
+    booking = models.OneToOneField("storefront.Booking", on_delete=models.RESTRICT, related_name="return_record")
+    performed_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.RESTRICT)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    def clean(self):
+        if self.booking_id and self.performed_by_id:
+            if self.booking.shop.owner_id != self.performed_by_id:
+                raise ValidationError("Only the shop owner can record this return.")
+            if self._state.adding and self.booking.status != "Collected":
+                raise ValidationError("Only collected rentals can be returned.")
+
+
+class UnitInspection(CheckedModel):
+    # each physical item keeps its own condition and notes within the whole-kit return
+    kit_return = models.ForeignKey(KitReturn, on_delete=models.RESTRICT, related_name="inspections")
+    allocation = models.OneToOneField(UnitAllocation, on_delete=models.RESTRICT, related_name="inspection")
+    condition = models.CharField(max_length=7, choices=[("Good", "Good"), ("Damaged", "Damaged")])
+    notes = models.CharField(max_length=1000, blank=True)
+
+    class Meta:
+        ordering = ["allocation_id"]
+
+    def clean(self):
+        if self.kit_return_id and self.allocation_id:
+            if self.allocation.booking_id != self.kit_return.booking_id:
+                raise ValidationError("Inspect only units allocated to this returned kit.")
+        if self.condition == "Damaged" and not self.notes.strip():
+            raise ValidationError({"notes": "Describe the damage."})

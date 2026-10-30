@@ -13,6 +13,7 @@ from .booking_service import BookingError, confirm_booking, prepare_review, read
 from .cancellation_service import cancel_booking, cancellation_options
 from .extension_service import owned_rental, extension_options, prepare_extension_review, read_extension_review, confirm_extension
 from .quote import count_rental_days, get_quote
+from .recommendations import recommend_addons
 
 
 def published_packages():
@@ -72,16 +73,22 @@ def package_detail(request, package_id):
 
 
 def quote_context(request, package):
+    # the suggestion button submits the same form, then adds just one validated extra
+    choices_data = request.GET.copy()
+    suggested = choices_data.get("suggested_addon")
+    if suggested and suggested not in choices_data.getlist("addon"):
+        choices_data.appendlist("addon", suggested)
     # month navigation keeps unfinished choices without submitting a quote
     browsing = request.GET.get("browse_calendar") == "1"
     initial = {
         "start": request.GET.get("start", ""), "end": request.GET.get("end", ""),
-        "addon": request.GET.getlist("addon"),
+        "addon": choices_data.getlist("addon"),
     }
-    data = request.GET if request.GET and not browsing else None
+    data = choices_data if request.GET and not browsing else None
     form = QuoteForm(data, initial=initial, package=package)
     context = {
         "package": package, "form": form, "quote": None,
+        "recommendations": None,
         "calendar": rental_calendar(package, form.earliest_start,
             request.GET.get("calendar_month", ""), request.GET.get("start", "")),
     }
@@ -95,6 +102,8 @@ def quote_context(request, package):
             "quote": get_quote(package, start, end, addons),
             "start_date": start, "end_date": end, "quote_query": urlencode(choices),
         })
+        if context["quote"]["available"]:
+            context["recommendations"] = recommend_addons(package, start, end, addons, request.user)
     return context
 
 
