@@ -8,6 +8,7 @@
 {% block content %}
   {# url builds the address from the name we gave it in urls.py #}
   <a class="back-link" href="{% url 'home' %}">&larr; Back to kits</a>
+  {% include "partials/form_errors.html" %}
 
   <div class="detail-grid">
     <div>
@@ -148,7 +149,7 @@
             {% endfor %}
           </fieldset>
         {% endif %}
-        {{ form.addon.errors }}
+        <div id="addon-errors" tabindex="-1">{{ form.addon.errors }}</div>
 
         <div class="quote-actions">
           <button class="button full-width" type="submit">Check availability</button>
