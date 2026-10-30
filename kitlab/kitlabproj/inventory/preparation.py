@@ -1,3 +1,4 @@
+# check accepted booking requirements before packing or extending a rental
 """Read-only checks for packing and the future extension transaction."""
 from datetime import datetime, time, timedelta
 

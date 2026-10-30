@@ -1,3 +1,4 @@
+# let trusted employees find support cases and save a final reply
 from django import forms
 from django.contrib.auth.decorators import login_required
 from django.core.paginator import Paginator
@@ -10,15 +11,18 @@ from storefront.support_service import resolve_case
 from .access import require_employee
 
 
+# allow only the supported support-case status filters
 class SupportFilterForm(forms.Form):
     status = forms.ChoiceField(required=False, choices=[("", "All cases"), ("Open", "Open"), ("Resolved", "Resolved")])
 
 
+# require a short final response that the customer can read
 class SupportResponseForm(forms.Form):
     response = forms.CharField(max_length=4000, widget=forms.Textarea(attrs={"rows": 6}),
         label="Response and resolution", help_text="Explain the outcome. This reply will be visible to the customer.")
 
 
+# show employees a filtered and paginated support queue
 @login_required
 @require_GET
 def support_list(request):
@@ -33,6 +37,7 @@ def support_list(request):
     return render(request, "accounts/support_list.html", {"form": form, "page": page})
 
 
+# show one case and accept a checked final employee reply
 @login_required
 @require_http_methods(["GET", "POST"])
 def support_detail(request, case_id):

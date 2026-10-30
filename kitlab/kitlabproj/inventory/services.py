@@ -1,3 +1,4 @@
+# check shared stock for the whole rental period before assigning exact units
 from datetime import date, datetime, time
 
 from django.utils import timezone
@@ -37,7 +38,9 @@ class AvailabilityChecker:
         ).select_related("booking__return_record"))
         self.now = timezone.now()
 
+    # combine kit and extra quantities, then find units free for every requested day
     def check(self, start_date, end_date, addons=None):
+        # return a shortage result without assigning or changing any equipment
         def refused(reason, shortages=None):
             return {"available": False, "reason": reason, "unit_ids_by_type": {}, "shortages": shortages or []}
 

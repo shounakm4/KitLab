@@ -1,3 +1,4 @@
+# check partner forms and limit their choices to the owned shop or booking
 from django import forms
 
 from .models import AddOn, EquipmentType, EquipmentUnit, Package, PackageComponent, Shop
@@ -11,6 +12,7 @@ HISTORY_PROTECTION = (
 
 # choose which shop details the owner can edit
 class ShopForm(forms.ModelForm):
+    # choose the model and fields shown by this form
     class Meta:
         model = Shop
         # Owner and approval are intentionally never accepted from a browser.
@@ -20,6 +22,7 @@ class ShopForm(forms.ModelForm):
 
 # collect the name and description of an equipment type
 class EquipmentTypeForm(forms.ModelForm):
+    # choose the model and fields shown by this form
     class Meta:
         model = EquipmentType
         fields = ["name", "description"]
@@ -28,6 +31,7 @@ class EquipmentTypeForm(forms.ModelForm):
 
 # collect details for one physical item
 class EquipmentUnitForm(forms.ModelForm):
+    # choose the model and fields shown by this form
     class Meta:
         model = EquipmentUnit
         fields = ["equipment_type", "code", "state", "notes"]
@@ -59,6 +63,7 @@ class EquipmentUnitForm(forms.ModelForm):
 
 # collect a kit's details and daily price
 class PackageForm(forms.ModelForm):
+    # choose the model and fields shown by this form
     class Meta:
         model = Package
         # Publication is a separate POST action after components have been saved.
@@ -81,6 +86,7 @@ class PackageForm(forms.ModelForm):
 
 # collect the equipment type and quantity needed by a kit
 class PackageComponentForm(forms.ModelForm):
+    # choose the model and fields shown by this form
     class Meta:
         model = PackageComponent
         fields = ["equipment_type", "quantity"]
@@ -102,6 +108,7 @@ class PackageComponentForm(forms.ModelForm):
 
 # collect an extra's equipment, quantity and daily price
 class AddOnForm(forms.ModelForm):
+    # choose the model and fields shown by this form
     class Meta:
         model = AddOn
         fields = ["name", "description", "equipment_type", "quantity", "price", "is_active"]
@@ -153,15 +160,18 @@ class PackageAddOnsForm(forms.Form):
         return cleaned
 
 
+# carry the version number used to reject a stale application form
 class ApplicationRevisionForm(forms.Form):
     revision = forms.IntegerField(min_value=1, widget=forms.HiddenInput)
 
 
+# require a review outcome, reason and matching application version
 class ApprovalDecisionForm(ApplicationRevisionForm):
     outcome = forms.ChoiceField(choices=[("Approved", "Approve"), ("Rejected", "Reject")])
     reason = forms.CharField(max_length=1000, widget=forms.Textarea(attrs={"rows": 4}))
 
 
+# check the status and shop search used in the application queue
 class PartnerReviewFilterForm(forms.Form):
     status = forms.ChoiceField(required=False, choices=[("", "All statuses")] + Shop.APPROVAL_STATES)
     shop = forms.CharField(required=False, max_length=120, label="Shop name")
@@ -187,6 +197,7 @@ class PartnerBookingFilterForm(forms.Form):
         return data
 
 
+# require the owner to confirm that every reserved item is being handed over
 class CollectionForm(forms.Form):
     confirm_handover = forms.BooleanField(label="All allocated kit and add-on units are available and being handed over")
 
@@ -195,6 +206,7 @@ class KitReturnForm(forms.Form):
     # field names contain allocation IDs, but the allowed set comes from the owned booking
     confirm_return = forms.BooleanField(label="The entire kit and every add-on have been returned")
 
+    # make one condition and notes field for every unit allocated to this booking
     def __init__(self, *args, booking, **kwargs):
         super().__init__(*args, **kwargs)
         self.allocations = list(booking.allocations.select_related("unit").order_by("unit__code"))
@@ -204,6 +216,7 @@ class KitReturnForm(forms.Form):
             self.fields[f"notes_{allocation.pk}"] = forms.CharField(label=f"{allocation.unit.code} inspection notes",
                 max_length=1000, required=False, widget=forms.Textarea(attrs={"rows": 2}))
 
+    # require an explanation whenever an inspected unit is marked damaged
     def clean(self):
         data = super().clean()
         for allocation in self.allocations:
@@ -212,6 +225,7 @@ class KitReturnForm(forms.Form):
         # stale pages cannot silently omit units added to the allocation set
         return data
 
+    # group the checked condition and notes under each allocated unit id
     def inspection_data(self):
         return {a.pk: {"condition": self.cleaned_data[f"condition_{a.pk}"],
             "notes": self.cleaned_data[f"notes_{a.pk}"]} for a in self.allocations}

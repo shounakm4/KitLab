@@ -1,3 +1,4 @@
+# handle partner pages while keeping every record inside the signed-in owners shop
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import ValidationError
 from django.db import IntegrityError, transaction

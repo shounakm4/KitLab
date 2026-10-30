@@ -1,3 +1,4 @@
+# check handover with fictional records and isolated test data
 from concurrent.futures import ThreadPoolExecutor
 from datetime import date, datetime
 from threading import Barrier
@@ -277,6 +278,7 @@ class HandoverTests(CatalogueDataTests):
 
     # trace each calculated label through the rental lifecycle
     def test_derived_status_tracks_future_reservation_rental_return_and_overdue(self):
+        # read calculated activity labels for only this bookings allocated units
         def assigned(moment):
             units = units_with_rental_status(self.movie.shop, datetime.fromisoformat(moment))
             ids = set(self.booking.allocations.values_list('unit_id', flat=True))
@@ -315,6 +317,7 @@ class HandoverRaceTests(TransactionTestCase):
         data = {a.pk: {'condition': 'Good', 'notes': ''} for a in booking.allocations.all()}
         for returning in [False, True]:
             barrier = Barrier(2)
+            # run one competing request with its own database connection
             def attempt(_):
                 close_old_connections()
                 try:

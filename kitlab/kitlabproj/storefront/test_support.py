@@ -1,3 +1,4 @@
+# check support with fictional records and isolated test data
 from datetime import datetime
 from concurrent.futures import ThreadPoolExecutor
 from datetime import date
@@ -22,7 +23,9 @@ from .support_service import open_case, resolve_case
 from .tests import CatalogueDataTests
 
 
+# group the checks for support tests
 class SupportTests(CatalogueDataTests):
+    # prepare fictional records so each check starts from a known situation
     def setUp(self):
         super().setUp()
         self.customer = self.reservation.customer
@@ -35,12 +38,15 @@ class SupportTests(CatalogueDataTests):
         self.employee.groups.add(Group.objects.get_or_create(name=PLATFORM_EMPLOYEES)[0])
         self.data = {"request_key": str(uuid4()), "subject": "Collection question", "description": "Where should I collect the kit?"}
 
+    # open the fictional customers support issue through the normal service
     def create_case(self):
         return open_case(self.customer, self.booking.reference, self.data)
 
+    # build the customer address for this bookings support case
     def case_url(self, case):
         return reverse("support_detail", args=[self.booking.reference, case.pk])
 
+    # build the employee address for the same support case
     def employee_url(self, case):
         return reverse("employee_support_detail", args=[case.pk])
 
@@ -55,11 +61,13 @@ class SupportTests(CatalogueDataTests):
             "events": list(BookingEvent.objects.values()),
         }
 
+    # check: get writes nothing and booking links to support
     def test_get_writes_nothing_and_booking_links_to_support(self):
         self.assertContains(self.client.get(reverse("booking_detail", args=[self.booking.reference])), self.url)
         self.assertContains(self.client.get(self.url), "No support requests")
         self.assertEqual(SupportCase.objects.count(), 0)
 
+    # check: submit redirects to open case and ignores forged fields
     def test_submit_redirects_to_open_case_and_ignores_forged_fields(self):
         data = {**self.data, "status": "Resolved", "response": "Forged", "resolved_by": self.customer.pk,
             "booking": self.reservation.pk}
@@ -70,6 +78,7 @@ class SupportTests(CatalogueDataTests):
         self.assertEqual((case.status, case.response, case.resolved_by, case.resolved_at), ("Open", "", None, None))
         self.assertContains(self.client.get(self.case_url(case)), "awaiting a platform response")
 
+    # check: blank oversized and invalid key inputs are rejected
     def test_blank_oversized_and_invalid_key_inputs_are_rejected(self):
         for field, value in [("subject", " "), ("description", "\n\t"), ("subject", "a" * 121),
                 ("description", "a" * 4001), ("request_key", "invalid"), ("request_key", "")]:
@@ -79,6 +88,7 @@ class SupportTests(CatalogueDataTests):
                 self.assertTrue(result.context["form"].errors)
                 self.assertEqual(SupportCase.objects.count(), 0)
 
+    # check: duplicate submission reuses case and changed retry is rejected
     def test_duplicate_submission_reuses_case_and_changed_retry_is_rejected(self):
         first = self.create_case()
         self.assertRedirects(self.client.post(self.url, self.data), self.case_url(first))
@@ -90,6 +100,7 @@ class SupportTests(CatalogueDataTests):
         self.client.post(self.url, {**self.data, "request_key": str(uuid4())})
         self.assertEqual(SupportCase.objects.count(), 2)
 
+    # check: foreign booking and case are private on get and post
     def test_foreign_booking_and_case_are_private_on_get_and_post(self):
         case = self.create_case()
         other = get_user_model().objects.create_user("other-support-customer")
@@ -103,6 +114,7 @@ class SupportTests(CatalogueDataTests):
         wrong_path = reverse("support_detail", args=[second.reference, case.pk])
         self.assertEqual(self.client.get(wrong_path).status_code, 404)
 
+    # check: anonymous partner applicant and employee cannot use customer support
     def test_anonymous_partner_applicant_and_employee_cannot_use_customer_support(self):
         self.client.logout()
         self.assertEqual(self.client.get(self.url).status_code, 302)
@@ -114,11 +126,13 @@ class SupportTests(CatalogueDataTests):
             self.assertEqual(self.client.post(self.url, self.data).status_code, 403)
         self.assertEqual(SupportCase.objects.count(), 0)
 
+    # check: stock only demo reservations are not supportable
     def test_stock_only_demo_reservations_are_not_supportable(self):
         url = reverse("booking_support", args=[self.reservation.reference])
         self.assertEqual(self.client.get(url).status_code, 404)
         self.assertEqual(self.client.post(url, self.data).status_code, 404)
 
+    # check: support available for cancelled and completed history
     def test_support_available_for_cancelled_and_completed_history(self):
         cancel_booking(self.customer, self.booking.reference, confirm_cancellation=True)
         self.assertEqual(self.client.post(self.url, self.data).status_code, 302)
@@ -127,6 +141,7 @@ class SupportTests(CatalogueDataTests):
         self.assertEqual(self.client.post(self.url, {**self.data, "request_key": str(uuid4())}).status_code, 302)
         self.assertEqual(SupportCase.objects.count(), 2)
 
+    # check: customer and partner cannot read or resolve employee cases
     def test_customer_and_partner_cannot_read_or_resolve_employee_cases(self):
         case = self.create_case()
         for user in [self.customer, self.movie.shop.owner]:
@@ -137,6 +152,7 @@ class SupportTests(CatalogueDataTests):
             with self.assertRaises(PermissionDenied):
                 resolve_case(user, case.pk, "Forged")
 
+    # check: employee response is visible with status and timestamps
     def test_employee_response_is_visible_with_status_and_timestamps(self):
         case = self.create_case()
         self.client.force_login(self.employee)
@@ -155,6 +171,7 @@ class SupportTests(CatalogueDataTests):
         self.assertContains(page, "Resolved")
         self.assertContains(page, "Singapore time")
 
+    # check: invalid response does not resolve and completed reply is immutable
     def test_invalid_response_does_not_resolve_and_completed_reply_is_immutable(self):
         case = self.create_case()
         self.client.force_login(self.employee)
@@ -173,12 +190,14 @@ class SupportTests(CatalogueDataTests):
         case.refresh_from_db()
         self.assertEqual(case.response, "Final outcome")
 
+    # check: support does not change money stock or booking history
     def test_support_does_not_change_money_stock_or_booking_history(self):
         before = self.money_and_stock()
         case = self.create_case()
         resolve_case(self.employee, case.pk, "Please follow the collection instructions.")
         self.assertEqual(self.money_and_stock(), before)
 
+    # check: customer and employee posts require csrf
     def test_customer_and_employee_posts_require_csrf(self):
         browser = Client(enforce_csrf_checks=True)
         browser.force_login(self.customer)
@@ -189,6 +208,7 @@ class SupportTests(CatalogueDataTests):
         case.refresh_from_db()
         self.assertEqual(case.status, "Open")
 
+    # check: issue and response are escaped
     def test_issue_and_response_are_escaped(self):
         self.data.update(subject="<script>alert(1)</script>", description="<img src=x onerror=alert(1)>")
         case = self.create_case()
@@ -198,6 +218,7 @@ class SupportTests(CatalogueDataTests):
         self.assertContains(result, "&lt;img")
         self.assertNotContains(result, "<script>response()")
 
+    # check: database rejects incomplete resolution and service checks fields
     def test_database_rejects_incomplete_resolution_and_service_checks_fields(self):
         case = self.create_case()
         with self.assertRaises(IntegrityError), transaction.atomic():
@@ -205,6 +226,7 @@ class SupportTests(CatalogueDataTests):
         with self.assertRaises(ValidationError):
             open_case(self.customer, self.booking.reference, {**self.data, "subject": " "})
 
+    # check: case list paginates and invalid employee filter is safe
     def test_case_list_paginates_and_invalid_employee_filter_is_safe(self):
         for i in range(11):
             open_case(self.customer, self.booking.reference, {**self.data, "request_key": str(uuid4()), "subject": f"Issue {i}"})
@@ -217,9 +239,11 @@ class SupportTests(CatalogueDataTests):
         self.assertTrue(result.context["form"].errors)
         self.assertEqual(len(result.context["page"]), 0)
 
+    # check: failed save rolls back submission and resolution
     def test_failed_save_rolls_back_submission_and_resolution(self):
         save = SupportCase.save
 
+        # raise a test error after saving so the surrounding rollback can be checked
         def fail_after_write(instance, *args, **kwargs):
             save(instance, *args, **kwargs)
             raise RuntimeError("Injected failure")
@@ -234,7 +258,9 @@ class SupportTests(CatalogueDataTests):
         self.assertEqual((case.status, case.response, case.resolved_by, case.resolved_at), ("Open", "", None, None))
 
 
+# group the checks for support race tests
 class SupportRaceTests(TransactionTestCase):
+    # check: concurrent submission and resolution keep one record
     def test_concurrent_submission_and_resolution_keep_one_record(self):
         load_demo_catalogue(date(2026, 10, 27))
         reservation = Booking.objects.get(reference="KITLAB-DEMO-001")
@@ -246,9 +272,11 @@ class SupportRaceTests(TransactionTestCase):
         employee.groups.add(Group.objects.get_or_create(name=PLATFORM_EMPLOYEES)[0])
         data = {"request_key": str(uuid4()), "subject": "Retry question", "description": "One issue, two requests."}
 
+        # run competing requests so duplicate or conflicting saves can be checked
         def race(operation):
             barrier = Barrier(2)
 
+            # run one competing request with its own database connection
             def attempt(index):
                 close_old_connections()
                 try:
@@ -268,7 +296,9 @@ class SupportRaceTests(TransactionTestCase):
         self.assertEqual(SupportCase.objects.get().status, "Resolved")
 
 
+# group the checks for customer journey tests
 class CustomerJourneyTests(CatalogueDataTests):
+    # check: customer checkout partner collection extension return and support
     def test_customer_checkout_partner_collection_extension_return_and_support(self):
         customer = self.reservation.customer
         owner = self.movie.shop.owner

@@ -1,3 +1,4 @@
+# handle account registration and send each role to its own workspace
 from django.contrib.auth import login
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.models import Group
@@ -10,6 +11,7 @@ from .forms import RegistrationForm
 from inventory.models import Shop
 
 
+# create an account and any applicant role together, then sign the user in
 @require_http_methods(["GET", "POST"])
 def register(request):
     if request.user.is_authenticated:
@@ -48,6 +50,7 @@ def register(request):
     return render(request, "accounts/register.html", context)
 
 
+# send employees and shop owners to their work area, or show the customer account page
 @login_required
 @require_http_methods(["GET"])
 def workspace(request):
@@ -59,6 +62,7 @@ def workspace(request):
     return render(request, "accounts/workspace.html", {"access": access})
 
 
+# check employee permission before showing the platform workspace
 @login_required
 @require_http_methods(["GET"])
 def employee(request):
