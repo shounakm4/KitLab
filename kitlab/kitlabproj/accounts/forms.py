@@ -1,3 +1,4 @@
+# check registration details before creating a customer or partner applicant
 from django import forms
 from django.contrib.auth import get_user_model
 from django.contrib.auth.forms import UserCreationForm
@@ -14,10 +15,12 @@ class RegistrationForm(UserCreationForm):
         help_text="Partner applications require separate platform approval.",
     )
 
+    # choose the model and fields shown by this form
     class Meta(UserCreationForm.Meta):
         model = get_user_model()
         fields = ["username", "email", "account_type", "password1", "password2"]
 
+    # normalize the email address and reject one that is already registered
     def clean_email(self):
         email = self.cleaned_data["email"].strip().lower()
         User = get_user_model()

@@ -1,3 +1,4 @@
+# build each calendar month from the same stock rules used by rental quotes
 import calendar
 from datetime import date, timedelta
 

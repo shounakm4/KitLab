@@ -1,3 +1,4 @@
+# show only the signed-in customers booking support forms and cases
 from uuid import uuid4
 
 from django.contrib.auth.decorators import login_required
@@ -11,6 +12,7 @@ from .forms import SupportForm
 from .support_service import open_case
 
 
+# check the owned purchase, accept a valid issue and list its existing support cases
 @login_required
 @require_http_methods(["GET", "POST"])
 def booking_support(request, reference):
@@ -27,6 +29,7 @@ def booking_support(request, reference):
     return render(request, "storefront/booking_support.html", {"booking": booking, "form": form, "page": page})
 
 
+# show one support case only when it belongs to this customers owned booking
 @login_required
 @require_GET
 def support_detail(request, reference, case_id):

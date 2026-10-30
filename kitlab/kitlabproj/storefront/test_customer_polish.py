@@ -1,3 +1,4 @@
+# check customer polish with fictional records and isolated test data
 from datetime import datetime
 from unittest.mock import patch
 
@@ -9,17 +10,21 @@ from .models import Booking, SupportCase
 from .tests import CatalogueDataTests
 
 
+# group the checks for customer polish tests
 class CustomerPolishTests(CatalogueDataTests):
+    # prepare fictional records so each check starts from a known situation
     def setUp(self):
         super().setUp()
         self.customer = self.reservation.customer
         self.client.force_login(self.customer)
 
+    # confirm a fictional purchase through the normal booking service
     def purchase(self):
         return confirm_booking(self.customer, self.movie.pk,
             prepare_review(self.customer, self.movie.pk, "2026-11-05", "2026-11-07", [self.light.pk])["review_token"],
             accept_terms=True)
 
+    # check: one day checkout has correct duration and server price
     def test_one_day_checkout_has_correct_duration_and_server_price(self):
         response = self.client.get(self.checkout_url, {"start": "2026-11-05", "end": "2026-11-05",
             "addon": [self.light.pk], "total": "0.01"})
@@ -27,6 +32,7 @@ class CustomerPolishTests(CatalogueDataTests):
         self.assertNotContains(response, "1 days")
         self.assertContains(response, "Confirm booking &middot; $50.00")
 
+    # check: catalogue errors link to fields and keep valid input
     def test_catalogue_errors_link_to_fields_and_keep_valid_input(self):
         response = self.client.get(reverse("home"), {"start": "2026-11-05", "max_price": "-1"})
         self.assertContains(response, 'id="form-errors"')
@@ -36,6 +42,7 @@ class CustomerPolishTests(CatalogueDataTests):
         self.assertContains(response, 'value="-1"')
         self.assertNotContains(response, "0 kits found")
 
+    # check: invalid extra has a real error target and no checkout
     def test_invalid_extra_has_a_real_error_target_and_no_checkout(self):
         response = self.client.get(self.detail_url, {**self.choices, "addon": self.bubble.pk})
         self.assertContains(response, 'href="#addon-errors"')
@@ -43,6 +50,7 @@ class CustomerPolishTests(CatalogueDataTests):
         self.assertContains(response, "Optional add-ons: Choose only")
         self.assertNotContains(response, "Review quote")
 
+    # check: returned then completed status is correct on both customer pages
     def test_returned_then_completed_status_is_correct_on_both_customer_pages(self):
         booking = self.purchase()
         with patch("django.utils.timezone.now", return_value=datetime.fromisoformat("2026-11-05T10:00:00+08:00")):
@@ -59,6 +67,7 @@ class CustomerPolishTests(CatalogueDataTests):
             self.assertContains(response, '<span class="badge">Completed</span>', html=True)
             self.assertNotContains(response, "Returned — awaiting completion")
 
+    # check: support errors keep issue and link to required field
     def test_support_errors_keep_issue_and_link_to_required_field(self):
         booking = self.purchase()
         url = reverse("booking_support", args=[booking.reference])
@@ -68,6 +77,7 @@ class CustomerPolishTests(CatalogueDataTests):
         self.assertContains(response, "Keep this issue text")
         self.assertEqual(SupportCase.objects.count(), 0)
 
+    # check: extension date error links to picker without changing booking
     def test_extension_date_error_links_to_picker_without_changing_booking(self):
         booking = self.purchase()
         booking.status = "Collected"
