@@ -62,6 +62,13 @@ class Booking(models.Model):
         return (self.end_date - self.start_date).days + 1
 
     @property
+    def display_status(self):
+        # a return awaits completion only while the rental is still collected
+        if self.status == "Collected" and getattr(self, "return_record", None) is not None:
+            return "Returned — awaiting completion"
+        return self.status
+
+    @property
     def cancellation_cutoff(self):
         # the rental policy follows the project's singapore timezone, not the browser clock
         return timezone.make_aware(datetime.combine(self.start_date, time(9)), timezone.get_default_timezone())
@@ -96,6 +103,37 @@ class Booking(models.Model):
 
     def __str__(self):
         return self.reference
+
+
+class SupportCase(CheckedModel):
+    # a case belongs to a purchase; resolving it never changes that purchase
+    booking = models.ForeignKey(Booking, on_delete=models.RESTRICT, related_name="support_cases")
+    request_key = models.UUIDField(default=uuid4)
+    subject = models.CharField(max_length=120)
+    description = models.TextField(max_length=4000)
+    status = models.CharField(max_length=8, choices=[("Open", "Open"), ("Resolved", "Resolved")], default="Open")
+    response = models.TextField(max_length=4000, blank=True)
+    resolved_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.RESTRICT, null=True, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    resolved_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        ordering = ["-created_at", "-pk"]
+        constraints = [
+            models.UniqueConstraint(fields=["booking", "request_key"], name="storefront_unique_support_request"),
+            models.CheckConstraint(condition=(
+                models.Q(status="Open", response="", resolved_by__isnull=True, resolved_at__isnull=True) |
+                (models.Q(status="Resolved", resolved_by__isnull=False, resolved_at__isnull=False) & ~models.Q(response=""))
+            ), name="storefront_support_resolution"),
+        ]
+
+    def clean(self):
+        if self.booking_id and not self.booking.confirmation_key:
+            raise ValidationError("Support is available only for customer purchases.")
+        if not self.subject.strip() or not self.description.strip():
+            raise ValidationError("Enter a subject and description.")
+        if self.status == "Resolved" and not self.response.strip():
+            raise ValidationError("Enter a response before resolving this case.")
 
 
 class BookingLine(CheckedModel):
