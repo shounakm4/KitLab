@@ -103,6 +103,14 @@ class CancellationForm(forms.Form):
     confirm_cancellation = forms.BooleanField(error_messages={"required": "Confirm that you want to cancel this booking."})
 
 
+class SupportForm(forms.Form):
+    # the same form key makes a double click or retry reuse the original case
+    request_key = forms.UUIDField(widget=forms.HiddenInput)
+    subject = forms.CharField(max_length=120)
+    description = forms.CharField(max_length=4000, widget=forms.Textarea(attrs={"rows": 6}),
+        help_text="Describe the booking issue. Do not include passwords or payment details.")
+
+
 class ExtensionForm(forms.Form):
     # the view supplies the current end date so this picker starts on the following day
     new_end = forms.DateField(label="New return date", input_formats=["%Y-%m-%d"],
