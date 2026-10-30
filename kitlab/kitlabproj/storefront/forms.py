@@ -43,7 +43,8 @@ class AddOnChoices(forms.ModelMultipleChoiceField):
 
 class QuoteForm(RentalDatesForm):
     addon = AddOnChoices(
-        queryset=AddOn.objects.none(), required=False, widget=forms.CheckboxSelectMultiple,
+        label="Optional add-ons", queryset=AddOn.objects.none(), required=False,
+        widget=forms.CheckboxSelectMultiple(attrs={"aria-describedby": "addon-errors"}),
         error_messages={
             "invalid_choice": "Choose only the add-ons listed for this kit.",
             "invalid_pk_value": "Choose only the add-ons listed for this kit.",
@@ -68,8 +69,8 @@ class QuoteForm(RentalDatesForm):
 
 
 class CatalogueFilterForm(RentalDatesForm):
-    category = forms.CharField(required=False, max_length=80)
-    shop = forms.CharField(required=False, max_length=120)
+    category = forms.CharField(required=False, max_length=80, widget=forms.TextInput(attrs={"id": "category"}))
+    shop = forms.CharField(required=False, max_length=120, widget=forms.TextInput(attrs={"id": "shop"}))
     max_price = forms.DecimalField(
         required=False, max_digits=8, decimal_places=2, min_value=0,
         widget=forms.NumberInput(attrs={"min": "0", "step": "0.01"}),

@@ -76,7 +76,7 @@ if (rentalCalendar) {
   });
 
   // editing a selection makes the old quote stale, so ask for a fresh check
-  calendarForm.addEventListener("change", function () {
+  function invalidateQuote() {
     const oldQuote = document.querySelector(".quote-result");
     const oldNotification = document.getElementById("availability-notification");
     if (oldQuote) oldQuote.hidden = true;
@@ -86,6 +86,8 @@ if (rentalCalendar) {
     const refreshMessage = document.getElementById("suggestions-stale");
     if (suggestions) suggestions.hidden = true;
     if (refreshMessage) refreshMessage.hidden = false;
-  });
+  }
+  calendarForm.addEventListener("input", invalidateQuote);
+  calendarForm.addEventListener("change", invalidateQuote);
   showSelection();
 }

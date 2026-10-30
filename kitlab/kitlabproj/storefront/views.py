@@ -163,7 +163,7 @@ def checkout(request, package_id):
 def booking_list(request):
     require_customer(request.user)
     # stock-only seed reservations have no purchase key, so they are not customer orders
-    bookings = Booking.objects.filter(customer=request.user, confirmation_key__isnull=False).order_by("-created_at", "-pk")
+    bookings = Booking.objects.filter(customer=request.user, confirmation_key__isnull=False).select_related("return_record").order_by("-created_at", "-pk")
     return render(request, "storefront/booking_list.html", {"bookings": bookings})
 
 
@@ -172,7 +172,7 @@ def booking_list(request):
 def booking_detail(request, reference):
     require_customer(request.user)
     # ownership is in the database lookup, a guessed reference cannot bypass it
-    booking = get_object_or_404(Booking.objects.filter(customer=request.user, confirmation_key__isnull=False)
+    booking = get_object_or_404(Booking.objects.filter(customer=request.user, confirmation_key__isnull=False).select_related("return_record")
         .prefetch_related("lines__requirements", "events__performed_by", "payments__refund", "allocations__unit", "extensions"), reference=reference)
     return render(request, "storefront/booking_detail.html", {
         "booking": booking, "cancellation": cancellation_options(booking), "extension": extension_options(booking),

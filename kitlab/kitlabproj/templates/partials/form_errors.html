@@ -1,0 +1,17 @@
+{# link each error to the field that needs correcting; inline errors remain too #}
+{% if form.errors %}
+  <section class="error-summary" id="form-errors" tabindex="-1" aria-labelledby="form-errors-title">
+    <h2 id="form-errors-title">Please check your entries</h2>
+    {{ form.non_field_errors }}
+    <ul>
+      {% for field in form.visible_fields %}
+        {% for error in field.errors %}
+          <li><a href="#{% if field.id_for_label %}{{ field.id_for_label }}{% else %}addon-errors{% endif %}">{{ field.label }}: {{ error }}</a></li>
+        {% endfor %}
+      {% endfor %}
+    </ul>
+    {% for field in form.hidden_fields %}
+      {% if field.errors %}<p>This form has expired or is incomplete. Reload the page and try again.</p>{% endif %}
+    {% endfor %}
+  </section>
+{% endif %}
