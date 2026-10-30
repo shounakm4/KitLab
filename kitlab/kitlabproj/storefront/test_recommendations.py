@@ -60,6 +60,32 @@ class RecommendationTests(CatalogueDataTests):
         self.assertIn(extra.pk, self.ids(self.suggestions()))
         self.assertNotIn(extra.pk, self.ids(self.suggestions([self.light])))
 
+    # spare stock does not make an already included type a useful recommendation
+    def test_base_equipment_type_is_excluded_even_with_spare_units(self):
+        kind = self.movie.components.get(equipment_type__name="Full HD projector").equipment_type
+        EquipmentUnit.objects.create(shop=self.movie.shop, equipment_type=kind, code="SPARE-PROJECTOR")
+        extra = AddOn.objects.create(shop=self.movie.shop, equipment_type=kind,
+            name="Extra projector", price=Decimal("1.00"), quantity=1)
+        PackageAddOn.objects.create(package=self.movie, addon=extra)
+        self.assertNotIn(extra.pk, self.ids(self.suggestions()))
+
+    # exclude another extra of an already selected type even when both would fit
+    def test_selected_equipment_type_is_excluded_even_with_spare_units(self):
+        EquipmentUnit.objects.create(shop=self.movie.shop, equipment_type=self.light.equipment_type, code="SPARE-LIGHT")
+        extra = AddOn.objects.create(shop=self.movie.shop, equipment_type=self.light.equipment_type,
+            name="One more light", price=Decimal("1.00"), quantity=1)
+        PackageAddOn.objects.create(package=self.movie, addon=extra)
+        self.assertNotIn(extra.pk, self.ids(self.suggestions([self.light])))
+
+    # an empty recommendation panel must not stop the ordinary quote flow
+    def test_no_eligible_extras_hides_panel_but_keeps_quote(self):
+        self.movie.addons.update(is_active=False)
+        response = self.client.get(self.detail_url, {"start": "2026-11-05", "end": "2026-11-07"})
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.context["recommendations"]["items"], [])
+        self.assertEqual(response.context["quote"]["total"], Decimal("120.00"))
+        self.assertNotContains(response, "Recommended add-ons")
+
     def test_booked_range_and_unavailable_base_have_no_suggestions(self):
         result = recommend_addons(self.movie, date(2026, 11, 8), date(2026, 11, 9), [])
         self.assertEqual(result["items"], [])
