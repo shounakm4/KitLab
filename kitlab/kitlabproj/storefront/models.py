@@ -298,3 +298,35 @@ class RentalExtension(CheckedModel):
                 raise ValidationError("Only the owning customer can extend this rental.")
             if self._state.adding and (self.booking.status != "Collected" or self.previous_end_date != self.booking.end_date):
                 raise ValidationError("An extension must start from the current collected rental's end date.")
+
+
+class Earning(CheckedModel):
+    # one completed rental keeps its accepted gross, commission and partner share
+    booking = models.OneToOneField(Booking, on_delete=models.RESTRICT, related_name="earning")
+    gross = models.DecimalField(max_digits=8, decimal_places=2)
+    commission_rate = models.DecimalField(max_digits=5, decimal_places=4)
+    commission = models.DecimalField(max_digits=8, decimal_places=2)
+    partner_amount = models.DecimalField(max_digits=8, decimal_places=2)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        constraints = [
+            models.CheckConstraint(condition=models.Q(gross__gt=0, commission__gte=0, partner_amount__gte=0), name="earning_nonnegative_parts"),
+            models.CheckConstraint(condition=models.Q(gross=models.F("commission") + models.F("partner_amount")), name="earning_parts_match_gross"),
+        ]
+
+    @property
+    def commission_percent(self):
+        # convert the preserved rate for display only
+        return self.commission_rate * 100
+
+    def clean(self):
+        # validate preserved booking amounts instead of reading editable catalogue prices
+        from decimal import ROUND_HALF_UP
+        if self.booking_id:
+            expected = (self.gross * self.commission_rate).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+            if (self.booking.status != "Completed" or self.gross != self.booking.total
+                    or self.commission_rate != self.booking.commission_rate or self.commission != expected
+                    or self.partner_amount != self.gross - self.commission):
+                raise ValidationError("Earnings must match the completed rental and accepted commission.")
+

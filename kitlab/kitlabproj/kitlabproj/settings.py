@@ -31,6 +31,7 @@ ALLOWED_HOSTS = []
 # Application definition
 
 INSTALLED_APPS = [
+    # loads the shared account and role features
     'accounts.apps.AccountsConfig',
     'storefront',
     'inventory',
@@ -64,6 +65,7 @@ TEMPLATES = [
                 'django.template.context_processors.request',
                 'django.contrib.auth.context_processors.auth',
                 'django.contrib.messages.context_processors.messages',
+                # makes the trusted role links available in shared templates
                 'accounts.access.navigation',
             ],
         },
@@ -130,6 +132,14 @@ STATICFILES_DIRS = [BASE_DIR / 'static']
 
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 
+# sends protected visits to sign-in and successful sign-ins to the role workspace
 LOGIN_URL = "accounts:login"
 LOGIN_REDIRECT_URL = "accounts:workspace"
 LOGOUT_REDIRECT_URL = "home"
+
+# load only the reviewed model bundled with this checkout
+ML01_ARTIFACT_DIR = BASE_DIR.parent.parent / "ml" / "artifacts" / "ml01-v1"
+ML01_MODEL_SHA256 = "a1229350224d5eb070b0e7557b10bc7e72c1d498a3b2bd3a4660c75796c0cd44"
+
+# connect the shared storefront suggestion adapter to the trained model
+KITLAB_ADDON_RANKER = "storefront.ml_ranker.rank_addons"

@@ -26,7 +26,7 @@ def allocation_is_overdue(allocation, now=None):
 
 
 class AvailabilityChecker:
-    # load stock and reservations once, then reuse them for each calendar day
+    # loads stock and reservations once, then reuse them for each calendar day
     def __init__(self, package):
         self.package = package
         self.components = list(package.components.select_related("equipment_type").all())

@@ -32,6 +32,11 @@
 {% if return_record %}
 <p><strong>{{ booking.display_status }}</strong>. Whole kit received by {{ return_record.performed_by.username }} at {{ return_record.created_at|date:"j M Y H:i" }} (Singapore time).</p>
 {% if booking.status == "Completed" %}<p>The whole-kit return and inspections are retained as history. Original reserved dates remain unchanged.</p>{% else %}<p>The whole-kit return is recorded. Original reserved dates remain unchanged while completion is pending.</p>{% endif %}
+{% if booking.status == "Collected" %}
+<form method="post" action="{% url 'inventory:partner_complete' booking.reference %}">{% csrf_token %}
+{% include "inventory/form_fields.html" with form=completion_form %}
+<button class="button" type="submit">Complete rental</button></form>
+{% else %}<p>Simulated earnings are recorded. No bank payout is made.</p>{% endif %}
 <ul>{% for inspection in return_record.inspections.all %}<li>{{ inspection.allocation.unit.code }}: {{ inspection.condition }}{% if inspection.notes %} — {{ inspection.notes }}{% endif %}</li>{% endfor %}</ul>
 {% elif booking.status == "Confirmed" %}
 {% if collection.allowed %}

@@ -12,6 +12,7 @@ ZERO = Decimal("0.00")
 
 # compare accepted item totals, extension charges, payments and refunds
 def booking_money(booking):
+    # compare the saved money records with the deal accepted at checkout
     payments = list(booking.payments.all())
     refunds = []
     paid = ZERO
@@ -84,6 +85,7 @@ def booking_money(booking):
 
 # calculate overdue, uncollected and inconsistent-record warnings without changing state
 def booking_attention(booking, money, now=None):
+    # attention flags describe problems, they do not change the booking state
     if now is None:
         now = timezone.now()
     singapore = ZoneInfo(settings.TIME_ZONE)
@@ -115,6 +117,7 @@ def booking_attention(booking, money, now=None):
 
 # attach money checks and attention flags to each matching booking
 def oversight_rows(bookings, attention=""):
+    # attach money checks and attention flags before applying the attention filter
     rows = []
     for booking in bookings:
         money = booking_money(booking)
@@ -127,6 +130,7 @@ def oversight_rows(bookings, attention=""):
 
 # add matching payments and refunds and count records with money issues
 def financial_summary(rows):
+    # add each booking once so the page totals do not count a payment twice
     paid = ZERO
     refunded = ZERO
     needs_attention = 0

@@ -15,6 +15,7 @@ from inventory.models import Shop
 # create an account and any applicant role together, then sign the user in
 @require_http_methods(["GET", "POST"])
 def register(request):
+    # only a valid submitted form can create an account and sign it in
     if request.user.is_authenticated:
         return redirect("accounts:workspace")
 
@@ -25,7 +26,7 @@ def register(request):
 
     if request.method == "POST" and form.is_valid():
         try:
-            # Account and applicant membership must succeed together.
+            # saves the account and applicant membership together, or rolls both back
             with transaction.atomic():
                 # recheck email while the sqlite write lock keeps competing signups waiting
                 if connection.vendor != "sqlite" or connection.transaction_mode != "IMMEDIATE":
@@ -41,7 +42,7 @@ def register(request):
         except ValidationError as error:
             form.add_error(None, error)
         except IntegrityError:
-            # Another request may have saved this username after form validation.
+            # another request may have saved this username after form validation.
             username = form.cleaned_data["username"]
             User = form.Meta.model
             username_taken = User.objects.filter(username=username).exists()
@@ -62,6 +63,7 @@ def register(request):
 @login_required
 @require_http_methods(["GET"])
 def workspace(request):
+    # send employees and shop owners to their own workspace after signing in
     access = account_access(request.user)
     if access["employee"]:
         return redirect("employee_workspace")
@@ -74,7 +76,8 @@ def workspace(request):
 @login_required
 @require_http_methods(["GET"])
 def employee(request):
-    require_employee(request.user)  # Enforce permission even when a URL is entered directly.
+    # check the employee role before showing applications waiting for review
+    require_employee(request.user)  # enforce permission even when a url is entered directly.
     return render(request, "accounts/employee.html", {
         "pending_applications": Shop.objects.filter(approval_status="Pending").count(),
     })

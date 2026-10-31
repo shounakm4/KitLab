@@ -14,6 +14,7 @@ from .access import require_employee
 @login_required
 @require_http_methods(["GET"])
 def application_status(request):
+    # load the signed-in owner's application, even if another shop id is supplied
     require_applicant(request.user)
     shop = Shop.objects.filter(owner=request.user).first()
     decisions = []
@@ -27,6 +28,7 @@ def application_status(request):
 @login_required
 @require_http_methods(["GET", "POST"])
 def application_edit(request):
+    # new applicants can apply, rejected applicants can correct and resubmit
     require_applicant(request.user)
     shop = Shop.objects.filter(owner=request.user).first()
     if shop and shop.approval_status != "Rejected":
@@ -44,7 +46,7 @@ def application_edit(request):
     revision_form = ApplicationRevisionForm(submitted_data, initial={"revision": current_revision})
 
     if request.method == "POST" and form.is_valid():
-        # Only resubmissions need an existing version. Django validates its number.
+        # only resubmissions need an existing version. django validates its number.
         if shop is not None and not revision_form.is_valid():
             form.add_error(None, "Invalid application version. Reload before resubmitting.")
         else:
@@ -69,6 +71,7 @@ def application_edit(request):
 @login_required
 @require_http_methods(["GET"])
 def review_list(request):
+    # start with pending applications unless the employee chooses other filters
     require_employee(request.user)
     filter_data = request.GET
     if not filter_data:
@@ -89,6 +92,7 @@ def review_list(request):
 @login_required
 @require_http_methods(["GET", "POST"])
 def review_detail(request, shop_id):
+    # validate the decision form before passing it to the shared review service
     require_employee(request.user)
     shop = get_object_or_404(Shop.objects.select_related("owner"), pk=shop_id)
     initial = {"revision": shop.review_revision}

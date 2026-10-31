@@ -1,0 +1,76 @@
+{
+  "model_version": "ml01-logistic-v1",
+  "schema_version": "ml01-features-v1",
+  "raw_version": "ml01-raw-v1",
+  "features": [
+    "package_category",
+    "equipment_type",
+    "rental_days",
+    "addon_daily_price",
+    "prior_completed_rentals",
+    "prior_type_added_count",
+    "prior_type_added_rate"
+  ],
+  "label": "added",
+  "positive_label": 1,
+  "algorithm": "DictVectorizer + StandardScaler(with_mean=False) + LogisticRegression(C=1, max_iter=1500)",
+  "seed": 2108,
+  "classification_threshold": 0.5,
+  "hyperparameter_search": false,
+  "model_sha256": "a1229350224d5eb070b0e7557b10bc7e72c1d498a3b2bd3a4660c75796c0cd44",
+  "reload_examples_sha256": "d0385139bd377d4cbf817a0ac819a82911f35add8026b64f7f9d4d8cfc8b689d",
+  "feature_csv_sha256": "533b48d48978b3d8c852289a7a067d5b405d5aa15bea4dd700e2a216982aee92",
+  "raw_manifest_sha256": "31e250134a3cbc8df9684445b1513a2824471e484fbf1b3c74910d184cd08ece",
+  "boundary": "2026-08-21T17:29:00+08:00",
+  "splits": {
+    "train": {
+      "bookings": 2468,
+      "rows": 17865,
+      "selected": 4423,
+      "not_selected": 13442
+    },
+    "purged": {
+      "bookings": 74,
+      "rows": 530,
+      "selected": 128,
+      "not_selected": 402
+    },
+    "test": {
+      "bookings": 636,
+      "rows": 4549,
+      "selected": 1143,
+      "not_selected": 3406
+    }
+  },
+  "python": "3.14.7",
+  "platform": "macOS-26.6.2-arm64-arm-64bit-Mach-O",
+  "dependencies": {
+    "scikit-learn": "1.9.1",
+    "numpy": "2.5.4",
+    "scipy": "1.18.1",
+    "joblib": "1.6.0",
+    "threadpoolctl": "3.7.0",
+    "narwhals": "2.28.0",
+    "cloudpickle": "3.1.2"
+  },
+  "history_rule": "completed_at < current placed_at; completed rentals only",
+  "training_rule": "placed_at and completed_at both strictly before boundary",
+  "test_rule": "placed_at >= boundary; history updates only after an earlier rental completes",
+  "baseline": "rolling earlier category/equipment selection rate, smoothed by (added+1)/(offered+4); overall prior fallback",
+  "source_sha256": {
+    "ml/build_features.py": "2224f481a3f40e8ff5b4e1bc93909e236af2eb73e25253cb3a4f5cc0c1fedeed",
+    "ml/catalogue_definitions.py": "f6940023843514bce46dd58c92213f1fb88e81e559c48aa6b587dbbefe9e8716",
+    "ml/generate_raw_data.py": "93465ff7e4b9d3de6bd5d3fe89b403e79380289afdd0aa739083c73edf685699",
+    "ml/test_features.py": "4f4c4251d6d966db89a5a36ed55c27278fc5c73cfa1b93d25373478b95be1626",
+    "ml/train_model.py": "199277801755012e040234f620078ca91bde5064ab473c29d9ad8666768d51e6",
+    "ml/validate_raw_data.py": "822ce7e6b2b47b373fa0ac68819e620696afdb63396ad53aadd7c191743c6deb",
+    "ml/verify_artifact.py": "a96b44ab231eddaf49840057bfa0440a3f6b39806cab5066d8e67a6cfe146a9c"
+  },
+  "limitations": [
+    "Fictional scenario results, not evidence of real demand or revenue uplift.",
+    "Scores rank candidates; they are not guaranteed or independently calibrated purchase probabilities.",
+    "No Django recommendation service, fallback, stock filtering or customer interface is implemented here.",
+    "Only locally generated, trusted joblib files may be loaded; dependency versions must match.",
+    "Python 3.13 and other platforms have not been verified."
+  ]
+}

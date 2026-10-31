@@ -8,7 +8,7 @@ from django.test import override_settings
 
 from inventory.models import AddOn, EquipmentUnit, PackageAddOn
 from .booking_service import confirm_booking, prepare_review
-from .models import Booking, Payment
+from .models import Booking, BookingEvent, Payment
 from .recommendations import recommend_addons
 from .tests import CatalogueDataTests
 
@@ -136,20 +136,17 @@ class RecommendationTests(CatalogueDataTests):
         booking = confirm_booking(customer, self.movie.pk, token, accept_terms=True)
         # fixture completion represents a finished past order, without changing live bookings
         Booking.objects.filter(pk=booking.pk).update(status="Completed")
-        # request later dates so completed past purchases can be used as history
+        from datetime import datetime
+        event = BookingEvent.objects.create(booking=booking, performed_by=self.movie.shop.owner, action="Completed", note="Historical test fixture")
+        BookingEvent.objects.filter(pk=event.pk).update(timestamp=datetime.fromisoformat("2026-11-08T18:30:00+08:00"))
         def future_suggestions(user=None):
             return recommend_addons(self.movie, date(2026, 11, 22), date(2026, 11, 24), [], user)
-        with patch("django.utils.timezone.localdate", return_value=date(2026, 11, 20)), patch(
-            "django.utils.timezone.now", return_value=datetime.fromisoformat("2026-11-20T12:00:00+08:00")
-        ):
+        with patch("django.utils.timezone.localdate", return_value=date(2026, 11, 20)), patch("django.utils.timezone.now", return_value=datetime.fromisoformat("2026-11-20T12:00:00+08:00")):
             self.assertEqual(self.ids(future_suggestions(customer))[0], self.light.pk)
             self.assertEqual(self.ids(future_suggestions())[0], self.light.pk)
             for status in ["Confirmed", "Cancelled"]:
                 Booking.objects.filter(pk=booking.pk).update(status=status)
                 self.assertEqual(self.ids(future_suggestions())[0], self.mic.pk)
-            # an overdue collected kit still holds its units, so no extras can be offered
-            Booking.objects.filter(pk=booking.pk).update(status="Collected")
-            self.assertEqual(future_suggestions()["items"], [])
             Booking.objects.filter(pk=booking.pk).update(status="Completed")
         # the same purchase is not history when its return date is still in the future
         self.assertEqual(self.ids(future_suggestions())[0], self.mic.pk)

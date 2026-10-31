@@ -13,6 +13,7 @@ class Migration(migrations.Migration):
         migrations.swappable_dependency(settings.AUTH_USER_MODEL),
     ]
 
+    # adds the application version and decision history to the database
     operations = [
         migrations.AddField(
             model_name='shop',
