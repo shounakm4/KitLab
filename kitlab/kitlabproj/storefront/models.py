@@ -258,7 +258,11 @@ class Refund(CheckedModel):
             if booking.status != "Cancelled":
                 raise ValidationError("A cancellation refund needs a cancelled booking.")
             if self.performed_by_id != booking.customer_id:
-                raise ValidationError("Only the owning customer can request this cancellation refund.")
+                # an employee refund needs an active trusted actor and a recorded business reason
+                actor = self.performed_by
+                if (not actor.is_active or not actor.groups.filter(name="Platform employees").exists()
+                        or not self.reason.strip() or self.reason == "Customer cancellation before collection cutoff"):
+                    raise ValidationError("Only the owning customer or a reasoned employee cancellation can refund.")
 
 
 class RentalExtension(CheckedModel):

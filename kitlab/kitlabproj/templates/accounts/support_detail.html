@@ -5,6 +5,9 @@
   <a class="back-link" href="{% url 'employee_support_list' %}">&larr; Support queue</a>
   <p><a href="{% url 'employee_booking_detail' booking.reference %}">Inspect booking {{ booking.reference }}</a></p>
   {% include "partials/support_case.html" %}
+  {% if booking.status == "Confirmed" %}<p><a href="{% url 'employee_booking_cancel' booking.reference %}">Review a separate cancellation and full refund</a></p>
+  {% elif booking.status == "Cancelled" %}<p>The booking is cancelled. Inspect its existing refund in booking oversight; resolving this case makes no further financial change.</p>
+  {% else %}<p>Collected or completed rentals receive an operational response. No financial adjustment is available.</p>{% endif %}
   {% if case.status == "Open" %}
     <section class="card review-history">
       <h2>Respond and resolve</h2>
