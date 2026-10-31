@@ -10,9 +10,11 @@ from django.views.decorators.http import require_GET, require_http_methods
 from inventory.models import Package
 from inventory.moderation import moderate_listing
 from storefront.models import Booking, Earning
+from storefront.booking_service import BookingError
+from storefront.cancellation_service import cancellation_options, cancel_booking
 from storefront.oversight import booking_attention, booking_money, financial_summary, oversight_rows
 from .access import require_employee
-from .platform_forms import BookingFilterForm, ListingFilterForm, ModerationForm
+from .platform_forms import BookingFilterForm, ListingFilterForm, ModerationForm, EmployeeCancellationForm
 
 
 def booking_selection(request):
@@ -127,7 +129,8 @@ def booking_detail(request, reference):
     booking = get_object_or_404(bookings, reference=reference)
     money = booking_money(booking)
     flags = booking_attention(booking, money)
-    context = {"booking": booking, "money": money, "flags": flags}
+    context = {"booking": booking, "money": money, "flags": flags,
+               "employee_cancellation": cancellation_options(booking, employee=True)}
     return render(request, "accounts/booking_oversight_detail.html", context)
 
 
@@ -157,3 +160,23 @@ def finance(request):
     }
     return render(request, "accounts/finance.html", context)
 
+
+
+@login_required
+@require_http_methods(["GET", "POST"])
+def booking_cancel(request, reference):
+    # review the saved full refund and delegate the confirmed write to the shared service
+    require_employee(request.user)
+    booking = get_object_or_404(Booking, reference=reference, confirmation_key__isnull=False)
+    form = EmployeeCancellationForm(request.POST if request.method == "POST" else None)
+    if request.method == "POST" and form.is_valid():
+        try:
+            cancel_booking(request.user, reference,
+                confirm_cancellation=form.cleaned_data["confirm_cancellation"], employee_reason=form.cleaned_data["reason"])
+        except BookingError as error:
+            form.add_error(None, str(error))
+            booking.refresh_from_db()
+        else:
+            return redirect("employee_booking_detail", reference=reference)
+    return render(request, "accounts/booking_cancel.html", {"booking": booking, "form": form,
+        "cancellation": cancellation_options(booking, employee=True)})
