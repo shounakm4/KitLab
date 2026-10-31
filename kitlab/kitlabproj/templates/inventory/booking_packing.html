@@ -3,12 +3,14 @@
 {% block title %}Packing {{ booking.reference }} | KitLab{% endblock %}
 {% block content %}
 <p><a href="{% url 'inventory:partner_bookings' %}">Back to bookings</a></p>
-<div class="page-heading"><div><p class="eyebrow">{{ shop.name }} · {{ booking.reference }}</p><h1>{{ booking.package_title }}</h1><p><span class="badge">{% if return_record %}Returned — awaiting completion{% else %}{{ booking.status }}{% endif %}</span></p></div></div>
+{# use the shared display label so completed history does not look unfinished #}
+<div class="page-heading"><div><p class="eyebrow">{{ shop.name }} · {{ booking.reference }}</p><h1>{{ booking.package_title }}</h1><p><span class="badge">{{ booking.display_status }}</span></p></div></div>
 <div class="stack">
 <section class="card" aria-labelledby="schedule-heading">
 <h2 id="schedule-heading">Rental schedule</h2>
 <p>Collection: {{ booking.start_date|date:"j M Y" }} from 09:00<br>Return: {{ booking.end_date|date:"j M Y" }} by 18:00 (Singapore time)</p>
 <p>Accepted collection location: {{ booking.collection_address }}</p>
+{% if flags.overdue %}<p><strong>Overdue return</strong></p>{% endif %}
 {% if booking.status == "Cancelled" %}<p>This booking is cancelled. These units are retained as history and are no longer reserved by this booking.</p>{% elif booking.status == "Completed" %}<p>This rental is completed. This packing list is historical.</p>{% endif %}
 {% if issues %}<div class="packing-warning"><h3>Needs attention</h3><ul>{% for issue in issues %}<li>{{ issue }}</li>{% endfor %}</ul><p>Keep the assigned units and booking. Resolve the cause before handover; equipment has not been automatically replaced.</p></div>{% endif %}
 </section>
@@ -21,15 +23,15 @@
 <h2 id="units-heading">Exact allocated units</h2>
 <div class="inventory-table-wrap" role="region" aria-labelledby="units-heading" tabindex="0">
 <table class="inventory-table"><caption>Physical items assigned to {{ booking.reference }}</caption><thead><tr><th scope="col">Unit code</th><th scope="col">Current equipment type</th><th scope="col">Current condition</th></tr></thead><tbody>
-{% for allocation in allocations %}<tr><th scope="row">{{ allocation.unit.code }}</th><td>{{ allocation.unit.equipment_type.name }}</td><td>{{ allocation.unit.state }}</td></tr>{% empty %}<tr><td colspan="3">No allocated units recorded.</td></tr>{% endfor %}
+{% for allocation in allocations %}<tr><th scope="row">{{ allocation.unit.code }}</th><td>{{ allocation.unit.equipment_type.name }}</td><td>{{ allocation.unit.state }} · <a href="{% url 'inventory:unit_maintenance' allocation.unit.pk %}">Maintenance and repair <span class="visually-hidden">{{ allocation.unit.code }}</span></a></td></tr>{% empty %}<tr><td colspan="3">No allocated units recorded.</td></tr>{% endfor %}
 </tbody></table></div>
 </section>
 
 <section class="card" aria-labelledby="handover-heading">
 <h2 id="handover-heading">Collection and return</h2>
 {% if return_record %}
-<p><strong>Returned — awaiting completion</strong>. Whole kit received by {{ return_record.performed_by.username }} at {{ return_record.created_at|date:"j M Y H:i" }} (Singapore time).</p>
-<p>The whole-kit return is recorded. Original reserved dates remain unchanged while completion is pending.</p>
+<p><strong>{{ booking.display_status }}</strong>. Whole kit received by {{ return_record.performed_by.username }} at {{ return_record.created_at|date:"j M Y H:i" }} (Singapore time).</p>
+{% if booking.status == "Completed" %}<p>The whole-kit return and inspections are retained as history. Original reserved dates remain unchanged.</p>{% else %}<p>The whole-kit return is recorded. Original reserved dates remain unchanged while completion is pending.</p>{% endif %}
 <ul>{% for inspection in return_record.inspections.all %}<li>{{ inspection.allocation.unit.code }}: {{ inspection.condition }}{% if inspection.notes %} — {{ inspection.notes }}{% endif %}</li>{% endfor %}</ul>
 {% elif booking.status == "Confirmed" %}
 {% if collection.allowed %}

@@ -132,6 +132,25 @@ class HandoverTests(CatalogueDataTests):
         self.assertEqual(KitReturn.objects.count(), 0)
         self.assertEqual(UnitInspection.objects.count(), 0)
 
+    # deleting a reservation row must not turn a physically incomplete kit into a full return
+    def test_missing_allocation_after_collection_blocks_whole_return(self):
+        self.collect()
+        self.booking.allocations.first().delete()
+        with self.assertRaisesMessage(BookingError, "accepted equipment requirements"):
+            self.return_all()
+        self.assertFalse(KitReturn.objects.exists())
+        self.assertFalse(UnitInspection.objects.exists())
+        self.assertFalse(self.booking.events.filter(action="Returned").exists())
+
+    # reject changed reservation dates without saving any inspection or damage
+    def test_changed_allocation_dates_after_collection_block_return(self):
+        self.collect()
+        self.booking.allocations.update(end_date=date(2026, 11, 8))
+        with self.assertRaisesMessage(BookingError, "Allocation dates"):
+            self.return_all()
+        self.assertFalse(KitReturn.objects.exists())
+        self.assertFalse(UnitInspection.objects.exists())
+
     # record damage safely and warn future bookings without removing them
     def test_damage_requires_notes_and_sets_maintenance_preserving_future_booking(self):
         self.collect()

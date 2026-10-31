@@ -203,7 +203,8 @@ class InventoryTests(TestCase):
             ))
             self.assertRedirects(response, reverse("inventory:dashboard"))
             self.unit.refresh_from_db()
-            self.assertEqual(self.unit.state, state)
+            # ordinary edits cannot change condition without a maintenance action
+            self.assertEqual(self.unit.state, "Active")
             self.assertEqual(self.unit.notes, "Inspected")
             self.assertEqual(self.unit.shop_id, self.shop.pk)
             self.assertEqual(self.unit.equipment_type_id, self.kind.pk)
@@ -219,9 +220,9 @@ class InventoryTests(TestCase):
         self.unit.refresh_from_db()
         self.assertEqual((self.unit.code, self.unit.state), ("PROJ-001", "Active"))
 
-    # check: invalid state and code are rejected without save
-    def test_invalid_state_and_code_are_rejected_without_save(self):
-        for changes in [{"state": "Available"}, {"code": " "}, {"code": "X" * 41}]:
+    # reject blank and overlong unit codes without saving
+    def test_invalid_codes_are_rejected_without_save(self):
+        for changes in [{"code": " "}, {"code": "X" * 41}]:
             response = self.client.post(reverse("inventory:unit_add"), self.unit_data(**changes))
             self.assertEqual(response.status_code, 200)
             self.assertTrue(response.context["form"].errors)

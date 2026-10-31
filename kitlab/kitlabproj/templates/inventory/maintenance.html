@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{# keep explicit condition actions separate from ordinary unit details #}
+{% block title %}Maintenance {{ unit.code }} | KitLab{% endblock %}
+{% block content %}
+<p><a href="{% url 'inventory:dashboard' %}">Back to partner inventory</a></p>
+<div class="page-heading"><div><p class="eyebrow">{{ shop.name }}</p><h1>Maintenance and repair: {{ unit.code }}</h1><p>{{ unit.equipment_type.name }} · Current condition: <strong>{{ unit.state }}</strong></p></div></div>
+<div class="stack">
+<section class="card" aria-labelledby="condition-heading">
+  <h2 id="condition-heading">Record a condition change</h2>
+  <p>Mark an Active unit for maintenance or retire an Active/Maintenance unit. Complete repair only after the unit has returned and the work is finished. Retired units cannot be restored.</p>
+  <p>Every action requires a reason. Bookings keep their assigned units, dates and prices; no replacement or cancellation happens automatically.</p>
+  {% if unit.state != "Retired" or form.is_bound %}
+  <form method="post" class="inventory-form">
+    {% csrf_token %}{% include "inventory/form_fields.html" %}
+    <button class="button" type="submit">Record condition change</button>
+  </form>
+  {% else %}<p>This unit is retired. Its condition history and booking records remain available.</p>{% endif %}
+</section>
+<section class="card" aria-labelledby="affected-heading">
+  <h2 id="affected-heading">Open bookings using this unit</h2>
+  <p>{% if unit.state != "Active" %}These bookings need attention while this unit is {{ unit.state }}. Collection is blocked.{% else %}Existing reservations still apply. Repair does not make the unit free for overlapping dates.{% endif %}</p>
+  <ul>{% for allocation in allocations %}<li><a href="{% url 'inventory:partner_packing' allocation.booking.reference %}">{{ allocation.booking.reference }}</a> — {{ allocation.booking.status }}, {{ allocation.start_date|date:"j M Y" }} to {{ allocation.end_date|date:"j M Y" }}</li>{% empty %}<li>No open customer bookings use this unit.</li>{% endfor %}</ul>
+</section>
+<section class="card" aria-labelledby="condition-history-heading">
+  <h2 id="condition-history-heading">Condition history</h2>
+  <ul>{% for event in events %}<li>{{ event.created_at|date:"j M Y H:i" }} (Singapore time) — {{ event.previous_state }} → {{ event.new_state }} by {{ event.performed_by.username }}. {{ event.reason }}</li>{% empty %}<li>No maintenance actions recorded yet.</li>{% endfor %}</ul>
+  {% if inspections %}<h3>Recorded damage inspections</h3><ul>{% for allocation in inspections %}<li><a href="{% url 'inventory:partner_packing' allocation.booking.reference %}">{{ allocation.booking.reference }}</a> — {{ allocation.inspection.notes }}</li>{% endfor %}</ul>{% endif %}
+</section>
+</div>
+{% endblock %}

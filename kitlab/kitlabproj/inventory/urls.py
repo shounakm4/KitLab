@@ -24,6 +24,7 @@ urlpatterns = [
     path("types/<int:pk>/edit/", views.type_edit, name="type_edit"),
     path("units/add/", views.unit_edit, name="unit_add"),
     path("units/<int:pk>/edit/", views.unit_edit, name="unit_edit"),
+    path("units/<int:pk>/maintenance/", views.unit_maintenance, name="unit_maintenance"),
     # kits, component quantities and optional extras
     path("kits/add/", views.package_edit, name="package_add"),
     path("kits/<int:pk>/", views.package_manage, name="package_manage"),
