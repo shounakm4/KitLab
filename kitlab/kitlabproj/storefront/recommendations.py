@@ -20,8 +20,12 @@ def recommend_addons(package, start, end, selected, user=None, limit=3):
     if not checker.check(start, end, selected)["available"]:
         return {"items": [], "source": "fallback"}
     selected_ids = {addon.pk for addon in selected}
+    # recommend new equipment types, even when spare stock of an included type exists
+    excluded_types = {component.equipment_type_id for component in checker.components}
+    excluded_types.update(addon.equipment_type_id for addon in selected)
     candidates = [addon for addon in checker.addons.values()
-        if addon.pk not in selected_ids and checker.check(start, end, [*selected, addon])["available"]]
+        if addon.pk not in selected_ids and addon.equipment_type_id not in excluded_types
+        and checker.check(start, end, [*selected, addon])["available"]]
     if not candidates:
         return {"items": [], "source": "fallback"}
 

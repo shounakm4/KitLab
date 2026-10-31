@@ -42,7 +42,26 @@ def reserved_unit_issues(booking, start_date, end_date):
     return issues
 
 
-# compare the saved equipment requirements with the assigned units
+# compare physical allocations with the accepted quantities and dates
+def allocation_integrity_issues(booking, lines, allocations):
+    issues = []
+    required = {}
+    allocated = {}
+    for line in lines:
+        for requirement in line.requirements.all():
+            key = requirement.equipment_type_id
+            required[key] = required.get(key, 0) + requirement.quantity
+    for allocation in allocations:
+        key = allocation.unit.equipment_type_id
+        allocated[key] = allocated.get(key, 0) + 1
+    if not lines or required != allocated:
+        issues.append("Allocated quantities do not match the accepted equipment requirements.")
+    if any(a.start_date != booking.start_date or a.end_date != booking.end_date for a in allocations):
+        issues.append("Allocation dates do not match the booking dates.")
+    return issues
+
+
+# use the same saved requirements for packing and whole-kit return validation
 def packing_details(booking):
     """Use accepted requirements, not mutable package components or add-ons."""
     lines = list(booking.lines.prefetch_related("requirements").all())
@@ -51,20 +70,34 @@ def packing_details(booking):
     issues = []
     if booking.status in ["Confirmed", "Collected"] and getattr(booking, "return_record", None) is None:
         issues = reserved_unit_issues(booking, booking.start_date, booking.end_date)
-        required = {}
-        allocated = {}
-        for line in lines:
-            for requirement in line.requirements.all():
-                key = requirement.equipment_type_id
-                required[key] = required.get(key, 0) + requirement.quantity
-        for allocation in allocations:
-            key = allocation.unit.equipment_type_id
-            allocated[key] = allocated.get(key, 0) + 1
-        if not lines or required != allocated:
-            issues.append("Allocated quantities do not match the accepted equipment requirements.")
-        if any(a.start_date != booking.start_date or a.end_date != booking.end_date for a in allocations):
-            issues.append("Allocation dates do not match the booking dates.")
+        issues.extend(allocation_integrity_issues(booking, lines, allocations))
     return {"lines": lines, "allocations": allocations, "issues": issues}
+
+
+# show time and physical-stock warnings together without changing booking state
+def partner_attention(booking, details=None, now=None):
+    now = timezone.now() if now is None else now
+    details = packing_details(booking) if details is None else details
+    returned = getattr(booking, "return_record", None) is not None
+    due = timezone.make_aware(datetime.combine(booking.end_date, time(18)), timezone.get_default_timezone())
+    overdue = booking.status == "Collected" and not returned and now > due
+    uncollected = booking.status == "Confirmed" and now > due
+    reasons = list(details["issues"])
+    if overdue:
+        reasons.append("Collected rental is overdue for return after 18:00 Singapore time.")
+    if uncollected:
+        reasons.append("Confirmed rental was not collected by 18:00 on its return day. Arrange employee follow-up.")
+    # an item still physically out can block handover even before it is overdue
+    if booking.status == "Confirmed":
+        for allocation in details["allocations"]:
+            # an overdue warning already explains this same physical hold
+            if f"{allocation.unit.code}: Still outstanding from an earlier overdue rental." in reasons:
+                continue
+            if allocation.unit.allocations.filter(booking__status="Collected",
+                    booking__return_record__isnull=True).exclude(booking=booking).exists():
+                reasons.append(f"{allocation.unit.code}: still physically out on another rental.")
+    return {"overdue": overdue, "uncollected": uncollected,
+        "needs_attention": bool(reasons), "reasons": list(dict.fromkeys(reasons))}
 
 
 # check whether the same units can stay booked for longer

@@ -102,7 +102,11 @@ def unit_edit(request, pk=None):
             # The DB constraint also rejects simultaneous duplicate-code saves.
             # This is not booking reservation/concurrency protection.
             with transaction.atomic():
-                form.save()
+                # edit only these details so an older form cannot undo maintenance
+                if pk is None:
+                    form.save()
+                else:
+                    form.instance.save(update_fields=["code", "notes"])
         except IntegrityError:
             duplicates = EquipmentUnit.objects.filter(shop=shop, code=form.cleaned_data["code"])
             if unit.pk:
@@ -114,7 +118,7 @@ def unit_edit(request, pk=None):
             return redirect("inventory:dashboard")
     return render(request, "inventory/edit.html", {
         "form": form, "title": "Edit physical unit" if pk else "Add physical unit", "shop": shop,
-        "explanation": "Each unit is one physical item. Keep its history by changing state instead of deleting it. Its equipment type is fixed after creation.",
+        "explanation": "Each unit is one physical item. Its equipment type is fixed after creation. Use Maintenance and repair to record condition changes with a reason.",
     })
 
 
@@ -304,7 +308,7 @@ def package_addons(request, pk):
 def partner_bookings(request):
     from storefront.models import Booking
     from .forms import PartnerBookingFilterForm
-    from .preparation import packing_details
+    from .preparation import packing_details, partner_attention
 
     shop = _owner_shop(request)
     if shop is None:
@@ -323,7 +327,14 @@ def partner_bookings(request):
                 bookings = bookings.filter(status=data["status"])
         else:
             bookings = bookings.none()
-    rows = [{"booking": booking, "issues": packing_details(booking)["issues"]} for booking in bookings]
+    rows = []
+    for booking in bookings:
+        details = packing_details(booking)
+        flags = partner_attention(booking, details)
+        if form.is_bound and form.is_valid() and form.cleaned_data.get("attention"):
+            if not flags[form.cleaned_data["attention"]]:
+                continue
+        rows.append({"booking": booking, "issues": flags["reasons"], "flags": flags})
     return render(request, "inventory/booking_list.html", {"shop": shop, "form": form, "rows": rows})
 
 
@@ -332,7 +343,7 @@ def partner_bookings(request):
 @require_http_methods(["GET"])
 def partner_packing(request, reference):
     from storefront.models import Booking
-    from .preparation import packing_details
+    from .preparation import packing_details, partner_attention
     from .handover import collection_options
     from .forms import CollectionForm
 
@@ -340,12 +351,41 @@ def partner_packing(request, reference):
     if shop is None:
         return _no_shop(request)
     booking = get_object_or_404(Booking, shop=shop, reference=reference, confirmation_key__isnull=False)
+    details = packing_details(booking)
+    flags = partner_attention(booking, details)
     return render(request, "inventory/booking_packing.html", {
-        "shop": shop, "booking": booking, **packing_details(booking),
+        "shop": shop, "booking": booking, **details, "issues": flags["reasons"], "flags": flags,
         "collection": collection_options(booking), "collection_form": CollectionForm(),
         "return_record": getattr(booking, "return_record", None),
         "events": booking.events.select_related("performed_by").all(),
     })
+
+
+# display this unit's history and validate an explicit condition action
+@login_required(login_url="inventory:login")
+@require_http_methods(["GET", "POST"])
+def unit_maintenance(request, pk):
+    from uuid import uuid4
+    from .forms import UnitConditionForm
+    from .maintenance import change_condition, owned_unit, unit_bookings
+
+    unit = owned_unit(request.user, pk)
+    form = UnitConditionForm(request.POST if request.method == "POST" else None,
+        initial={"expected_state": unit.state, "request_key": uuid4(),
+            "action": "Repair" if unit.state == "Maintenance" else "Maintenance"})
+    if request.method == "POST" and form.is_valid():
+        try:
+            change_condition(request.user, pk, **form.cleaned_data)
+        except ValidationError as error:
+            form.add_error(None, error)
+        else:
+            return redirect("inventory:unit_maintenance", pk=pk)
+    return render(request, "inventory/maintenance.html", {
+        "shop": unit.shop, "unit": unit, "form": form,
+        "allocations": unit_bookings(unit),
+        "events": unit.condition_events.select_related("performed_by").all(),
+        "inspections": unit.allocations.filter(inspection__condition="Damaged").select_related("booking", "inspection"),
+    }, status=400 if request.method == "POST" else 200)
 
 
 # accept a handover only through a protected post

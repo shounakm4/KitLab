@@ -66,7 +66,7 @@ class PreparationTests(CatalogueDataTests):
     def test_invalid_filters_show_errors(self):
         for filters in [{"start": "wrong"}, {"start": "2026-11-08", "end": "2026-11-05"}, {"status": "Invented"}, {"date_kind": "customer_id"}]:
             response = self.client.get(self.list_url, filters)
-            self.assertContains(response, "Please correct")
+            self.assertContains(response, "Please check your entries")
             self.assertEqual(response.context["rows"], [])
 
     # check: ownership anonymous customer and post protection
