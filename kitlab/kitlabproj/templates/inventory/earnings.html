@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block title %}Completed earnings | KitLab{% endblock %}
+{% block content %}
+<h1>{{ shop.name }} — completed earnings</h1>
+<p><a href="{% url 'inventory:dashboard' %}">Back to partner workspace</a></p>
+<p>These are simulated completed-rental earnings, not bank payouts. Accepted extras and extension charges are included.</p>
+<div class="inventory-table-wrap" role="region" tabindex="0" aria-label="Partner earnings"><table class="inventory-table">
+<thead><tr><th>Booking</th><th>Gross</th><th>Commission rate</th><th>Commission</th><th>Your share</th></tr></thead><tbody>
+{% for earning in earnings %}<tr><td><a href="{% url 'inventory:partner_packing' earning.booking.reference %}">{{ earning.booking.reference }}</a></td>
+<td>SGD ${{ earning.gross }}</td><td>{{ earning.commission_percent|floatformat:2 }}%</td><td>SGD ${{ earning.commission }}</td><td>SGD ${{ earning.partner_amount }}</td></tr>
+{% empty %}<tr><td colspan="5">No completed earnings yet.</td></tr>{% endfor %}</tbody></table></div>
+{% endblock %}

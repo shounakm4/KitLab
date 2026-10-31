@@ -124,3 +124,15 @@ class ExtensionForm(forms.Form):
 class ExtensionConfirmationForm(forms.Form):
     review_token = forms.CharField(max_length=20000, widget=forms.HiddenInput)
     accept_charge = forms.BooleanField(error_messages={"required": "Accept the extra charge before confirming this extension."})
+
+
+class SupportForm(forms.Form):
+    # accept only the issue details and the key used to recognise repeated submissions
+    subject = forms.CharField(max_length=120)
+    description = forms.CharField(max_length=2000, widget=forms.Textarea(attrs={"rows": 5}))
+    request_key = forms.UUIDField(widget=forms.HiddenInput)
+
+
+class CompletionForm(forms.Form):
+    # recording completion needs an explicit confirmation, not a page visit
+    confirm_completion = forms.BooleanField(label="All returned units are inspected; record completion and simulated earnings.")

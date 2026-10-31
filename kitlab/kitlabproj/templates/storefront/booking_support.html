@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block title %}Booking support | KitLab{% endblock %}
+{% block content %}
+<h1>Support for {{ booking.reference }}</h1>
+<p><a href="{% url 'booking_detail' booking.reference %}">Back to booking</a></p>
+<p>Opening a case does not cancel your booking, refund a payment or change equipment.</p>
+<form method="post" class="card inventory-form">{% csrf_token %}
+{% include "inventory/form_fields.html" %}<button class="button" type="submit">Submit support case</button></form>
+<h2>Your cases</h2>
+{% for case in cases %}<article class="card"><h3>{{ case.subject }}</h3><p>{{ case.status }} · {{ case.created_at|date:"j M Y H:i" }}</p>
+<p>{{ case.description|linebreaksbr }}</p>{% if case.response %}<h4>Employee response</h4><p>{{ case.response|linebreaksbr }}</p>{% else %}<p>Awaiting an employee response.</p>{% endif %}</article>
+{% empty %}<p>No support cases for this booking yet.</p>{% endfor %}
+{% endblock %}

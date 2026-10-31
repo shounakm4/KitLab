@@ -242,3 +242,19 @@ def booking_extend(request, reference):
         # the customer must accept the displayed extra charge, never carry the checkbox forward
         context["confirmation_form"] = ExtensionConfirmationForm(initial={"review_token": review["review_token"]})
     return render(request, "storefront/booking_extend.html", context)
+
+
+@login_required
+@require_http_methods(["GET", "POST"])
+def booking_support(request, reference):
+    # show only this customer's cases and create no financial adjustment
+    from uuid import uuid4
+    from .forms import SupportForm
+    from .support import owned_support_booking, open_case
+    booking = owned_support_booking(request.user, reference)
+    form = SupportForm(request.POST if request.method == "POST" else None, initial={"request_key": uuid4()})
+    if request.method == "POST" and form.is_valid():
+        open_case(request.user, reference, form.cleaned_data["subject"], form.cleaned_data["description"], form.cleaned_data["request_key"])
+        return redirect("booking_support", reference=reference)
+    return render(request, "storefront/booking_support.html", {"booking": booking, "form": form,
+                   "cases": booking.support_cases.filter(customer=request.user)})

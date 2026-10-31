@@ -28,8 +28,12 @@
 <section class="card" aria-labelledby="handover-heading">
 <h2 id="handover-heading">Collection and return</h2>
 {% if return_record %}
-<p><strong>Returned — awaiting completion</strong>. Whole kit received by {{ return_record.performed_by.username }} at {{ return_record.created_at|date:"j M Y H:i" }} (Singapore time).</p>
-<p>The whole-kit return is recorded. Original reserved dates remain unchanged while completion is pending.</p>
+<p><strong>{% if booking.status == "Completed" %}Completed{% else %}Returned — awaiting completion{% endif %}</strong>. Whole kit received by {{ return_record.performed_by.username }} at {{ return_record.created_at|date:"j M Y H:i" }} (Singapore time).</p>
+{% if booking.status == "Collected" %}
+<form method="post" action="{% url 'inventory:partner_complete' booking.reference %}">{% csrf_token %}
+{% include "inventory/form_fields.html" with form=completion_form %}
+<button class="button" type="submit">Complete rental</button></form>
+{% else %}<p>Completion and simulated earnings are recorded. No bank payout is made.</p>{% endif %}
 <ul>{% for inspection in return_record.inspections.all %}<li>{{ inspection.allocation.unit.code }}: {{ inspection.condition }}{% if inspection.notes %} — {{ inspection.notes }}{% endif %}</li>{% endfor %}</ul>
 {% elif booking.status == "Confirmed" %}
 {% if collection.allowed %}
