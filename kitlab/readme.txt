@@ -42,6 +42,15 @@ Optional developer calendar checks (Node.js 18+; no packages to install):
   node --test scripts/test_calendar_navigation.cjs
 Node.js is not required to run the Django application.
 
+Day 11 isolated customer rehearsal (from the repository root)
+  venv/bin/python scripts/customer_demo.py
+Choose a password for the fictional rehearsal accounts when prompted. The
+script creates/checks a new temporary database and serves it on localhost:8012.
+It never opens the working database. Its printed summary gives fresh dates,
+booking references and routes. Rerun for a fresh rehearsal; stop with Ctrl-C.
+Use --prepare-only to check the examples without passwords or a server.
+See docs/day11-customer-demo.md for the four-minute customer route and screenshots.
+
 PAR02 partner inventory
   Open /partner/ after starting the server.
   Local migrations have been applied; a new checkout must run migrate above.
@@ -70,6 +79,15 @@ inventory while pending, but this increment adds no publishing or booking flow.
 Do not create a second Shop if your account is already linked to one. This
 trusted setup is optional development scaffolding; the application/review
 workflow is documented below.
+
+Day 12 regression checks (from repository root)
+  venv/bin/python kitlab/kitlabproj/manage.py test --noinput
+Tests use test_db.sqlite3 beside manage.py, separate from the working database.
+Django creates and removes this file; --keepdb keeps it for later test runs.
+The file lets competing SQLite connections wait for the write lock during race tests.
+Public signup rechecks email inside that same lock to prevent duplicate signups.
+This protects the registration route; direct admin/ORM writes still use Django's
+standard User model, which has no database-wide unique email constraint.
 
 Checks (from repository root)
   kitlab/venv/bin/python kitlab/kitlabproj/manage.py test inventory
