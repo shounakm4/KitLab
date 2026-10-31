@@ -22,3 +22,5 @@ The [Day 9 booking support contract](docs/day9-support-contract.md) covers priva
 The [Day 10 customer review](docs/day10-customer-review.md) records mobile/keyboard fixes, regression results and screenshot evidence for the customer report sections.
 
 The [simple code guide](docs/code-guide.md) explains the folders, booking flow and common Django concepts. Short lowercase comments beside the source explain its functions and business rules. The [calendar navigation review](docs/calendar-navigation-review.md) covers month updates without a page reload and their checks.
+
+The [Day 11 customer demo guide](docs/day11-customer-demo.md) records the customer feature freeze, clean screenshots and rehearsal route. Run `venv/bin/python scripts/customer_demo.py` from the repository root for a checked, disposable demo with fresh dates; it does not use the working database.
