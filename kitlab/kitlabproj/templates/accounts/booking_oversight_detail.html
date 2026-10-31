@@ -23,7 +23,10 @@
 <p>Payments: SGD ${{ money.paid|floatformat:2 }} · Refunds: SGD ${{ money.refunded|floatformat:2 }} · Net receipts: SGD ${{ money.net|floatformat:2 }}</p>
 <ul>{% for payment in money.payments %}<li>{{ payment.reference }} · {{ payment.kind }} · SGD ${{ payment.amount }}</li>{% endfor %}</ul>
 <ul>{% for refund in money.refunds %}<li>{{ refund.reference }} · SGD ${{ refund.amount }} · {{ refund.performed_by.username }} · {{ refund.reason }}</li>{% endfor %}</ul>
-<p>Net receipts are not completed earnings. No financial adjustment is made from this page.</p></section>
+<p>Net receipts are not completed earnings. Financial actions require a separate confirmed operation.</p></section>
+{% if employee_cancellation.allowed %}<section class="card"><h2>Employee cancellation</h2>
+<p>An uncollected Confirmed booking can be cancelled for a recorded no-show or fulfilment reason, including after the customer cutoff.</p>
+<a class="button" href="{% url 'employee_booking_cancel' booking.reference %}">Review cancellation and full refund</a></section>{% endif %}
 <section class="card"><h2>Booking history</h2><ol class="decision-list">
 {% for event in booking.events.all %}<li><strong>{{ event.action }}</strong> · {{ event.timestamp|date:"d M Y, H:i" }}
 <p>{{ event.performed_by.username }} · {{ event.note }}</p></li>{% empty %}<li>No recorded events.</li>{% endfor %}</ol></section>

@@ -41,3 +41,10 @@ class BookingFilterForm(forms.Form):
         if start and end and end < start:
             raise forms.ValidationError("The period end cannot be before its start.")
         return cleaned
+
+
+class EmployeeCancellationForm(forms.Form):
+    # the employee supplies a reason and consent, never a refund amount or customer id
+    reason = forms.CharField(max_length=200, widget=forms.Textarea(attrs={"rows": 3}),
+        help_text="Explain the no-show or fulfilment issue. The reason is retained in refund history.")
+    confirm_cancellation = forms.BooleanField(label="Cancel this uncollected booking and record a full simulated refund.")
