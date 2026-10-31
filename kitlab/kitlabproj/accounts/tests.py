@@ -1,10 +1,12 @@
 # check shared application rules with fictional records and isolated test data
+from concurrent.futures import ThreadPoolExecutor
+from threading import Barrier
 from unittest.mock import patch
 
 from django.contrib.auth import get_user_model
 from django.contrib.auth.models import Group
-from django.db import IntegrityError
-from django.test import Client, TestCase
+from django.db import IntegrityError, connections
+from django.test import Client, TestCase, TransactionTestCase
 from django.urls import reverse
 
 from inventory.models import Shop
@@ -105,6 +107,25 @@ class AccountTests(TestCase):
         self.assertEqual(get_user_model().objects.filter(username="newuser").count(), 1)
         self.assertNotIn("_auth_user_id", self.client.session)
 
+    # check: an email saved after validation leaves no partial partner account
+    def test_competing_email_returns_form_error(self):
+        original = RegistrationForm.is_valid
+
+        def validate_then_compete(form):
+            valid = original(form)
+            if valid:
+                get_user_model().objects.create_user(username="competitor", email="NEW@example.test")
+            return valid
+
+        with patch.object(RegistrationForm, "is_valid", validate_then_compete):
+            response = self.client.post(reverse("accounts:register"), self.registration(account_type="partner"))
+        self.assertEqual(response.status_code, 200)
+        self.assertIn("email", response.context["form"].errors)
+        self.assertEqual(get_user_model().objects.filter(email__iexact="new@example.test").count(), 1)
+        self.assertFalse(get_user_model().objects.filter(username="newuser").exists())
+        self.assertFalse(Group.objects.filter(name=PARTNER_APPLICANTS).exists())
+        self.assertNotIn("_auth_user_id", self.client.session)
+
     # check: unexpected database failure is not mislabelled duplicate
     def test_unexpected_database_failure_is_not_mislabelled_duplicate(self):
         with patch.object(RegistrationForm, "save", side_effect=IntegrityError("unrelated")):
@@ -197,3 +218,41 @@ class AccountTests(TestCase):
         self.client.force_login(self.customer)
         self.assertRedirects(self.client.post(reverse("accounts:register"), self.registration()), reverse("accounts:workspace"))
         self.assertFalse(get_user_model().objects.filter(username="newuser").exists())
+
+
+# separate connections reproduce two real signup requests arriving together
+class RegistrationRaceTests(TransactionTestCase):
+    def test_simultaneous_signups_keep_one_email(self):
+        ready = Barrier(2)
+        original = RegistrationForm.is_valid
+
+        def validate_together(form):
+            valid = original(form)
+            if valid:
+                ready.wait(timeout=20)
+            return valid
+
+        def signup(number):
+            try:
+                client = Client()
+                response = client.post(reverse("accounts:register"), {
+                    "username": f"racer{number}",
+                    "email": ["shared@example.test", "SHARED@example.test"][number],
+                    "account_type": "partner",
+                    "password1": "Local-test!57942", "password2": "Local-test!57942",
+                })
+                return response.status_code, response.content.decode(), "_auth_user_id" in client.session
+            finally:
+                connections.close_all()
+
+        with patch.object(RegistrationForm, "is_valid", validate_together):
+            with ThreadPoolExecutor(max_workers=2) as pool:
+                results = list(pool.map(signup, [0, 1]))
+        self.assertEqual(sorted(result[0] for result in results), [200, 302])
+        loser = next(result for result in results if result[0] == 200)
+        self.assertIn("An account already uses this email address.", loser[1])
+        self.assertFalse(loser[2])
+        users = get_user_model().objects.filter(email__iexact="shared@example.test")
+        self.assertEqual(users.count(), 1)
+        self.assertEqual(get_user_model().objects.count(), 1)
+        self.assertEqual(list(users.get().groups.values_list("name", flat=True)), [PARTNER_APPLICANTS])
