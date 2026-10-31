@@ -1,3 +1,4 @@
+# compare accepted charges with payment history and flag bookings that need attention
 from datetime import datetime, time
 from decimal import Decimal
 from zoneinfo import ZoneInfo
@@ -9,6 +10,7 @@ from django.utils import timezone
 ZERO = Decimal("0.00")
 
 
+# compare accepted item totals, extension charges, payments and refunds
 def booking_money(booking):
     # compare the saved money records with the deal accepted at checkout
     payments = list(booking.payments.all())
@@ -81,6 +83,7 @@ def booking_money(booking):
     }
 
 
+# calculate overdue, uncollected and inconsistent-record warnings without changing state
 def booking_attention(booking, money, now=None):
     # attention flags describe problems, they do not change the booking state
     if now is None:
@@ -112,6 +115,7 @@ def booking_attention(booking, money, now=None):
     }
 
 
+# attach money checks and attention flags to each matching booking
 def oversight_rows(bookings, attention=""):
     # attach money checks and attention flags before applying the attention filter
     rows = []
@@ -124,6 +128,7 @@ def oversight_rows(bookings, attention=""):
     return rows
 
 
+# add matching payments and refunds and count records with money issues
 def financial_summary(rows):
     # add each booking once so the page totals do not count a payment twice
     paid = ZERO

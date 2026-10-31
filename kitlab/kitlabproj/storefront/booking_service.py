@@ -1,3 +1,4 @@
+# freeze accepted terms and save one booking, payment and set of unit reservations
 from datetime import date
 from decimal import Decimal
 from uuid import UUID, uuid4
@@ -96,6 +97,7 @@ def prepare_review(user, package_id, start, end, addon_ids, confirmation_key=Non
         "review_token": signing.dumps(payload, salt=REVIEW_SALT, compress=True)}
 
 
+# check the signed review and its customer before reading the accepted choices
 def read_review(token, user, package_id, max_age=None):
     try:
         # the signature fails if someone changes the hidden review data
@@ -116,6 +118,7 @@ def read_review(token, user, package_id, max_age=None):
     return payload
 
 
+# recheck the signed terms and stock before saving one atomic customer purchase
 def confirm_booking(user, package_id, token, accept_terms=False):
     if accept_terms is not True:
         raise BookingError("Accept the collection and cancellation terms before confirming.")

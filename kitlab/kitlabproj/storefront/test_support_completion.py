@@ -21,7 +21,12 @@ from .completion import complete_rental
 from .extension_service import prepare_extension_review, confirm_extension
 from .ml_ranker import completed_history
 from .models import Booking, BookingEvent, Earning, Payment, SupportCase
-from .support import open_case
+from .support_service import open_case as submit_case
+
+
+def open_case(user, reference, subject, description, request_key):
+    # pass support fixtures through the single shared validated service
+    return submit_case(user, reference, {"subject": subject, "description": description, "request_key": request_key})
 from .tests import CatalogueDataTests
 
 
@@ -140,7 +145,7 @@ class SupportCompletionTests(CatalogueDataTests):
         key = uuid4()
         case = open_case(self.customer, self.booking.reference, 'Collection question', 'Please clarify the pickup instructions.', key)
         self.assertEqual(case.pk, open_case(self.customer, self.booking.reference, case.subject, case.description, key).pk)
-        with self.assertRaises(PermissionDenied): open_case(self.customer, self.booking.reference, 'Changed', case.description, key)
+        with self.assertRaises(BookingError): open_case(self.customer, self.booking.reference, 'Changed', case.description, key)
         with self.assertRaises((Http404, PermissionDenied)): open_case(self.owner, self.booking.reference, 'Foreign', 'Must not see this', uuid4())
         self.assertEqual(counts, (Payment.objects.count(), BookingEvent.objects.count(), self.booking.allocations.count()))
         self.booking.refresh_from_db()
@@ -157,8 +162,8 @@ class SupportCompletionTests(CatalogueDataTests):
         self.assertEqual(self.client.post(url, data).status_code, 302)
         self.assertEqual(self.client.post(url, data).status_code, 302)
         case = SupportCase.objects.get()
-        self.assertEqual((case.customer_id, case.status, case.response), (self.customer.pk, 'Open', ''))
-        self.assertContains(self.client.get(url), 'Awaiting an employee response')
+        self.assertEqual((case.booking.customer_id, case.status, case.response), (self.customer.pk, 'Open', ''))
+        self.assertContains(self.client.get(url), 'Question')
 
     def test_support_queue_requires_employee_role_and_is_read_only(self):
         # customers cannot read other cases and the queue has no financial write action

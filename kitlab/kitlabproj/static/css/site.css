@@ -15,6 +15,19 @@
   box-sizing: border-box;
 }
 
+/* keep stale results hidden even when a component has its own display rule */
+[hidden] { display: none !important; }
+:where(a, button, input, select, textarea, [tabindex]):focus-visible {
+  outline: 3px solid var(--teal);
+  outline-offset: 3px;
+}
+.skip-link { position: fixed; top: -100px; left: 20px; z-index: 100; padding: 12px 18px; background: var(--white); }
+.skip-link:focus { top: 12px; }
+.error-summary { margin: 20px 0; padding: 20px; border: 2px solid #8b2525; border-radius: 8px; background: #fff0f0; }
+.error-summary h2 { margin-top: 0; font-size: 20px; }
+.error-summary a { color: #8b2525; }
+.error-summary ul { padding-left: 20px; }
+
 body {
   margin: 0;
   font-family: Arial, Helvetica, sans-serif;
@@ -183,6 +196,14 @@ select {
   color: var(--navy);
   font: inherit;
 }
+input, select, textarea { min-width: 0; max-width: 100%; }
+
+/* long names and references must wrap instead of widening a grid column */
+.filter-panel > *, .detail-grid > *, .checkout-grid > *, .booking-detail-grid > *,
+.included-item > div, .detail-title-row > *, .two-col > * { min-width: 0; }
+.card, .booking-card, .package-body, .detail-title-row, .page-heading, .included-item { overflow-wrap: anywhere; }
+.price-list dt { min-width: 0; }
+.price-list dd { flex-shrink: 0; }
 
 /* white box with the filter fields on the browse kits page */
 .intro {
@@ -716,6 +737,7 @@ legend {
   }
 
   .detail-grid,
+  .two-col,
   .included-grid,
   .checkout-grid,
   .booking-detail-grid {
@@ -742,6 +764,13 @@ legend {
     border-top: 1px solid #d7d3c7;
     border-left: 0;
   }
+  input, select, textarea { font-size: 16px; }
+}
+
+@media (max-width: 420px) {
+  .detail-list div, .price-list div { flex-direction: column; gap: 4px; }
+  .detail-list dd, .price-list dd { text-align: left; }
+  .booking-card, .card, .filter-panel, .recommendations-panel { padding: 18px; }
 }
 
 /* keeps the sign-out form looking like the other navigation links */
@@ -766,6 +795,8 @@ legend {
 .recommendations-panel { margin-top: 28px; padding: 24px; border: 1px solid var(--border); border-radius: 10px; background: var(--teal-pale); }
 .recommendations-panel h2 { margin-top: 0; }
 .addon-suggestion { padding: 16px 0; border-top: 1px solid var(--border); overflow-wrap: anywhere; }
+.support-content { overflow-wrap: anywhere; }
+.support-content h1 { font-size: clamp(1.5rem, 4vw, 2.25rem); }
 .addon-suggestion h3 { margin: 0 0 8px; }
 .addon-suggestion .button { max-width: 100%; white-space: normal; }
 .recommendations-panel small { display: block; margin-top: 14px; color: var(--muted); }
@@ -791,7 +822,7 @@ legend {
 .calendar-day-past { background: #f0f1ef; color: #8c969b; cursor: not-allowed; }
 .calendar-day-selected, .calendar-day-selected:hover { background: var(--teal-dark); color: white; border-color: var(--teal-dark); }
 .calendar-day:focus-visible, .calendar-nav:focus-visible { outline: 3px solid var(--navy); outline-offset: 2px; }
-/* availability notifications fade after the customer has time to read them */
+/* availability results stay visible until dismissed or choices change */
 .availability-notification {
   position: fixed;
   top: 88px;

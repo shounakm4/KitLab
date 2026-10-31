@@ -1,7 +1,9 @@
+# handle account registration and send each role to its own workspace
 from django.contrib.auth import login
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.models import Group
-from django.db import IntegrityError, transaction
+from django.core.exceptions import ValidationError
+from django.db import IntegrityError, connection, transaction
 from django.shortcuts import redirect, render
 from django.views.decorators.http import require_http_methods
 
@@ -10,6 +12,7 @@ from .forms import RegistrationForm
 from inventory.models import Shop
 
 
+# create an account and any applicant role together, then sign the user in
 @require_http_methods(["GET", "POST"])
 def register(request):
     # only a valid submitted form can create an account and sign it in
@@ -25,12 +28,19 @@ def register(request):
         try:
             # saves the account and applicant membership together, or rolls both back
             with transaction.atomic():
+                # recheck email while the sqlite write lock keeps competing signups waiting
+                if connection.vendor != "sqlite" or connection.transaction_mode != "IMMEDIATE":
+                    raise RuntimeError("Registration requires SQLite IMMEDIATE transactions.")
+                if form.Meta.model.objects.filter(email__iexact=form.cleaned_data["email"]).exists():
+                    raise ValidationError({"email": "An account already uses this email address."})
                 user = form.save()
                 if form.cleaned_data["account_type"] == "partner":
                     applicant_group, created = Group.objects.get_or_create(
                         name=PARTNER_APPLICANTS,
                     )
                     user.groups.add(applicant_group)
+        except ValidationError as error:
+            form.add_error(None, error)
         except IntegrityError:
             # another request may have saved this username after form validation.
             username = form.cleaned_data["username"]
@@ -49,6 +59,7 @@ def register(request):
     return render(request, "accounts/register.html", context)
 
 
+# send employees and shop owners to their work area, or show the customer account page
 @login_required
 @require_http_methods(["GET"])
 def workspace(request):
@@ -61,6 +72,7 @@ def workspace(request):
     return render(request, "accounts/workspace.html", {"access": access})
 
 
+# check employee permission before showing the platform workspace
 @login_required
 @require_http_methods(["GET"])
 def employee(request):

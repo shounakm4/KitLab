@@ -10,30 +10,11 @@ class Migration(migrations.Migration):
 
     dependencies = [
         ('inventory', '0006_whole_kit_returns'),
-        ('storefront', '0004_booking_initial_end_date_booking_initial_total_and_more'),
+        ('storefront', '0005_supportcase'),
         migrations.swappable_dependency(settings.AUTH_USER_MODEL),
     ]
 
     operations = [
-        migrations.CreateModel(
-            name='SupportCase',
-            fields=[
-                ('id', models.BigAutoField(auto_created=True, primary_key=True, serialize=False, verbose_name='ID')),
-                ('request_key', models.UUIDField(unique=True)),
-                ('subject', models.CharField(max_length=120)),
-                ('description', models.TextField(max_length=2000)),
-                ('status', models.CharField(choices=[('Open', 'Open'), ('Resolved', 'Resolved')], default='Open', max_length=8)),
-                ('response', models.TextField(blank=True, max_length=2000)),
-                ('resolved_at', models.DateTimeField(blank=True, null=True)),
-                ('created_at', models.DateTimeField(auto_now_add=True)),
-                ('booking', models.ForeignKey(on_delete=django.db.models.deletion.RESTRICT, related_name='support_cases', to='storefront.booking')),
-                ('customer', models.ForeignKey(on_delete=django.db.models.deletion.RESTRICT, related_name='support_cases', to=settings.AUTH_USER_MODEL)),
-                ('resolved_by', models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.RESTRICT, related_name='resolved_support_cases', to=settings.AUTH_USER_MODEL)),
-            ],
-            options={
-                'ordering': ['-created_at', '-pk'],
-            },
-        ),
         migrations.CreateModel(
             name='Earning',
             fields=[

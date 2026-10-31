@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{# show a checked extra-days quote before the customer accepts another charge #}
 {% load tz %}
 {% block title %}Extend {{ booking.reference }} | KitLab{% endblock %}
 {% block content %}
@@ -6,6 +7,7 @@
   <section class="card cancellation-review">
     <p class="eyebrow">{{ booking.reference }}</p>
     <h1>Extend your rental</h1>
+    {% include "partials/form_errors.html" %}
     <h2>{{ booking.package_title }}</h2>
     <p>Current return: {{ booking.end_date|date:"j M Y" }}, by 18:00.</p>
     <p>Extension requests close {% timezone "Asia/Singapore" %}{{ extension.cutoff|date:"j M Y, H:i" }}{% endtimezone %} Singapore time.</p>

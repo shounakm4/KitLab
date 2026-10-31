@@ -1,3 +1,4 @@
+# send each public, customer, partner and employee address to the right application
 """
 URL configuration for kitlabproj project.
 
@@ -17,11 +18,11 @@ Including another URLconf
 from django.contrib import admin
 from django.urls import include, path
 from accounts import views as account_views
-from accounts import partner_views, platform_views
+from accounts import partner_views, platform_views, support_views
 
-# connects the custom employee pages and shared account routes
 urlpatterns = [
-    path("employee/support/", platform_views.support_list, name="employee_support_list"),
+    path("employee/support/", support_views.support_list, name="employee_support_list"),
+    path("employee/support/<int:case_id>/", support_views.support_detail, name="employee_support_detail"),
     path("employee/listings/", platform_views.listing_list, name="employee_listing_list"),
     path("employee/listings/<int:package_id>/", platform_views.listing_detail, name="employee_listing_detail"),
     path("employee/bookings/", platform_views.booking_list, name="employee_booking_list"),

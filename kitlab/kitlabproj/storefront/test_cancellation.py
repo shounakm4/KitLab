@@ -1,3 +1,4 @@
+# check cancellation with fictional records and isolated test data
 from concurrent.futures import ThreadPoolExecutor
 from datetime import date, datetime
 from decimal import Decimal
@@ -24,7 +25,9 @@ from .models import Booking, BookingEvent, Payment, Refund
 from .tests import CatalogueDataTests
 
 
+# group the checks for cancellation tests
 class CancellationTests(CatalogueDataTests):
+    # prepare fictional records so each check starts from a known situation
     def setUp(self):
         super().setUp()
         self.customer = self.reservation.customer
@@ -39,9 +42,11 @@ class CancellationTests(CatalogueDataTests):
         clock.start()
         self.addCleanup(clock.stop)
 
+    # request the owning customers cancellation through the normal service
     def cancel(self):
         return cancel_booking(self.customer, self.booking.reference, confirm_cancellation=True)
 
+    # check that a refused cancellation left the rental and its money unchanged
     def assert_not_cancelled(self):
         self.booking.refresh_from_db()
         self.assertEqual(self.booking.status, "Confirmed")
@@ -49,6 +54,7 @@ class CancellationTests(CatalogueDataTests):
         self.assertEqual(Refund.objects.count(), 0)
         self.assertFalse(BookingEvent.objects.filter(action="Cancelled").exists())
 
+    # check: full refund and release keep the original history
     def test_full_refund_and_release_keep_the_original_history(self):
         original_units = list(self.booking.allocations.values_list("unit_id", flat=True))
         self.assertFalse(check_availability(self.movie, self.booking.start_date, self.booking.end_date, [self.light])["available"])
@@ -68,6 +74,7 @@ class CancellationTests(CatalogueDataTests):
         self.assertEqual(result.total, Decimal("150.00"))
         self.assertEqual(result.commission_rate, Decimal("0.1000"))
 
+    # check: repeated cancellation after cutoff does not refund twice
     def test_repeated_cancellation_after_cutoff_does_not_refund_twice(self):
         first = self.cancel()
         timestamp = first.cancelled_at
@@ -79,6 +86,7 @@ class CancellationTests(CatalogueDataTests):
         self.assertEqual(Refund.objects.get().reference, reference)
         self.assertEqual(BookingEvent.objects.filter(action="Cancelled").count(), 1)
 
+    # check: exact cutoff is blocked and one second before is allowed
     def test_exact_cutoff_is_blocked_and_one_second_before_is_allowed(self):
         for instant in ["2026-11-05T09:00:00+08:00", "2026-11-05T09:00:01+08:00"]:
             with self.subTest(instant=instant), patch("django.utils.timezone.now", return_value=datetime.fromisoformat(instant)):
@@ -88,6 +96,7 @@ class CancellationTests(CatalogueDataTests):
         with patch("django.utils.timezone.now", return_value=datetime.fromisoformat("2026-11-05T08:59:59+08:00")):
             self.assertEqual(self.cancel().status, "Cancelled")
 
+    # check: cutoff is singapore time even with another active timezone
     def test_cutoff_is_singapore_time_even_with_another_active_timezone(self):
         with timezone.override("America/New_York"):
             before = datetime.fromisoformat("2026-11-05T00:59:59+00:00")
@@ -95,6 +104,7 @@ class CancellationTests(CatalogueDataTests):
             self.assertTrue(cancellation_options(self.booking, now=before)["allowed"])
             self.assertFalse(cancellation_options(self.booking, now=cutoff)["allowed"])
 
+    # check: collected and completed bookings cannot be cancelled
     def test_collected_and_completed_bookings_cannot_be_cancelled(self):
         for status in ["Collected", "Completed"]:
             Booking.objects.filter(pk=self.booking.pk).update(status=status)
@@ -103,6 +113,7 @@ class CancellationTests(CatalogueDataTests):
             self.assertEqual(Refund.objects.count(), 0)
             self.assertEqual(Booking.objects.get(pk=self.booking.pk).status, status)
 
+    # check: missing or changed payment blocks cancellation
     def test_missing_or_changed_payment_blocks_cancellation(self):
         payment = self.booking.payments.get()
         Payment.objects.filter(pk=payment.pk).update(amount=Decimal("1.00"))
@@ -114,6 +125,7 @@ class CancellationTests(CatalogueDataTests):
             self.cancel()
         self.assert_not_cancelled()
 
+    # check: catalogue changes do not remove the right to cancel
     def test_catalogue_changes_do_not_remove_the_right_to_cancel(self):
         self.movie.is_published = False
         self.movie.price = Decimal("90.00")
@@ -123,6 +135,7 @@ class CancellationTests(CatalogueDataTests):
         self.cancel()
         self.assertEqual(Refund.objects.get().amount, Decimal("150.00"))
 
+    # check: refund failure rolls back status timestamp and release
     def test_refund_failure_rolls_back_status_timestamp_and_release(self):
         with patch("storefront.cancellation_service.record_full_refund", side_effect=RuntimeError("refund failed")):
             with self.assertRaises(RuntimeError):
@@ -130,6 +143,7 @@ class CancellationTests(CatalogueDataTests):
         self.assert_not_cancelled()
         self.assertFalse(check_availability(self.movie, self.booking.start_date, self.booking.end_date)["available"])
 
+    # check: event failure rolls back the refund too
     def test_event_failure_rolls_back_the_refund_too(self):
         with patch("storefront.cancellation_service.BookingEvent.objects.create", side_effect=RuntimeError("event failed")):
             with self.assertRaises(RuntimeError):
@@ -137,12 +151,14 @@ class CancellationTests(CatalogueDataTests):
         self.assert_not_cancelled()
         self.assertEqual(self.booking.allocations.count(), 7)
 
+    # check: review get does not cancel or refund
     def test_review_get_does_not_cancel_or_refund(self):
         response = self.client.get(self.cancel_url)
         self.assertContains(response, "$150.00")
         self.assertContains(response, "Singapore time")
         self.assert_not_cancelled()
 
+    # check: explicit cancellation confirmation is required
     def test_explicit_cancellation_confirmation_is_required(self):
         with self.assertRaisesMessage(BookingError, "Confirm"):
             cancel_booking(self.customer, self.booking.reference)
@@ -150,6 +166,7 @@ class CancellationTests(CatalogueDataTests):
         self.assertContains(response, "Confirm that you want to cancel")
         self.assert_not_cancelled()
 
+    # check: post ignores browser amount and redirects to refund history
     def test_post_ignores_browser_amount_and_redirects_to_refund_history(self):
         response = self.client.post(self.cancel_url, {"confirm_cancellation": "on", "amount": "0.01", "customer": "99999"})
         self.assertRedirects(response, self.booking_url)
@@ -159,6 +176,7 @@ class CancellationTests(CatalogueDataTests):
         self.assertContains(detail, "Your reservations have been released")
         self.assertNotContains(detail, 'href="' + self.cancel_url + '"')
 
+    # check: review before cutoff does not authorize a late post
     def test_review_before_cutoff_does_not_authorize_a_late_post(self):
         self.assertEqual(self.client.get(self.cancel_url).status_code, 200)
         with patch("django.utils.timezone.now", return_value=datetime.fromisoformat("2026-11-05T09:00:00+08:00")):
@@ -166,6 +184,7 @@ class CancellationTests(CatalogueDataTests):
         self.assertContains(response, "Cancellation is closed")
         self.assert_not_cancelled()
 
+    # check: foreign customer and unknown references are not found
     def test_foreign_customer_and_unknown_references_are_not_found(self):
         other = get_user_model().objects.create_user(username="foreign-canceller")
         self.client.force_login(other)
@@ -176,6 +195,7 @@ class CancellationTests(CatalogueDataTests):
             cancel_booking(other, self.booking.reference, confirm_cancellation=True)
         self.assert_not_cancelled()
 
+    # check: anonymous and non customer roles cannot cancel
     def test_anonymous_and_non_customer_roles_cannot_cancel(self):
         self.client.logout()
         self.assertEqual(self.client.get(self.cancel_url).status_code, 302)
@@ -190,6 +210,7 @@ class CancellationTests(CatalogueDataTests):
             self.assertEqual(self.client.post(self.cancel_url, {"confirm_cancellation": "on"}).status_code, 403)
         self.assert_not_cancelled()
 
+    # check: csrf is required for the cancellation post
     def test_csrf_is_required_for_the_cancellation_post(self):
         client = Client(enforce_csrf_checks=True)
         client.force_login(self.customer)
@@ -199,6 +220,7 @@ class CancellationTests(CatalogueDataTests):
         self.assertEqual(client.post(self.cancel_url, data).status_code, 302)
         self.assertEqual(Refund.objects.count(), 1)
 
+    # check: replaying original confirmation cannot rebook after cancellation
     def test_replaying_original_confirmation_cannot_rebook_after_cancellation(self):
         self.cancel()
         repeated = confirm_booking(self.customer, self.movie.pk, self.token, accept_terms=True)
@@ -207,6 +229,7 @@ class CancellationTests(CatalogueDataTests):
         self.assertEqual(Payment.objects.count(), 1)
         self.assertEqual(Refund.objects.count(), 1)
 
+    # check: refund model refuses partial or unowned reversals
     def test_refund_model_refuses_partial_or_unowned_reversals(self):
         payment = self.booking.payments.get()
         # a refund cannot be recorded before the booking has been cancelled
@@ -218,7 +241,9 @@ class CancellationTests(CatalogueDataTests):
         self.assertEqual(Refund.objects.count(), 1)
 
 
+# group the checks for concurrent cancellation tests
 class ConcurrentCancellationTests(TransactionTestCase):
+    # check: two connections cannot issue two refunds
     def test_two_connections_cannot_issue_two_refunds(self):
         load_demo_catalogue(date(2026, 10, 27))
         movie = Package.objects.get(title="Movie Night Kit")
@@ -229,6 +254,7 @@ class ConcurrentCancellationTests(TransactionTestCase):
             with patch("django.utils.timezone.now", return_value=datetime.fromisoformat("2026-11-04T12:00:00+08:00")):
                 start = Barrier(2)
 
+                # request the owning customers cancellation through the normal service
                 def cancel():
                     close_old_connections()
                     try:

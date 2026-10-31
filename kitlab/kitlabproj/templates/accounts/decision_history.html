@@ -1,4 +1,4 @@
-{# shows who made each decision and the details they reviewed #}
+{# reuse the saved review outcomes, reasons and reviewed business snapshots #}
 <ol class="decision-list">
 {% for decision in decisions %}
   <li><strong>{{ decision.outcome }}</strong> — {{ decision.created_at|date:"d M Y, H:i" }}

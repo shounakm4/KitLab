@@ -1,11 +1,6 @@
 {# show each field with its label, help text and errors #}
-{# shows form errors and keep hidden fields available for submission #}
-{% if form.errors %}
-  <div class="inventory-errors" role="alert">
-    <strong>Please correct the errors below.</strong>
-    {{ form.non_field_errors }}
-  </div>
-{% endif %}
+{# reuse the customer error links so partners can find an invalid inspection quickly #}
+{% include "partials/form_errors.html" %}
 {% for field in form %}
   {% if field.is_hidden %}{{ field }}{{ field.errors }}{% else %}
   <div class="field">

@@ -1,3 +1,4 @@
+# check platform with fictional records and isolated test data
 from datetime import date, datetime
 from decimal import Decimal
 from unittest.mock import patch
@@ -21,7 +22,9 @@ from storefront.oversight import booking_attention, booking_money
 from .access import PARTNER_APPLICANTS, PLATFORM_EMPLOYEES
 
 
+# group the checks for platform tests
 class PlatformTests(TestCase):
+    # prepare fictional records so each check starts from a known situation
     @classmethod
     def setUpTestData(cls):
         # keep separate accounts for each role so permission checks use different users
@@ -39,6 +42,7 @@ class PlatformTests(TestCase):
         group, _ = Group.objects.get_or_create(name=PARTNER_APPLICANTS)
         cls.applicant.groups.add(group)
 
+    # prepare fictional records so each check starts from a known situation
     def setUp(self):
         # start each test with a known session or clock so results are repeatable
         clock = patch("django.utils.timezone.localdate", return_value=date(2026, 10, 27))
@@ -49,23 +53,28 @@ class PlatformTests(TestCase):
         self.addCleanup(now.stop)
         self.client.force_login(self.employee)
 
+    # prepare a signed quote review for the fictional rental
     def review(self):
         # prepare a real checkout review so the test uses a valid signed token
         return prepare_review(self.customer, self.movie.pk, "2026-11-05", "2026-11-07", [self.light.pk])
 
+    # confirm a fictional purchase through the normal booking service
     def purchase(self):
         # confirm through the shared service so the booking includes its payment and units
         return confirm_booking(self.customer, self.movie.pk, self.review()["review_token"], accept_terms=True)
 
+    # record a fictional employee decision to hide this kit
     def hide(self, package=None, key=None):
         # hide through the service so the test also gets the recorded employee action
         package = package or self.movie
         return moderate_listing(self.employee, package.pk, "Hide", "Incorrect listing details", key or uuid4())
 
+    # build the employee listing address for the selected kit
     def listing_url(self, package=None):
         # builds the employee listing url for the given package
         return reverse("employee_listing_detail", args=[(package or self.movie).pk])
 
+    # check: hide blocks discovery direct detail checkout and availability
     def test_hide_blocks_discovery_direct_detail_checkout_and_availability(self):
         # checks that hiding blocks browsing, direct links, checkout and availability
         self.hide()
@@ -82,6 +91,7 @@ class PlatformTests(TestCase):
         self.assertEqual((event.employee, event.action), (self.employee, "Hide"))
         self.assertIsNotNone(event.created_at)
 
+    # check: old quote cannot confirm after hide
     def test_old_quote_cannot_confirm_after_hide(self):
         # checks that a quote accepted before hiding cannot create a new booking
         token = self.review()["review_token"]
@@ -91,6 +101,7 @@ class PlatformTests(TestCase):
             confirm_booking(self.customer, self.movie.pk, token, accept_terms=True)
         self.assertEqual((Booking.objects.count(), Payment.objects.count(), UnitAllocation.objects.count()), before)
 
+    # check: hide preserves owned purchase history and cancellation
     def test_hide_preserves_owned_purchase_history_and_cancellation(self):
         # checks that hiding preserves existing booking access and permitted cancellation
         booking = self.purchase()
@@ -103,6 +114,7 @@ class PlatformTests(TestCase):
         self.assertEqual((booking.lines.count(), booking.allocations.count()), before)
         self.assertEqual(Refund.objects.get().amount, Decimal("150.00"))
 
+    # check: restore recovers visibility without publishing a draft
     def test_restore_recovers_visibility_without_publishing_a_draft(self):
         # checks that restoring visibility does not publish an owner's draft
         self.hide()
@@ -114,6 +126,7 @@ class PlatformTests(TestCase):
         self.assertFalse(self.draft.is_hidden or self.draft.is_published)
         self.assertEqual(self.client.get(reverse("package_detail", args=[self.draft.pk])).status_code, 404)
 
+    # check: duplicate request is idempotent even after later restore
     def test_duplicate_request_is_idempotent_even_after_later_restore(self):
         # checks that retrying an earlier hide returns its original history record
         key = uuid4()
@@ -125,6 +138,7 @@ class PlatformTests(TestCase):
         self.assertFalse(self.movie.is_hidden)
         self.assertEqual(ListingModeration.objects.count(), 2)
 
+    # check: mismatched request key cannot be reused
     def test_mismatched_request_key_cannot_be_reused(self):
         # checks that an action key cannot be reused for different submitted details
         key = uuid4()
@@ -133,6 +147,7 @@ class PlatformTests(TestCase):
             moderate_listing(self.employee, self.draft.pk, "Hide", "Incorrect listing details", key)
         self.assertEqual(ListingModeration.objects.count(), 1)
 
+    # check: repeating same visibility with new key has no duplicate history
     def test_repeating_same_visibility_with_new_key_has_no_duplicate_history(self):
         # checks that an unnecessary visibility change adds no history
         self.hide()
@@ -140,6 +155,7 @@ class PlatformTests(TestCase):
             self.hide()
         self.assertEqual(ListingModeration.objects.count(), 1)
 
+    # check: bad reason action and key change nothing
     def test_bad_reason_action_and_key_change_nothing(self):
         # checks that invalid moderation input changes neither visibility nor history
         for action, reason, key in [("Delete", "Invalid", uuid4()), ("Hide", " ", uuid4()),
@@ -150,6 +166,7 @@ class PlatformTests(TestCase):
         self.assertFalse(self.movie.is_hidden)
         self.assertFalse(ListingModeration.objects.exists())
 
+    # check: audit failure rolls back visibility
     def test_audit_failure_rolls_back_visibility(self):
         # checks that a failed history save also undoes the visibility change
         with patch("inventory.moderation.ListingModeration.objects.create", side_effect=RuntimeError("audit failed")):
@@ -159,6 +176,7 @@ class PlatformTests(TestCase):
         self.assertFalse(self.movie.is_hidden)
         self.assertFalse(ListingModeration.objects.exists())
 
+    # check: owner publication cannot override platform hide
     def test_owner_publication_cannot_override_platform_hide(self):
         # checks that owner publication leaves the employee hide setting intact
         self.hide()
@@ -169,6 +187,7 @@ class PlatformTests(TestCase):
         self.assertTrue(self.movie.is_hidden)
         self.assertEqual(self.client.get(reverse("package_detail", args=[self.movie.pk])).status_code, 404)
 
+    # check: all employee routes deny business roles and staff without group
     def test_all_employee_routes_deny_business_roles_and_staff_without_group(self):
         # checks that every employee page rejects accounts without the employee group
         booking = self.purchase()
@@ -187,6 +206,7 @@ class PlatformTests(TestCase):
             self.assertEqual(self.client.get(url).status_code, 302)
         self.assertFalse(ListingModeration.objects.exists())
 
+    # check: service independently checks employee membership
     def test_service_independently_checks_employee_membership(self):
         # checks that calling moderation directly still requires employee membership
         with self.assertRaises(PermissionDenied):
@@ -194,6 +214,7 @@ class PlatformTests(TestCase):
         self.employee.groups.clear()
         self.assertEqual(self.client.get(self.listing_url()).status_code, 403)
 
+    # check: csrf get safety and valid post
     def test_csrf_get_safety_and_valid_post(self):
         # checks that opening a listing cannot moderate it and that submissions need csrf
         self.client.get(self.listing_url(), {"action": "Hide", "reason": "GET", "request_key": uuid4()})
@@ -207,6 +228,7 @@ class PlatformTests(TestCase):
         self.assertRedirects(client.post(self.listing_url(), data), self.listing_url())
         self.assertEqual(ListingModeration.objects.count(), 1)
 
+    # check: listing filters invalid input and missing detail
     def test_listing_filters_invalid_input_and_missing_detail(self):
         # checks listing filters, invalid choices and missing listing pages
         self.hide()
@@ -218,6 +240,7 @@ class PlatformTests(TestCase):
         self.assertEqual(len(response.context["page"]), 0)
         self.assertEqual(self.client.get(reverse("employee_listing_detail", args=[999999])).status_code, 404)
 
+    # check: moderation reason is escaped
     def test_moderation_reason_is_escaped(self):
         # checks that submitted markup in a reason is displayed as text
         moderate_listing(self.employee, self.movie.pk, "Hide", '<script>alert("x")</script>', uuid4())
@@ -225,6 +248,7 @@ class PlatformTests(TestCase):
         self.assertContains(response, "&lt;script&gt;")
         self.assertNotContains(response, '<script>alert("x")</script>')
 
+    # check: booking filters overlap shop status and invalid dates
     def test_booking_filters_overlap_shop_status_and_invalid_dates(self):
         # checks booking filters for overlapping dates, shop, status and invalid periods
         booking = self.purchase()
@@ -237,6 +261,7 @@ class PlatformTests(TestCase):
         self.assertTrue(response.context["form"].errors)
         self.assertEqual(len(response.context["page"]), 0)
 
+    # check: time flags use singapore cutoffs without changing state
     def test_time_flags_use_singapore_cutoffs_without_changing_state(self):
         # checks the singapore collection and return cutoffs without changing booking state
         booking = self.purchase()
@@ -255,6 +280,7 @@ class PlatformTests(TestCase):
         booking.refresh_from_db()
         self.assertEqual(booking.status, "Confirmed")
 
+    # check: nonactive allocated unit is flagged
     def test_nonactive_allocated_unit_is_flagged(self):
         # checks that unavailable allocated equipment appears as an attention reason
         booking = self.purchase()
@@ -264,6 +290,7 @@ class PlatformTests(TestCase):
         self.assertContains(response, booking.reference)
         self.assertContains(response, "maintenance or retired")
 
+    # check: employee detail contains accepted lines units history and money
     def test_employee_detail_contains_accepted_lines_units_history_and_money(self):
         # checks that the employee detail includes accepted items, units, events and money
         booking = self.purchase()
@@ -272,6 +299,7 @@ class PlatformTests(TestCase):
             self.assertContains(response, text)
         self.assertEqual(self.client.get(reverse("employee_booking_detail", args=["missing"])).status_code, 404)
 
+    # check: finance reconciles payment then full refund without double counting
     def test_finance_reconciles_payment_then_full_refund_without_double_counting(self):
         # checks totals before and after a full refund without counting records twice
         booking = self.purchase()
@@ -289,6 +317,7 @@ class PlatformTests(TestCase):
         self.assertNotContains(response, "KITLAB-DEMO-001")
         self.assertEqual(booking.allocations.count(), 7)
 
+    # check: finance flags inconsistency and is read only
     def test_finance_flags_inconsistency_and_is_read_only(self):
         # checks that inconsistent money records are flagged rather than changed
         booking = self.purchase()
@@ -302,6 +331,7 @@ class PlatformTests(TestCase):
         self.assertEqual(self.client.post(reverse("employee_finance"), {"amount": "999"}).status_code, 405)
         self.assertEqual(Payment.objects.get(booking=booking).amount, Decimal("140.00"))
 
+    # check: financial filters exclude unmatched purchases
     def test_financial_filters_exclude_unmatched_purchases(self):
         # checks that finance totals include only purchases matching the filters
         booking = self.purchase()
@@ -313,6 +343,7 @@ class PlatformTests(TestCase):
         self.assertTrue(response.context["form"].errors)
         self.assertEqual(response.context["summary"]["paid"], Decimal("0.00"))
 
+    # check: cancelled purchase without refund is flagged
     def test_cancelled_purchase_without_refund_is_flagged(self):
         # checks that a cancelled purchase without its refund needs attention
         booking = self.purchase()
@@ -322,6 +353,7 @@ class PlatformTests(TestCase):
         self.assertContains(response, "does not have one matching full refund")
         self.assertFalse(Refund.objects.exists())
 
+    # check: posting to readonly oversight pages does not change records
     def test_posting_to_readonly_oversight_pages_does_not_change_records(self):
         # checks that posting to overview pages cannot change saved records
         booking = self.purchase()
@@ -331,6 +363,7 @@ class PlatformTests(TestCase):
         self.assertEqual(booking.status, "Confirmed")
         self.assertFalse(Refund.objects.exists())
 
+    # check: stale owner edit cannot overwrite new hide
     def test_stale_owner_edit_cannot_overwrite_new_hide(self):
         # checks that saving an old owner form cannot undo a newer employee hide
         from inventory.forms import PackageForm
@@ -345,10 +378,12 @@ class PlatformTests(TestCase):
         self.assertTrue(self.draft.is_hidden)
         self.assertEqual(self.draft.title, "Updated draft title")
 
+    # check: stale owner publication cannot overwrite new hide
     def test_stale_owner_publication_cannot_overwrite_new_hide(self):
         # checks that an old publication action cannot undo a newer employee hide
         original_save = Package.save
 
+        # simulate an employee hiding the kit while its owner is saving a form
         def hide_before_owner_save(package, *args, **kwargs):
             # simulates a platform hide between loading and saving the owner form
             self.hide()
@@ -363,6 +398,7 @@ class PlatformTests(TestCase):
         self.assertTrue(self.movie.is_hidden)
         self.assertFalse(self.movie.is_published)
 
+    # check: finance checks accepted line prices against saved total
     def test_finance_checks_accepted_line_prices_against_saved_total(self):
         # checks that finance catches a mismatch between accepted items and the total
         from storefront.models import BookingLine
