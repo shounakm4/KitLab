@@ -134,7 +134,9 @@ class SupportTests(CatalogueDataTests):
 
     # check: support available for cancelled and completed history
     def test_support_available_for_cancelled_and_completed_history(self):
-        cancel_booking(self.customer, self.booking.reference, confirm_cancellation=True)
+        # keep cancellation before the fictional deadline even when this test runs later
+        with patch("django.utils.timezone.now", return_value=datetime.fromisoformat("2026-10-26T12:00:00+08:00")):
+            cancel_booking(self.customer, self.booking.reference, confirm_cancellation=True)
         self.assertEqual(self.client.post(self.url, self.data).status_code, 302)
         # a historical completed fixture tests support eligibility, not the pending earnings operation
         Booking.objects.filter(pk=self.booking.pk).update(status="Completed")

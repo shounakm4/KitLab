@@ -80,6 +80,15 @@ Do not create a second Shop if your account is already linked to one. This
 trusted setup is optional development scaffolding; the application/review
 workflow is documented below.
 
+Day 12 regression checks (from repository root)
+  venv/bin/python kitlab/kitlabproj/manage.py test --noinput
+Tests use test_db.sqlite3 beside manage.py, separate from the working database.
+Django creates and removes this file; --keepdb keeps it for later test runs.
+The file lets competing SQLite connections wait for the write lock during race tests.
+Public signup rechecks email inside that same lock to prevent duplicate signups.
+This protects the registration route; direct admin/ORM writes still use Django's
+standard User model, which has no database-wide unique email constraint.
+
 Checks (from repository root)
   venv/bin/python kitlab/kitlabproj/manage.py test inventory
   venv/bin/python kitlab/kitlabproj/manage.py check
