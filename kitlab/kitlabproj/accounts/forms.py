@@ -22,7 +22,6 @@ class RegistrationForm(UserCreationForm):
 
     # normalize the email address and reject one that is already registered
     def clean_email(self):
-        # trim and lowercase the email so different casing does not create another account
         email = self.cleaned_data["email"].strip().lower()
         User = get_user_model()
         email_taken = User.objects.filter(email__iexact=email).exists()

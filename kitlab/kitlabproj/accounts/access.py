@@ -8,9 +8,8 @@ PARTNER_APPLICANTS = "Partner applicants"
 PLATFORM_EMPLOYEES = "Platform employees"
 
 
-# find this active accounts roles and owned shop from the database
+# read the active users saved roles and owned shop
 def account_access(user):
-    # use the saved groups and shop owner, not a role sent by the browser
     if not user.is_authenticated or not user.is_active:
         return {"employee": False, "partner_applicant": False, "shop": None}
     groups = set(user.groups.values_list("name", flat=True))
@@ -24,12 +23,11 @@ def account_access(user):
 
 # block access unless this account is a trusted platform employee
 def require_employee(user):
-    # a signed-in account still needs the employee group to use these pages
-    if not account_access(user)["employee"]:
+    # employee access needs an active login and the saved employee group
+    if not user.is_authenticated or not user.is_active or not user.groups.filter(name=PLATFORM_EMPLOYEES).exists():
         raise PermissionDenied("Platform employee access is required.")
 
 
 # give templates the account permissions used to show navigation links
 def navigation(request):
-    # the header uses the same role checks as the protected pages
     return {"account_access": account_access(request.user)}

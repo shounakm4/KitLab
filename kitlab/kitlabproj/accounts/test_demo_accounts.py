@@ -58,3 +58,13 @@ class DemoAccountTests(TestCase):
         with self.assertRaises(CommandError):
             self.setup_accounts()
         self.assertFalse(Group.objects.filter(name="Platform employees").exists())
+
+    def test_invalid_new_password_is_a_clear_command_error_and_rolls_back(self):
+        # a failed password check leaves no partial accounts or changed existing password
+        data = json.loads(self.path.read_text())
+        data['accounts'][0]['password'] = '123'
+        self.path.write_text(json.dumps(data))
+        before = dict(get_user_model().objects.values_list('username', 'password'))
+        with self.assertRaisesMessage(CommandError, 'password'):
+            self.setup_accounts()
+        self.assertEqual(before, dict(get_user_model().objects.values_list('username', 'password')))

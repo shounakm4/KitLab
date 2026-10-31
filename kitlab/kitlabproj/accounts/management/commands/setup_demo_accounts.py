@@ -4,6 +4,7 @@ from pathlib import Path
 from django.contrib.auth import authenticate, get_user_model
 from django.contrib.auth.models import Group
 from django.contrib.auth.password_validation import validate_password
+from django.core.exceptions import ValidationError
 from django.core.management.base import BaseCommand, CommandError
 from django.db import transaction
 
@@ -29,7 +30,8 @@ class Command(BaseCommand):
         # every account succeeds together or all changes are rolled back
         try:
             rows = json.loads(options["credentials"].read_text())["accounts"]
-            if len(rows) != len(DEMO_ROLES) or {row["username"]: row["role"] for row in rows} != DEMO_ROLES:
+            supplied_roles = {row["username"]: row["role"] for row in rows}
+            if len(rows) != len(DEMO_ROLES) or supplied_roles != DEMO_ROLES:
                 raise ValueError("Provide exactly the eight agreed demo usernames and roles.")
             with transaction.atomic():
                 for row in rows:
@@ -43,7 +45,8 @@ class Command(BaseCommand):
                         user.groups.add(group)
                     expected_groups = {PLATFORM_EMPLOYEES} if role == "employee" else set()
                     groups = set(user.groups.values_list("name", flat=True))
-                    if groups != expected_groups or Shop.objects.filter(owner=user).exists() != (role == "owner"):
+                    owns_shop = Shop.objects.filter(owner=user).exists()
+                    if groups != expected_groups or owns_shop != (role == "owner"):
                         raise ValueError(username + ": role differs; check seed setup")
                     if created or not user.has_usable_password():
                         validate_password(password, user=user)
@@ -51,6 +54,8 @@ class Command(BaseCommand):
                         user.save(update_fields=["password"])
                     if authenticate(username=username, password=password) is None:
                         raise ValueError(username + ": existing password differs; no accounts changed")
+        except ValidationError as error:
+            raise CommandError(" ".join(error.messages)) from error
         except (ValueError, KeyError, TypeError, OSError) as error:
             raise CommandError(str(error)) from error
         self.stdout.write(self.style.SUCCESS("All eight demo accounts verified; existing matching passwords retained."))
