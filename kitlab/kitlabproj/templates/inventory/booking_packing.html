@@ -3,7 +3,8 @@
 {% block title %}Packing {{ booking.reference }} | KitLab{% endblock %}
 {% block content %}
 <p><a href="{% url 'inventory:partner_bookings' %}">Back to bookings</a></p>
-<div class="page-heading"><div><p class="eyebrow">{{ shop.name }} · {{ booking.reference }}</p><h1>{{ booking.package_title }}</h1><p><span class="badge">{% if return_record %}Returned — awaiting completion{% else %}{{ booking.status }}{% endif %}</span></p></div></div>
+{# use the shared display label so completed history does not look unfinished #}
+<div class="page-heading"><div><p class="eyebrow">{{ shop.name }} · {{ booking.reference }}</p><h1>{{ booking.package_title }}</h1><p><span class="badge">{{ booking.display_status }}</span></p></div></div>
 <div class="stack">
 <section class="card" aria-labelledby="schedule-heading">
 <h2 id="schedule-heading">Rental schedule</h2>
@@ -29,8 +30,8 @@
 <section class="card" aria-labelledby="handover-heading">
 <h2 id="handover-heading">Collection and return</h2>
 {% if return_record %}
-<p><strong>Returned — awaiting completion</strong>. Whole kit received by {{ return_record.performed_by.username }} at {{ return_record.created_at|date:"j M Y H:i" }} (Singapore time).</p>
-<p>The whole-kit return is recorded. Original reserved dates remain unchanged while completion is pending.</p>
+<p><strong>{{ booking.display_status }}</strong>. Whole kit received by {{ return_record.performed_by.username }} at {{ return_record.created_at|date:"j M Y H:i" }} (Singapore time).</p>
+{% if booking.status == "Completed" %}<p>The whole-kit return and inspections are retained as history. Original reserved dates remain unchanged.</p>{% else %}<p>The whole-kit return is recorded. Original reserved dates remain unchanged while completion is pending.</p>{% endif %}
 <ul>{% for inspection in return_record.inspections.all %}<li>{{ inspection.allocation.unit.code }}: {{ inspection.condition }}{% if inspection.notes %} — {{ inspection.notes }}{% endif %}</li>{% endfor %}</ul>
 {% elif booking.status == "Confirmed" %}
 {% if collection.allowed %}
