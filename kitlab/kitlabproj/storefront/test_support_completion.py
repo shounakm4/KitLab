@@ -67,12 +67,16 @@ class SupportCompletionTests(CatalogueDataTests):
 
     def test_completion_requires_owner_consent_and_inspection(self):
         # customer access, missing consent and missing inspections cannot create earnings
-        with self.assertRaises(BookingError): complete_rental(self.owner, self.booking.reference, confirmed=True)
+        with self.assertRaises(BookingError):
+            complete_rental(self.owner, self.booking.reference, confirmed=True)
         self.returned()
-        with self.assertRaises(Http404): complete_rental(self.customer, self.booking.reference, confirmed=True)
-        with self.assertRaises(BookingError): complete_rental(self.owner, self.booking.reference)
+        with self.assertRaises(Http404):
+            complete_rental(self.customer, self.booking.reference, confirmed=True)
+        with self.assertRaises(BookingError):
+            complete_rental(self.owner, self.booking.reference)
         self.booking.return_record.inspections.first().delete()
-        with self.assertRaises(BookingError): complete_rental(self.owner, self.booking.reference, confirmed=True)
+        with self.assertRaises(BookingError):
+            complete_rental(self.owner, self.booking.reference, confirmed=True)
         self.assertFalse(Earning.objects.exists())
 
     def test_completion_uses_original_prices_extensions_and_commission(self):
@@ -106,7 +110,8 @@ class SupportCompletionTests(CatalogueDataTests):
         # failure after saving the earning must leave the rental awaiting completion
         self.returned()
         with patch('storefront.completion.BookingEvent.objects.create', side_effect=RuntimeError('unavailable')):
-            with self.assertRaises(RuntimeError): complete_rental(self.owner, self.booking.reference, confirmed=True)
+            with self.assertRaises(RuntimeError):
+                complete_rental(self.owner, self.booking.reference, confirmed=True)
         self.booking.refresh_from_db()
         self.assertEqual(self.booking.status, 'Collected')
         self.assertFalse(Earning.objects.exists())
@@ -119,7 +124,8 @@ class SupportCompletionTests(CatalogueDataTests):
         self.booking.save()
         payment = self.booking.payments.get()
         Payment.objects.filter(pk=payment.pk).update(amount=Decimal('1.00'))
-        with self.assertRaises(BookingError): complete_rental(self.owner, self.booking.reference, confirmed=True)
+        with self.assertRaises(BookingError):
+            complete_rental(self.owner, self.booking.reference, confirmed=True)
         Payment.objects.filter(pk=payment.pk).update(amount=self.booking.total)
         earning = complete_rental(self.owner, self.booking.reference, confirmed=True)
         self.assertEqual(earning.commission, Decimal('15.02'))
@@ -145,8 +151,10 @@ class SupportCompletionTests(CatalogueDataTests):
         key = uuid4()
         case = open_case(self.customer, self.booking.reference, 'Collection question', 'Please clarify the pickup instructions.', key)
         self.assertEqual(case.pk, open_case(self.customer, self.booking.reference, case.subject, case.description, key).pk)
-        with self.assertRaises(BookingError): open_case(self.customer, self.booking.reference, 'Changed', case.description, key)
-        with self.assertRaises((Http404, PermissionDenied)): open_case(self.owner, self.booking.reference, 'Foreign', 'Must not see this', uuid4())
+        with self.assertRaises(BookingError):
+            open_case(self.customer, self.booking.reference, 'Changed', case.description, key)
+        with self.assertRaises((Http404, PermissionDenied)):
+            open_case(self.owner, self.booking.reference, 'Foreign', 'Must not see this', uuid4())
         self.assertEqual(counts, (Payment.objects.count(), BookingEvent.objects.count(), self.booking.allocations.count()))
         self.booking.refresh_from_db()
         self.assertEqual(self.booking.status, 'Confirmed')
