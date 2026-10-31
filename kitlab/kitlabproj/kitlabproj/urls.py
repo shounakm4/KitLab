@@ -25,6 +25,7 @@ urlpatterns = [
     path("employee/support/<int:case_id>/", support_views.support_detail, name="employee_support_detail"),
     path("employee/listings/", platform_views.listing_list, name="employee_listing_list"),
     path("employee/listings/<int:package_id>/", platform_views.listing_detail, name="employee_listing_detail"),
+    path("employee/bookings/<str:reference>/cancel/", platform_views.booking_cancel, name="employee_booking_cancel"),
     path("employee/bookings/", platform_views.booking_list, name="employee_booking_list"),
     path("employee/bookings/<str:reference>/", platform_views.booking_detail, name="employee_booking_detail"),
     path("employee/finance/", platform_views.finance, name="employee_finance"),
