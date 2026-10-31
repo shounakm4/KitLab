@@ -12,7 +12,8 @@
 {% for row in rows %}
 <article class="card">
   <h2><a href="{% url 'inventory:partner_packing' row.booking.reference %}">{{ row.booking.reference }}</a></h2>
-  <p>{{ row.booking.package_title }} <span class="badge">{% if row.booking.return_record %}Returned — awaiting completion{% else %}{{ row.booking.status }}{% endif %}</span></p>
+  {# share the customer label so completed rentals stay distinct from pending completion #}
+  <p>{{ row.booking.package_title }} <span class="badge">{{ row.booking.display_status }}</span></p>
   {% if row.flags.overdue %}<p><strong>Overdue return</strong></p>{% endif %}
   <p>Collection: {{ row.booking.start_date|date:"j M Y" }} from 09:00<br>Return: {{ row.booking.end_date|date:"j M Y" }} by 18:00</p>
   {% if row.issues %}<div class="packing-warning"><strong>Needs attention</strong><ul>{% for issue in row.issues %}<li>{{ issue }}</li>{% endfor %}</ul></div>{% endif %}
