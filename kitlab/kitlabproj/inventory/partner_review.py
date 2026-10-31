@@ -12,7 +12,6 @@ SHOP_FIELDS = ("name", "contact", "description", "collection_address", "collecti
 
 # allow active partner applicants or existing shop owners into the application flow
 def require_applicant(user):
-    # an active applicant or existing shop owner can use the application flow
     if not user.is_authenticated or not user.is_active:
         raise PermissionDenied
     is_applicant = user.groups.filter(name=PARTNER_APPLICANTS).exists()

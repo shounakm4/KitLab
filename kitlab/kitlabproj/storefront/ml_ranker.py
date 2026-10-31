@@ -1,5 +1,4 @@
 from collections import Counter
-import logging
 
 from django.core.exceptions import PermissionDenied
 from django.utils import timezone
@@ -10,8 +9,6 @@ from .booking_service import require_customer
 from .models import BookingEvent
 from .recommendation_model import score_candidates
 
-
-logger = logging.getLogger(__name__)
 
 # match the trained vocabulary explicitly instead of guessing from partial names
 EQUIPMENT_CODES = {
@@ -64,6 +61,7 @@ def completed_history(user, now):
             history["category_popularity"][(category, code)] += 1
         if booking.customer_id == customer_id:
             history["rentals"] += 1
+            # count each chosen type once per completed rental, matching training
             history["added"].update(chosen_types)
     return history
 
@@ -86,16 +84,18 @@ def candidate_inputs(package, candidates, start, end, history):
     return inputs
 
 
-
 def rank_addons(*, package, start_date, end_date, selected_addon_ids, candidate_ids, customer_id):
     # use the shared storefront adapter while keeping trained inputs and history on the server
-    user = get_user_model().objects.get(pk=customer_id) if customer_id else None
-    if user is None:
+    if not customer_id:
         return []
+    user = get_user_model().objects.get(pk=customer_id)
     history = completed_history(user, timezone.now())
     if not history["rentals"]:
         return []
     candidates = list(AddOn.objects.filter(pk__in=candidate_ids, shop=package.shop).select_related("equipment_type").order_by("pk"))
     inputs = candidate_inputs(package, candidates, start_date, end_date, history)
     scores = score_candidates(inputs)
-    return [addon.pk for addon, score in sorted(zip(candidates, scores, strict=True), key=lambda pair: (-pair[1], pair[0].pk))]
+    # higher predicted add-on likelihood comes first; equal scores use a stable item id
+    scored_addons = list(zip(candidates, scores, strict=True))
+    scored_addons.sort(key=lambda pair: (-pair[1], pair[0].pk))
+    return [addon.pk for addon, score in scored_addons]

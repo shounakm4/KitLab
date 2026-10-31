@@ -37,25 +37,30 @@ def expand_demo_extras():
     for package in packages:
         shop = package.shop
         if shop.pk not in addons_by_shop:
-            types = {equipment_code(item.name): item for item in shop.equipment_types.all()}
-            addons = {}
-            for code, (type_name, addon_name, price) in EXTRAS.items():
-                equipment_type = types.get(code)
-                if equipment_type is None:
-                    equipment_type, _ = EquipmentType.objects.get_or_create(shop=shop, name=type_name)
-                addon = AddOn.objects.filter(shop=shop, equipment_type=equipment_type, is_active=True).order_by('pk').first()
-                if addon is None:
-                    addon, _ = AddOn.objects.get_or_create(shop=shop, name=addon_name, defaults={
-                        'equipment_type': equipment_type, 'quantity': 1, 'price': Decimal(price),
-                        'description': 'Fictional demo extra for an event kit.', 'is_active': True})
-                addons[code] = addon
-                # dedicated fictional stock makes the combined suggestion set bookable
-                for number in range(1, 5):
-                    EquipmentUnit.objects.get_or_create(shop=shop, code=f'ML01-{code}-{number}', defaults={
-                        'equipment_type': equipment_type, 'state': 'Active', 'notes': 'Fictional recommendation demo stock.'})
-            addons_by_shop[shop.pk] = addons
+            addons_by_shop[shop.pk] = shop_demo_addons(shop)
         included = {equipment_code(item.equipment_type.name) for item in package.components.select_related('equipment_type')}
         codes = [code for code in POOLS.get(package.category, EXTRAS) if code not in included]
         for code in codes[:8]:
             PackageAddOn.objects.get_or_create(package=package, addon=addons_by_shop[shop.pk][code])
     return addons_by_shop
+
+
+def shop_demo_addons(shop):
+    # reuse each shops extras and add only missing fictional equipment, prices and stock
+    types = {equipment_code(item.name): item for item in shop.equipment_types.all()}
+    addons = {}
+    for code, (type_name, addon_name, price) in EXTRAS.items():
+        equipment_type = types.get(code)
+        if equipment_type is None:
+            equipment_type, _ = EquipmentType.objects.get_or_create(shop=shop, name=type_name)
+        addon = AddOn.objects.filter(shop=shop, equipment_type=equipment_type, is_active=True).order_by('pk').first()
+        if addon is None:
+            addon, _ = AddOn.objects.get_or_create(shop=shop, name=addon_name, defaults={
+                'equipment_type': equipment_type, 'quantity': 1, 'price': Decimal(price),
+                'description': 'Fictional demo extra for an event kit.', 'is_active': True})
+        addons[code] = addon
+        # dedicated fictional stock makes the combined suggestion set bookable
+        for number in range(1, 5):
+            EquipmentUnit.objects.get_or_create(shop=shop, code=f'ML01-{code}-{number}', defaults={
+                'equipment_type': equipment_type, 'state': 'Active', 'notes': 'Fictional recommendation demo stock.'})
+    return addons

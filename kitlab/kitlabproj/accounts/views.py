@@ -1,5 +1,5 @@
 # handle account registration and send each role to its own workspace
-from django.contrib.auth import login
+from django.contrib.auth import get_user_model, login
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.models import Group
 from django.core.exceptions import ValidationError
@@ -15,7 +15,6 @@ from inventory.models import Shop
 # create an account and any applicant role together, then sign the user in
 @require_http_methods(["GET", "POST"])
 def register(request):
-    # only a valid submitted form can create an account and sign it in
     if request.user.is_authenticated:
         return redirect("accounts:workspace")
 
@@ -25,13 +24,14 @@ def register(request):
         form = RegistrationForm()
 
     if request.method == "POST" and form.is_valid():
+        User = get_user_model()
         try:
             # saves the account and applicant membership together, or rolls both back
             with transaction.atomic():
                 # recheck email while the sqlite write lock keeps competing signups waiting
                 if connection.vendor != "sqlite" or connection.transaction_mode != "IMMEDIATE":
                     raise RuntimeError("Registration requires SQLite IMMEDIATE transactions.")
-                if form.Meta.model.objects.filter(email__iexact=form.cleaned_data["email"]).exists():
+                if User.objects.filter(email__iexact=form.cleaned_data["email"]).exists():
                     raise ValidationError({"email": "An account already uses this email address."})
                 user = form.save()
                 if form.cleaned_data["account_type"] == "partner":
@@ -44,7 +44,6 @@ def register(request):
         except IntegrityError:
             # another request may have saved this username after form validation.
             username = form.cleaned_data["username"]
-            User = form.Meta.model
             username_taken = User.objects.filter(username=username).exists()
 
             if not username_taken:
@@ -63,7 +62,6 @@ def register(request):
 @login_required
 @require_http_methods(["GET"])
 def workspace(request):
-    # send employees and shop owners to their own workspace after signing in
     access = account_access(request.user)
     if access["employee"]:
         return redirect("employee_workspace")
@@ -76,7 +74,6 @@ def workspace(request):
 @login_required
 @require_http_methods(["GET"])
 def employee(request):
-    # check the employee role before showing applications waiting for review
     require_employee(request.user)  # enforce permission even when a url is entered directly.
     return render(request, "accounts/employee.html", {
         "pending_applications": Shop.objects.filter(approval_status="Pending").count(),

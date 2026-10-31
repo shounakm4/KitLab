@@ -72,27 +72,33 @@ class EmployeeCancellationTests(CatalogueDataTests):
                 cancel_booking(user, self.booking.reference, True, employee_reason='Forged reason')
         self.employee.is_active = False
         self.employee.save()
-        with self.assertRaises(PermissionDenied): self.cancel()
+        with self.assertRaises(PermissionDenied):
+            self.cancel()
         self.assertFalse(Refund.objects.exists())
 
     def test_consent_reason_and_uncollected_state_are_required(self):
         # missing fields and collected/completed states cannot cause a refund
-        with self.assertRaises(BookingError): cancel_booking(self.employee, self.booking.reference, employee_reason='No-show')
+        with self.assertRaises(BookingError):
+            cancel_booking(self.employee, self.booking.reference, employee_reason='No-show')
         for reason in ['', '   ', 'x' * 201]:
-            with self.assertRaises(BookingError): self.cancel(reason=reason)
+            with self.assertRaises(BookingError):
+                self.cancel(reason=reason)
         for state in ['Collected', 'Completed']:
             Booking.objects.filter(pk=self.booking.pk).update(status=state)
-            with self.assertRaises(BookingError): self.cancel()
+            with self.assertRaises(BookingError):
+                self.cancel()
         self.assertFalse(Refund.objects.exists())
 
     def test_broken_payment_and_failed_event_leave_no_partial_cancellation(self):
         # failures keep the confirmed rental and its reservations without a refund
         payment = self.booking.payments.get()
         type(payment).objects.filter(pk=payment.pk).update(amount=Decimal('1.00'))
-        with self.assertRaises(BookingError): self.cancel()
+        with self.assertRaises(BookingError):
+            self.cancel()
         type(payment).objects.filter(pk=payment.pk).update(amount=payment.amount)
         with patch('storefront.cancellation_service.BookingEvent.objects.create', side_effect=RuntimeError('failed')):
-            with self.assertRaises(RuntimeError): self.cancel()
+            with self.assertRaises(RuntimeError):
+                self.cancel()
         self.booking.refresh_from_db()
         self.assertEqual(self.booking.status, 'Confirmed')
         self.assertIsNone(self.booking.cancelled_at)
@@ -175,7 +181,8 @@ class EmployeeCancellationRaceTests(TransactionTestCase):
             finally:
                 connections.close_all()
         with patch('django.utils.timezone.now', return_value=datetime.fromisoformat('2026-11-05T10:00:00+08:00')):
-            with ThreadPoolExecutor(max_workers=2) as pool: results = list(pool.map(act, [0, 1]))
+            with ThreadPoolExecutor(max_workers=2) as pool:
+                results = list(pool.map(act, [0, 1]))
         self.assertTrue(any(results))
         booking.refresh_from_db()
         self.assertEqual(Refund.objects.count(), 1 if booking.status == 'Cancelled' else 0)

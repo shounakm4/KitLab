@@ -249,7 +249,7 @@ class Refund(CheckedModel):
     class Meta:
         constraints = [models.CheckConstraint(condition=models.Q(amount__gt=0), name="storefront_refund_positive_amount")]
 
-    # allow only the owning customers full original-payment refund on a cancelled booking
+    # validate one full refund by the owning customer or a reasoned employee action
     def clean(self):
         if self.payment_id:
             booking = self.payment.booking
