@@ -1,6 +1,5 @@
 # suggestions only help choose extras, they never reserve stock or change a price
 import logging
-from collections import Counter
 from itertools import islice
 
 from django.conf import settings
@@ -8,7 +7,6 @@ from django.utils import timezone
 from django.utils.module_loading import import_string
 
 from inventory.services import AvailabilityChecker
-from .models import BookingLine
 
 
 logger = logging.getLogger(__name__)
@@ -29,26 +27,19 @@ def recommend_addons(package, start, end, selected, user=None, limit=3):
     if not candidates:
         return {"items": [], "source": "fallback"}
 
-    # only real completed purchases in the past count, never cancellations or seed holds
-    now = timezone.now()
-    history = BookingLine.objects.filter(
-        kind="AddOn", addon_id__in=[addon.pk for addon in candidates],
-        booking__status="Completed", booking__confirmation_key__isnull=False,
-        booking__end_date__lt=timezone.localdate(now), booking__created_at__lt=now,
-    ).values_list("addon_id", "booking__customer_id")
-    popular = Counter()
-    personal = Counter()
-    customer_id = user.pk if user is not None and user.is_authenticated else None
-    for addon_id, owner_id in history:
-        popular[addon_id] += 1
-        if customer_id is not None and owner_id == customer_id:
-            personal[addon_id] += 1
-    fallback = sorted(candidates, key=lambda addon:
-        (-personal[addon.pk], -popular[addon.pk], addon.price, addon.pk))
+    # completion events and accepted names keep fallback history consistent with inference
+    from .ml_ranker import completed_history, equipment_code, CATEGORIES
+    from django.contrib.auth.models import AnonymousUser
+    history = completed_history(user or AnonymousUser(), timezone.now())
+    category = CATEGORIES.get(package.category.strip().casefold(), "")
+    fallback = sorted(candidates, key=lambda addon: (
+        -history["category_popularity"][(category, equipment_code(addon.equipment_type.name))],
+        -history["popularity"][equipment_code(addon.equipment_type.name)], addon.price, addon.pk))
 
     # poorvek can supply a ranked list of ids without taking over stock or price checks
     ordered = fallback
     source = "fallback"
+    customer_id = user.pk if user is not None and user.is_authenticated else None
     provider = getattr(settings, "KITLAB_ADDON_RANKER", "")
     if provider:
         try:
@@ -70,6 +61,12 @@ def recommend_addons(package, start, end, selected, user=None, limit=3):
             # a missing artifact or broken ranking must not stop the customer getting a quote
             logger.warning("Add-on ranking unavailable (%s), using fallback", type(error).__name__)
 
+    combined = []
+    for addon in ordered:
+        if checker.check(start, end, [*selected, *combined, addon])["available"]:
+            combined.append(addon)
+        if len(combined) == min(limit, 3):
+            break
     days = (end - start).days + 1
-    return {"items": [{"addon": addon, "extra_total": addon.price * days} for addon in ordered[:limit]],
+    return {"items": [{"addon": addon, "extra_total": addon.price * days} for addon in combined],
         "source": source}

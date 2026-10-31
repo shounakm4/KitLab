@@ -10,6 +10,7 @@ from django.db import IntegrityError, OperationalError, connection, transaction
 
 from inventory.models import Package
 from inventory.services import allocate_units
+# reuses the same account roles as the registration and employee pages
 from accounts.access import account_access
 from .forms import QuoteForm
 from .models import Booking, BookingEvent, BookingLine, BookingRequirement
@@ -89,7 +90,7 @@ def prepare_review(user, package_id, start, end, addon_ids, confirmation_key=Non
     customer = require_customer(user)
     package, start, end, addons, quote = _current_choices(package_id, start, end, addon_ids)
     terms = _accepted_terms(package, start, end, addons, quote)
-    # keep the same request key after a failed attempt so old tabs cannot charge again
+    # keeps the same request key after a failed attempt so old tabs cannot charge again
     payload = {"version": 1, "customer_id": customer.pk, "key": str(confirmation_key or uuid4()), "terms": terms}
     return {"package": package, "quote": quote, "start_date": start, "end_date": end,
         "rental_terms": RENTAL_TERMS,

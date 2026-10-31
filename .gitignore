@@ -1,5 +1,6 @@
 # Python environment and caches
 venv/
+.venv/
 __pycache__/
 *.py[cod]
 
@@ -20,3 +21,7 @@ staticfiles/
 # Local assistant instructions and detailed AI-use evidence.
 /AGENTS.md
 /docs/ai-use/
+
+# Rebuildable ML working data and local database backups.
+/data/derived/
+/data/backups/

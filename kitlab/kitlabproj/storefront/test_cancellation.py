@@ -17,6 +17,7 @@ from django.utils import timezone
 from inventory.demo_data import load_demo_catalogue
 from inventory.models import Package, UnitAllocation
 from inventory.services import check_availability
+# reuses the same account roles as the registration and employee pages
 from accounts.access import PARTNER_APPLICANTS, PLATFORM_EMPLOYEES
 from .booking_service import BookingError, confirm_booking, prepare_review
 from .cancellation_service import cancel_booking, cancellation_options
@@ -36,7 +37,7 @@ class CancellationTests(CatalogueDataTests):
         self.booking = confirm_booking(self.customer, self.movie.pk, self.token, accept_terms=True)
         self.cancel_url = reverse("booking_cancel", args=[self.booking.reference])
         self.booking_url = reverse("booking_detail", args=[self.booking.reference])
-        # keep cancellation time before the fixed start day used in these examples
+        # keeps cancellation time before the fixed start day used in these examples
         clock = patch("django.utils.timezone.now", return_value=datetime.fromisoformat("2026-11-04T12:00:00+08:00"))
         clock.start()
         self.addCleanup(clock.stop)

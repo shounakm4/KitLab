@@ -6,7 +6,7 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.views.decorators.http import require_http_methods
 
-from storefront.forms import QuoteForm
+from storefront.forms import QuoteForm, CompletionForm
 
 from .forms import (AddOnForm, EquipmentTypeForm, EquipmentUnitForm, HISTORY_PROTECTION,
                     PackageAddOnsForm, PackageComponentForm, PackageForm, ShopForm)
@@ -47,6 +47,7 @@ def dashboard(request):
 @login_required(login_url="inventory:login")
 @require_http_methods(["GET", "POST"])
 def shop_edit(request):
+    # save owner edits through the version check so earlier review forms become stale
     shop = _owner_shop(request)
     if shop is None:
         return _no_shop(request)
@@ -124,12 +125,13 @@ def unit_edit(request, pk=None):
 
 # save valid catalogue changes together or show the error
 def _save_catalogue_form(form):
-    # Return model/constraint errors to the page without a partially saved record.
+    # return model/constraint errors to the page without a partially saved record.
+    # save only the owner-editable fields so an older form cannot undo a platform hide
     try:
         with transaction.atomic():
             if isinstance(form, PackageForm) and form.instance.pk:
                 package = form.save(commit=False)
-                # Owner edits must not write an older platform visibility value.
+                # owner edits must not write an older platform visibility value.
                 package.save(update_fields=form.Meta.fields)
                 form.save_m2m()
             else:
@@ -199,6 +201,7 @@ def package_manage(request, pk):
 @login_required(login_url="inventory:login")
 @require_http_methods(["POST"])
 def package_publication(request, pk):
+    # publishing belongs to the owner, hiding belongs to the platform
     shop = _owner_shop(request)
     if shop is None:
         return _no_shop(request)
@@ -208,7 +211,7 @@ def package_publication(request, pk):
     if action in ["publish", "unpublish"]:
         package.is_published = action == "publish"
         try:
-            package.save(update_fields=["is_published"])  # Preserve platform visibility.
+            package.save(update_fields=["is_published"])  # preserves platform visibility.
         except ValidationError as validation:
             error = " ".join(validation.messages)
             package.refresh_from_db()
@@ -357,6 +360,7 @@ def partner_packing(request, reference):
         "shop": shop, "booking": booking, **details, "issues": flags["reasons"], "flags": flags,
         "collection": collection_options(booking), "collection_form": CollectionForm(),
         "return_record": getattr(booking, "return_record", None),
+        "completion_form": CompletionForm(),
         "events": booking.events.select_related("performed_by").all(),
     })
 
@@ -435,3 +439,36 @@ def partner_return(request, reference):
     return render(request, "inventory/handover.html", {"shop": booking.shop, "booking": booking,
         "form": form, "title": "Return entire kit", "button_label": "Record whole-kit return"},
         status=400 if request.method == "POST" else 200)
+
+
+@login_required(login_url="inventory:login")
+@require_http_methods(["POST"])
+def partner_complete(request, reference):
+    # reuse the completion service so this page cannot create a second earning
+    from storefront.forms import CompletionForm
+    from storefront.completion import complete_rental
+    from .handover import owned_booking
+    from storefront.booking_service import BookingError
+    booking = owned_booking(request.user, reference)
+    form = CompletionForm(request.POST)
+    if form.is_valid():
+        try:
+            complete_rental(request.user, reference, confirmed=form.cleaned_data["confirm_completion"])
+        except BookingError as error:
+            form.add_error(None, str(error))
+        else:
+            return redirect("inventory:partner_packing", reference=reference)
+    return render(request, "inventory/handover.html", {"form": form, "booking": booking, "shop": booking.shop, "title": "Complete rental", "button_label": "Complete rental"}, status=400)
+
+
+@login_required(login_url="inventory:login")
+@require_http_methods(["GET"])
+def partner_earnings(request):
+    # keep completed earnings scoped to the signed-in shop owner
+    from django.core.exceptions import PermissionDenied
+    from storefront.models import Earning
+    shop = _owner_shop(request)
+    if not shop:
+        raise PermissionDenied("A shop owner account is required.")
+    earnings = Earning.objects.filter(booking__shop=shop).select_related("booking")
+    return render(request, "inventory/earnings.html", {"shop": shop, "earnings": earnings})

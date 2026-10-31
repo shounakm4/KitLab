@@ -8,6 +8,8 @@ app_name = "inventory"
 
 # connect partner page addresses to their view functions
 urlpatterns = [
+    path("earnings/", views.partner_earnings, name="partner_earnings"),
+    path("bookings/<str:reference>/complete/", views.partner_complete, name="partner_complete"),
     path("bookings/<str:reference>/collect/", views.partner_collect, name="partner_collect"),
     path("bookings/<str:reference>/return/", views.partner_return, name="partner_return"),
     # booking lists and exact packing details

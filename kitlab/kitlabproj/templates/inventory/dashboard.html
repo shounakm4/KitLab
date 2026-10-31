@@ -13,6 +13,8 @@
     </form>
   </div>
   <p><a class="button" href="{% url 'inventory:partner_bookings' %}">Bookings and packing lists</a></p>
+  {# shows shop approval and link to its application and decision history #}
+  <p><a href="{% url 'inventory:partner_earnings' %}">View completed rental earnings</a></p>
   <div class="stack">
     <section class="card" aria-labelledby="shop-heading">
       <div class="inventory-heading">

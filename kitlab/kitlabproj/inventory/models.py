@@ -27,7 +27,7 @@ class Shop(models.Model):
         max_length=8, choices=APPROVAL_STATES, default="Pending"
     )
 
-    # Changes to reviewed details invalidate an older employee review form.
+    # changes the version when business details change so an old review is rejected
     review_revision = models.PositiveIntegerField(default=1)
 
     # use the shop name when displaying this record
@@ -100,6 +100,7 @@ class Package(CheckedModel):
     description = models.TextField(max_length=2000)
     price = models.DecimalField(max_digits=8, decimal_places=2, validators=[MinValueValidator(Decimal("0.01"))])
     is_published = models.BooleanField(default=False)
+    # keeps employee hiding separate from the owner's publication choice
     is_hidden = models.BooleanField(default=False)  # Only platform moderation changes this.
     addons = models.ManyToManyField("AddOn", through="PackageAddOn", related_name="packages")
 
@@ -217,7 +218,7 @@ class ApprovalDecision(models.Model):
     outcome = models.CharField(max_length=8, choices=[("Approved", "Approved"), ("Rejected", "Rejected")])
     reason = models.TextField(max_length=1000)
     reviewed_revision = models.PositiveIntegerField()
-    details = models.JSONField()  # Preserve the business details that were reviewed.
+    details = models.JSONField()  # preserves the business details that were reviewed
     created_at = models.DateTimeField(auto_now_add=True)
 
     # tell django how this model is stored, ordered and checked

@@ -13,6 +13,7 @@ class Migration(migrations.Migration):
         migrations.swappable_dependency(settings.AUTH_USER_MODEL),
     ]
 
+    # adds platform visibility and its recorded employee actions
     operations = [
         migrations.AddField(
             model_name='package',

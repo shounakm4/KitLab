@@ -2,6 +2,7 @@
 {% load tz %}
 {% block title %}Booking {{ booking.reference }} | KitLab{% endblock %}
 {% block content %}
+<p><a href="{% url 'booking_support' booking.reference %}">Get support for this booking</a></p>
   <a class="back-link" href="{% url 'booking_list' %}">&larr; My bookings</a>
   <div class="page-heading">
     <div>

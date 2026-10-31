@@ -34,6 +34,7 @@ class BookingFilterForm(forms.Form):
 
     # reject an employee rental-period filter whose end is before its start
     def clean(self):
+        # the end of a filter period cannot come before its start
         cleaned = super().clean()
         start = cleaned.get("start")
         end = cleaned.get("end")

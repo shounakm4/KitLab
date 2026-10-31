@@ -6,6 +6,7 @@ from . import views, partner_views
 
 
 app_name = "accounts"
+# keeps registration, sign-in and partner application addresses together
 urlpatterns = [
     path("partner/", partner_views.application_status, name="application_status"),
     path("partner/apply/", partner_views.application_edit, name="application_edit"),

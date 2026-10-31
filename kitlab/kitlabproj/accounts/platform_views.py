@@ -9,14 +9,15 @@ from django.views.decorators.http import require_GET, require_http_methods
 
 from inventory.models import Package
 from inventory.moderation import moderate_listing
-from storefront.models import Booking
+from storefront.models import Booking, Earning
 from storefront.oversight import booking_attention, booking_money, financial_summary, oversight_rows
 from .access import require_employee
 from .platform_forms import BookingFilterForm, ListingFilterForm, ModerationForm
 
 
 def booking_selection(request):
-    # All filters are optional, so an empty query displays every booking.
+    # empty filters should show all bookings, not an invalid form
+    # the booking and finance pages share the same validated filters
     form = BookingFilterForm(request.GET)
     bookings = Booking.objects.select_related("customer", "shop", "package").prefetch_related(
         "payments__refund", "allocations__unit", "lines", "extensions"
@@ -29,7 +30,7 @@ def booking_selection(request):
         bookings = bookings.filter(shop=filters["shop"])
     if filters.get("status"):
         bookings = bookings.filter(status=filters["status"])
-    # Return rentals that overlap the selected period, including both end days.
+    # return rentals that overlap the selected period, including both end days.
     if filters.get("start"):
         bookings = bookings.filter(end_date__gte=filters["start"])
     if filters.get("end"):
@@ -42,6 +43,7 @@ def booking_selection(request):
 @login_required
 @require_GET
 def listing_list(request):
+    # apply valid listing filters before splitting the results into pages
     require_employee(request.user)
     form = ListingFilterForm(request.GET)
     packages = Package.objects.select_related("shop").order_by("title", "pk")
@@ -65,6 +67,7 @@ def listing_list(request):
 @login_required
 @require_http_methods(["GET", "POST"])
 def listing_detail(request, package_id):
+    # the service saves the visibility change and its reason together
     require_employee(request.user)
     package = get_object_or_404(Package.objects.select_related("shop"), pk=package_id)
     action = "Hide"
@@ -102,6 +105,7 @@ def listing_detail(request, package_id):
 @login_required
 @require_GET
 def booking_list(request):
+    # add the money checks and attention reasons before paging the bookings
     require_employee(request.user)
     form, bookings, attention = booking_selection(request)
     rows = oversight_rows(bookings, attention)
@@ -115,6 +119,7 @@ def booking_list(request):
 @login_required
 @require_GET
 def booking_detail(request, reference):
+    # show saved booking details and calculated flags without changing its state
     require_employee(request.user)
     bookings = Booking.objects.select_related("customer", "shop", "package").prefetch_related(
         "payments__refund", "lines__requirements", "allocations__unit__equipment_type", "events__performed_by", "extensions"
@@ -130,9 +135,10 @@ def booking_detail(request, reference):
 @login_required
 @require_GET
 def finance(request):
+    # total the saved payments and refunds, never amounts sent by the browser
     require_employee(request.user)
     form, bookings, attention = booking_selection(request)
-    # Legacy stock-only reservations are not customer payments or receipts.
+    # legacy stock-only reservations are not customer payments or receipts.
     rows = oversight_rows(bookings.filter(confirmation_key__isnull=False), attention)
     payments = []
     refunds = []
@@ -140,11 +146,14 @@ def finance(request):
         payments.extend(row["money"]["payments"])
         refunds.extend(row["money"]["refunds"])
     summary = financial_summary(rows)
+    earnings = Earning.objects.filter(booking__in=[row["booking"] for row in rows]).select_related("booking")
     context = {
         "form": form,
         "summary": summary,
+        "earnings": earnings,
         "payments": payments,
         "refunds": refunds,
         "rows": rows,
     }
     return render(request, "accounts/finance.html", context)
+
