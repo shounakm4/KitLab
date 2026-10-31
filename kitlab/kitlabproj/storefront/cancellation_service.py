@@ -1,4 +1,4 @@
-# cancel an eligible customer booking and record one full simulated refund
+# share customer and reasoned employee cancellation with one full simulated refund
 from django.core.exceptions import ValidationError
 from django.db import IntegrityError, OperationalError, connection, transaction
 from django.shortcuts import get_object_or_404
@@ -73,9 +73,10 @@ def cancel_booking(user, reference, confirm_cancellation=False, *, employee_reas
                 refund = record_full_refund(payment, user, reason=employee_reason)
             else:
                 refund = record_full_refund(payment, user)
-            BookingEvent.objects.create(booking=booking, performed_by=user, action="Cancelled",
-                note=("Employee cancellation; reason recorded on refund. " if employee else "") +
-                     f"Full simulated refund {refund.reference} recorded for ${refund.amount}. Equipment reservations released.")
+            note = f"Full simulated refund {refund.reference} recorded for ${refund.amount}. Equipment reservations released."
+            if employee:
+                note = "Employee cancellation; reason recorded on refund. " + note
+            BookingEvent.objects.create(booking=booking, performed_by=user, action="Cancelled", note=note)
             return booking
     except OperationalError as error:
         if "locked" in str(error).lower() or "busy" in str(error).lower():

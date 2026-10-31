@@ -12,21 +12,20 @@ ZERO = Decimal("0.00")
 
 # compare accepted item totals, extension charges, payments and refunds
 def booking_money(booking):
-    # compare the saved money records with the deal accepted at checkout
     payments = list(booking.payments.all())
     refunds = []
     paid = ZERO
     refunded = ZERO
     for payment in payments:
         paid += payment.amount
-        # The payment may not have a related refund yet.
+        # the payment may not have a related refund yet.
         refund = getattr(payment, "refund", None)
         if refund is not None:
             refunds.append(refund)
             refunded += refund.amount
 
     issues = []
-    # Older stock-only records have no accepted checkout or payment to reconcile.
+    # older stock-only records have no accepted checkout or payment to reconcile.
     if booking.confirmation_key is not None:
         accepted_daily = ZERO
         for line in booking.lines.all():
@@ -52,11 +51,16 @@ def booking_money(booking):
         extension_problem = len(extra_payments) != len(extensions)
         for extension in extensions:
             payment = extra_payments.get(extension.pk)
-            if (not payment or payment.amount != extension.charge or payment.request_key != extension.request_key or
-                extension.previous_end_date != expected_end or extension.new_end_date <= extension.previous_end_date or
-                extension.extra_days != (extension.new_end_date - extension.previous_end_date).days or
-                extension.daily_charge != booking.daily_charge or extension.commission_rate != booking.commission_rate or
-                extension.charge != extension.daily_charge * extension.extra_days):
+            # check the extension payment, continuous dates and preserved accepted rates separately
+            payment_matches = (payment is not None and payment.amount == extension.charge
+                               and payment.request_key == extension.request_key)
+            dates_match = (extension.previous_end_date == expected_end
+                           and extension.new_end_date > extension.previous_end_date
+                           and extension.extra_days == (extension.new_end_date - extension.previous_end_date).days)
+            rates_match = (extension.daily_charge == booking.daily_charge
+                           and extension.commission_rate == booking.commission_rate
+                           and extension.charge == extension.daily_charge * extension.extra_days)
+            if not payment_matches or not dates_match or not rates_match:
                 extension_problem = True
             expected_end = extension.new_end_date
         if expected_end != booking.end_date or extension_problem:
@@ -85,7 +89,6 @@ def booking_money(booking):
 
 # calculate overdue, uncollected and inconsistent-record warnings without changing state
 def booking_attention(booking, money, now=None):
-    # attention flags describe problems, they do not change the booking state
     if now is None:
         now = timezone.now()
     singapore = ZoneInfo(settings.TIME_ZONE)
@@ -117,7 +120,6 @@ def booking_attention(booking, money, now=None):
 
 # attach money checks and attention flags to each matching booking
 def oversight_rows(bookings, attention=""):
-    # attach money checks and attention flags before applying the attention filter
     rows = []
     for booking in bookings:
         money = booking_money(booking)
