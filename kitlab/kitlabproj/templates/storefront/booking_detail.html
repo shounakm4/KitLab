@@ -2,6 +2,7 @@
 {% load tz %}
 {% block title %}Booking {{ booking.reference }} | KitLab{% endblock %}
 {% block content %}
+<p><a href="{% url 'booking_support' booking.reference %}">Get support for this booking</a></p>
   <a class="back-link" href="{% url 'booking_list' %}">&larr; My bookings</a>
   <div class="page-heading">
     <div>
@@ -9,7 +10,7 @@
       <h1>{{ booking.package_title }}</h1>
       <p>{{ booking.shop_name }} &middot; Booked {{ booking.created_at|date:"j M Y, H:i" }}</p>
     </div>
-    <span class="badge">{% if booking.return_record %}Returned — awaiting completion{% else %}{{ booking.status }}{% endif %}</span>
+    <span class="badge">{% if booking.return_record and booking.status == "Collected" %}Returned — awaiting completion{% else %}{{ booking.status }}{% endif %}</span>
   </div>
 
   <div class="booking-detail-grid">

@@ -30,3 +30,8 @@ checker validates existing selections and all suggestions together. Adding an ex
 only updates the quote; checkout revalidates it. History requires a saved Completed
 event and accepted booking lines. The current partner return/completion workflow is
 still separate work, so accounts without that history receive fallback suggestions.
+
+The [support/completion contract](docs/day7-day8-platform-contract.md) adds owned
+support cases, an employee read queue, explicit post-return completion, one simulated
+earning per completed booking, partner earnings and employee financial visibility.
+Use the file-backed test profile documented there for independent-connection races.

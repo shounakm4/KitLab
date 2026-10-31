@@ -5,7 +5,7 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.views.decorators.http import require_http_methods
 
-from storefront.forms import QuoteForm
+from storefront.forms import QuoteForm, CompletionForm
 
 from .forms import (AddOnForm, EquipmentTypeForm, EquipmentUnitForm, HISTORY_PROTECTION,
                     PackageAddOnsForm, PackageComponentForm, PackageForm, ShopForm)
@@ -346,6 +346,7 @@ def partner_packing(request, reference):
         "shop": shop, "booking": booking, **packing_details(booking),
         "collection": collection_options(booking), "collection_form": CollectionForm(),
         "return_record": getattr(booking, "return_record", None),
+        "completion_form": CompletionForm(),
         "events": booking.events.select_related("performed_by").all(),
     })
 
@@ -397,3 +398,36 @@ def partner_return(request, reference):
     return render(request, "inventory/handover.html", {"shop": booking.shop, "booking": booking,
         "form": form, "title": "Return entire kit", "button_label": "Record whole-kit return"},
         status=400 if request.method == "POST" else 200)
+
+
+@login_required(login_url="inventory:login")
+@require_http_methods(["POST"])
+def partner_complete(request, reference):
+    # reuse the completion service so this page cannot create a second earning
+    from storefront.forms import CompletionForm
+    from storefront.completion import complete_rental
+    from .handover import owned_booking
+    from storefront.booking_service import BookingError
+    booking = owned_booking(request.user, reference)
+    form = CompletionForm(request.POST)
+    if form.is_valid():
+        try:
+            complete_rental(request.user, reference, confirmed=form.cleaned_data["confirm_completion"])
+        except BookingError as error:
+            form.add_error(None, str(error))
+        else:
+            return redirect("inventory:partner_packing", reference=reference)
+    return render(request, "inventory/handover.html", {"form": form, "booking": booking, "shop": booking.shop, "title": "Complete rental", "button_label": "Complete rental"}, status=400)
+
+
+@login_required(login_url="inventory:login")
+@require_http_methods(["GET"])
+def partner_earnings(request):
+    # keep completed earnings scoped to the signed-in shop owner
+    from django.core.exceptions import PermissionDenied
+    from storefront.models import Earning
+    shop = _owner_shop(request)
+    if not shop:
+        raise PermissionDenied("A shop owner account is required.")
+    earnings = Earning.objects.filter(booking__shop=shop).select_related("booking")
+    return render(request, "inventory/earnings.html", {"shop": shop, "earnings": earnings})

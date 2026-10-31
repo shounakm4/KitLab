@@ -8,7 +8,7 @@ from django.views.decorators.http import require_GET, require_http_methods
 
 from inventory.models import Package
 from inventory.moderation import moderate_listing
-from storefront.models import Booking
+from storefront.models import Booking, Earning
 from storefront.oversight import booking_attention, booking_money, financial_summary, oversight_rows
 from .access import require_employee
 from .platform_forms import BookingFilterForm, ListingFilterForm, ModerationForm
@@ -140,11 +140,23 @@ def finance(request):
         payments.extend(row["money"]["payments"])
         refunds.extend(row["money"]["refunds"])
     summary = financial_summary(rows)
+    earnings = Earning.objects.filter(booking__in=[row["booking"] for row in rows]).select_related("booking")
     context = {
         "form": form,
         "summary": summary,
+        "earnings": earnings,
         "payments": payments,
         "refunds": refunds,
         "rows": rows,
     }
     return render(request, "accounts/finance.html", context)
+
+
+@login_required
+@require_GET
+def support_list(request):
+    # provide a read-only case queue before the later response and resolution workflow
+    from storefront.models import SupportCase
+    require_employee(request.user)
+    cases = SupportCase.objects.select_related("booking", "customer").all()
+    return render(request, "accounts/support_list.html", {"cases": cases})

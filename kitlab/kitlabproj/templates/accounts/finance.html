@@ -12,7 +12,7 @@
 <section class="card"><h2>Full refunds</h2><p>SGD ${{ summary.refunded|floatformat:2 }}</p></section>
 <section class="card"><h2>Net receipts</h2><p>SGD ${{ summary.net|floatformat:2 }}</p></section>
 </div>
-<p>These are simulated receipts, not bank balances or completed earnings. Completion commission and payouts are not recorded here.</p>
+<p>Receipts and completed-rental earnings are separate simulated records. No bank payout is made.</p>
 <p class="table-scroll-note">Scroll tables sideways to see all columns.</p>
 <p>Purchases needing financial attention: <strong>{{ summary.needs_attention }}</strong></p>
 <section class="card review-history"><h2>Payments</h2><div class="inventory-table-wrap" role="region" tabindex="0" aria-label="Financial records"><table class="inventory-table platform-table">
@@ -28,4 +28,8 @@
 <section class="card review-history"><h2>Reconciliation issues</h2><ul>
 {% for row in rows %}{% for issue in row.money.issues %}<li>{{ row.booking.reference }}: {{ issue }}</li>{% endfor %}{% endfor %}
 {% if not summary.needs_attention %}<li>No inconsistencies found in matching purchases.</li>{% endif %}</ul></section>
+<section class="card"><h2>Completed rental earnings</h2><div class="inventory-table-wrap" role="region" tabindex="0" aria-label="Completed earnings"><table class="inventory-table">
+<thead><tr><th>Booking</th><th>Gross</th><th>Commission</th><th>Partner share</th></tr></thead><tbody>
+{% for earning in earnings %}<tr><td>{{ earning.booking.reference }}</td><td>SGD ${{ earning.gross }}</td><td>SGD ${{ earning.commission }}</td><td>SGD ${{ earning.partner_amount }}</td></tr>
+{% empty %}<tr><td colspan="4">No completed earnings match.</td></tr>{% endfor %}</tbody></table></div></section>
 {% endblock %}

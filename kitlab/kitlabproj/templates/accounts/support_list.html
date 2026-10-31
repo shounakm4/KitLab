@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% block title %}Support queue | KitLab{% endblock %}
+{% block content %}
+<h1>Support queue</h1>
+<p>Cases are recorded here for review. Viewing a case changes no booking, money or inventory.</p>
+{% for case in cases %}<article class="card"><h2>{{ case.subject }}</h2>
+<p>{{ case.status }} · {{ case.customer.username }} · <a href="{% url 'employee_booking_detail' case.booking.reference %}">{{ case.booking.reference }}</a></p>
+<p>{{ case.description|linebreaksbr }}</p></article>{% empty %}<p>No support cases yet.</p>{% endfor %}
+{% endblock %}

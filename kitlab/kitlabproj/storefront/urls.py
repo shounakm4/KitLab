@@ -6,6 +6,7 @@ from . import views
 # each path has an address, the view that handles it, and a name
 # the name lets templates build links with {% url 'home' %} so links never break
 urlpatterns = [
+    path("bookings/<str:reference>/support/", views.booking_support, name="booking_support"),
     # the empty address "" is the home page
     path("", views.home, name="home"),
     # <int:package_id> grabs the number from the address and passes it to the view
