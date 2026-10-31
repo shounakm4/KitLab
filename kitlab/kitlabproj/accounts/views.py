@@ -2,7 +2,8 @@
 from django.contrib.auth import login
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.models import Group
-from django.db import IntegrityError, transaction
+from django.core.exceptions import ValidationError
+from django.db import IntegrityError, connection, transaction
 from django.shortcuts import redirect, render
 from django.views.decorators.http import require_http_methods
 
@@ -26,12 +27,19 @@ def register(request):
         try:
             # Account and applicant membership must succeed together.
             with transaction.atomic():
+                # recheck email while the sqlite write lock keeps competing signups waiting
+                if connection.vendor != "sqlite" or connection.transaction_mode != "IMMEDIATE":
+                    raise RuntimeError("Registration requires SQLite IMMEDIATE transactions.")
+                if form.Meta.model.objects.filter(email__iexact=form.cleaned_data["email"]).exists():
+                    raise ValidationError({"email": "An account already uses this email address."})
                 user = form.save()
                 if form.cleaned_data["account_type"] == "partner":
                     applicant_group, created = Group.objects.get_or_create(
                         name=PARTNER_APPLICANTS,
                     )
                     user.groups.add(applicant_group)
+        except ValidationError as error:
+            form.add_error(None, error)
         except IntegrityError:
             # Another request may have saved this username after form validation.
             username = form.cleaned_data["username"]

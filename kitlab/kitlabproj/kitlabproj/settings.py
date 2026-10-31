@@ -82,6 +82,8 @@ DATABASES = {
         'NAME': BASE_DIR / 'db.sqlite3',
         # take the sqlite write lock before a confirmation reads and reserves stock
         'OPTIONS': {'transaction_mode': 'IMMEDIATE', 'timeout': 10},
+        # use a real file so competing test connections can wait for the write lock
+        'TEST': {'NAME': str(BASE_DIR / 'test_db.sqlite3')},
     }
 }
 
