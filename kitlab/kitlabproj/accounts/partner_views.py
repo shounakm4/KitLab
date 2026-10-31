@@ -1,3 +1,4 @@
+# show partner applications and let trusted employees review them
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import ValidationError
 from django.shortcuts import get_object_or_404, redirect, render
@@ -9,6 +10,7 @@ from inventory.partner_review import record_decision, require_applicant, submit_
 from .access import require_employee
 
 
+# show this applicants own shop status and recorded review decisions
 @login_required
 @require_http_methods(["GET"])
 def application_status(request):
@@ -22,6 +24,7 @@ def application_status(request):
     return render(request, "accounts/application_status.html", context)
 
 
+# validate a new or rejected application and reject stale resubmissions
 @login_required
 @require_http_methods(["GET", "POST"])
 def application_edit(request):
@@ -64,6 +67,7 @@ def application_edit(request):
     return render(request, "accounts/application_edit.html", context)
 
 
+# show trusted employees the applications matching valid search filters
 @login_required
 @require_http_methods(["GET"])
 def review_list(request):
@@ -84,6 +88,7 @@ def review_list(request):
     return render(request, "accounts/partner_review_list.html", {"form": form, "shops": shops})
 
 
+# save a review only if the application version still matches the displayed form
 @login_required
 @require_http_methods(["GET", "POST"])
 def review_detail(request, shop_id):

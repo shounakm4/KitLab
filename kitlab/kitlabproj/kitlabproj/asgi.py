@@ -1,3 +1,4 @@
+# let an async web server start this django application
 """
 ASGI config for kitlabproj project.
 

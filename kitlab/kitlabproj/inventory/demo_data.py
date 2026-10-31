@@ -1,3 +1,4 @@
+# create repeatable fictional catalogue and stock examples without resetting real records
 from datetime import timedelta
 from decimal import Decimal
 

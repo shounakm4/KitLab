@@ -1,0 +1,7 @@
+{% extends "base.html" %}
+{# show the customer their own case status, issue and recorded platform reply #}
+{% block title %}Support case #{{ case.pk }} | KitLab{% endblock %}
+{% block content %}
+  <a class="back-link" href="{% url 'booking_support' booking.reference %}">&larr; Booking support</a>
+  {% include "partials/support_case.html" %}
+{% endblock %}

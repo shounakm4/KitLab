@@ -1,3 +1,4 @@
+# save partner applications and employee decisions without overwriting newer versions
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import IntegrityError, transaction
 from django.db.models import F
@@ -9,6 +10,7 @@ from .models import ApprovalDecision, Shop
 SHOP_FIELDS = ("name", "contact", "description", "collection_address", "collection_area")
 
 
+# allow active partner applicants or existing shop owners into the application flow
 def require_applicant(user):
     # an active applicant or existing shop owner can use the application flow
     if not user.is_authenticated or not user.is_active:
@@ -19,6 +21,7 @@ def require_applicant(user):
         raise PermissionDenied("A partner applicant account is required.")
 
 
+# create a first application or safely resubmit the matching rejected version
 def submit_application(user, data, revision=None):
     # copy only business fields, ownership and approval are controlled by the server
     require_applicant(user)
@@ -53,6 +56,7 @@ def submit_application(user, data, revision=None):
     return shop
 
 
+# save one employee decision and update the matching pending application together
 def record_decision(user, shop_id, outcome, reason, revision):
     # check the role and version again here so calling the service cannot bypass them
     require_employee(user)
@@ -82,6 +86,7 @@ def record_decision(user, shop_id, outcome, reason, revision):
     return decision
 
 
+# edit only the owned shop version and make older review forms stale
 def update_shop_details(user, shop_id, data, revision):
     # match the owner and version so an old form cannot overwrite newer details
     shop_details = {field: data[field] for field in SHOP_FIELDS}

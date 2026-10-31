@@ -1,3 +1,4 @@
+# let a standard python web server start this django application
 """
 WSGI config for kitlabproj project.
 

@@ -12,15 +12,17 @@
   <link rel="stylesheet" href="{% static 'css/site.css' %}">
 </head>
 <body>
+  <a class="skip-link" href="#main-content">Skip to main content</a>
   {# include pastes in another small template at this spot #}
   {% include "partials/header.html" %}
-  <main>
+  <main id="main-content" tabindex="-1">
     <div class="container">
       {# block content is the gap where each page puts its own content #}
       {% block content %}{% endblock %}
     </div>
   </main>
   {% include "partials/footer.html" %}
+  <script src="{% static 'js/form_feedback.js' %}"></script>
   {# block scripts is a gap for pages that need their own javascript #}
   {% block scripts %}{% endblock %}
 </body>

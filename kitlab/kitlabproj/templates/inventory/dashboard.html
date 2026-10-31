@@ -63,7 +63,7 @@
             <thead><tr><th scope="col">Unit code</th><th scope="col">Equipment type</th><th scope="col">Condition</th><th scope="col">Rental activity</th><th scope="col">Action</th></tr></thead>
             <tbody>
               {% for unit in units %}
-                <tr><th scope="row">{{ unit.code }}</th><td>{{ unit.equipment_type.name }}</td><td><span class="badge">{{ unit.get_state_display }}</span></td><td><span class="badge">{{ unit.rental_status }}</span>{% if unit.rental_overdue %} <strong>Overdue</strong>{% endif %}{% if unit.next_reserved_date %}<br><small>Reserved from {{ unit.next_reserved_date|date:"j M Y" }}</small>{% endif %}</td><td><a href="{% url 'inventory:unit_edit' unit.pk %}">Edit <span class="visually-hidden">{{ unit.code }}</span></a></td></tr>
+                <tr><th scope="row">{{ unit.code }}</th><td>{{ unit.equipment_type.name }}</td><td><span class="badge">{{ unit.get_state_display }}</span></td><td><span class="badge">{{ unit.rental_status }}</span>{% if unit.rental_overdue %} <strong>Overdue</strong>{% endif %}{% if unit.next_reserved_date %}<br><small>Reserved from {{ unit.next_reserved_date|date:"j M Y" }}</small>{% endif %}</td><td><a href="{% url 'inventory:unit_edit' unit.pk %}">Edit <span class="visually-hidden">{{ unit.code }}</span></a><br><a href="{% url 'inventory:unit_maintenance' unit.pk %}">Maintenance and repair <span class="visually-hidden">{{ unit.code }}</span></a></td></tr>
               {% endfor %}
             </tbody>
           </table>

@@ -1,3 +1,4 @@
+# record collection and whole-kit inspections together without duplicate actions
 """Partner handover and whole-kit returns; completion earnings belong to Day 8."""
 from datetime import datetime, time
 
@@ -9,7 +10,7 @@ from django.utils import timezone
 from storefront.booking_service import BookingError
 from storefront.models import Booking, BookingEvent
 from .models import KitReturn, UnitInspection
-from .preparation import packing_details
+from .preparation import allocation_integrity_issues, packing_details
 
 
 # find the real owner before reading a booking
@@ -98,6 +99,11 @@ def return_kit(user, reference, inspections, *, confirmed=False):
             for allocation in allocations:
                 if allocation.unit.shop_id != booking.shop_id or allocation.unit.equipment_type.shop_id != booking.shop_id:
                     raise BookingError("An allocated unit has an invalid shop link. Review this booking.")
+            # missing or altered reservations must not look like a complete kit return
+            lines = list(booking.lines.prefetch_related("requirements").all())
+            issues = allocation_integrity_issues(booking, lines, allocations)
+            if issues:
+                raise BookingError(" ".join(issues))
             record = KitReturn.objects.create(booking=booking, performed_by=user)
             for allocation in allocations:
                 data = inspections[allocation.pk]

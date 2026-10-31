@@ -2,15 +2,14 @@
 
 ## Shared schema
 
-`storefront/0005_support_and_completion_earnings` depends on storefront 0004 and
-inventory 0006 (whole-kit returns). It adds SupportCase and Earning. Coordinate this
+`storefront/0006_completion_earnings` depends on storefront 0004 and
+inventory 0006 (whole-kit returns) and storefront 0005 (shared support). It adds Earning. Coordinate this
 migration name before integrating another storefront schema branch. No existing
 rental is automatically marked completed and no historical earnings are fabricated.
 
-SupportCase holds an owned booking/customer, unique submission UUID, subject,
-description, Open/Resolved status, response and future resolver/time fields. Current
-pages create/list customer cases and provide an employee read-only queue. Response,
-resolution and employee cancellation remain Day 9 work. Case creation/retries change
+The shared SupportCase belongs to an owned booking and stores a submission UUID,
+subject, description, Open/Resolved status, response and resolver/time. Danial's shared customer and employee pages already provide final response/resolution.
+Employee cancellation remains the next increment. Case creation/retries change
 no booking, allocation, payment or refund.
 
 Earning is one-to-one with Booking and preserves gross, commission_rate, commission,
@@ -42,7 +41,7 @@ The Completed event naturally enables earlier-history recommendations in later r
 ## Routes
 
 - `/bookings/<reference>/support/`: owned customer form, case history, idempotent POST.
-- `/employee/support/`: employee-only read queue; no response/resolution write yet.
+- `/employee/support/`: employee-only filtered queue with case detail and final response/resolution.
 - `/partner/bookings/<reference>/complete/`: owner-only explicit POST.
 - `/partner/earnings/`: own-shop completed earning rows.
 - `/employee/finance/`: filtered completed earnings alongside receipts/refunds.
@@ -56,7 +55,7 @@ kitlab/venv/bin/python -m unittest discover -s ml -p test_features.py
 
 The file-backed test profile is important for real independent-connection SQLite
 locking; the in-memory shared-cache database does not reproduce the app's locking
-behaviour. All 300 app tests and seven offline tests pass. Completion races prove one
+behaviour. After integrating latest main, all 354 app tests and seven offline tests pass. Completion races prove one
 earning and Completed event. Tests cover consent/ownership/inspection, extensions,
 rounding, damage, financial mismatch, rollback, role pages, support ownership/retries
 and forged support fields. The normal database contains no test completion/earning/case.

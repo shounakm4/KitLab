@@ -1,3 +1,4 @@
+# hide or restore a listing and keep the employee decision as history
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import transaction
 from django.shortcuts import get_object_or_404
@@ -7,6 +8,7 @@ from accounts.access import require_employee
 from .models import ListingModeration, Package
 
 
+# validate a trusted employee decision and save visibility with its audit record
 def moderate_listing(user, package_id, action, reason, request_key):
     # save visibility and its history together so a failure leaves neither half-saved
     require_employee(user)

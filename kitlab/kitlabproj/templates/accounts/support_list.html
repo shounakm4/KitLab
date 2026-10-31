@@ -1,9 +1,22 @@
 {% extends "base.html" %}
-{% block title %}Support queue | KitLab{% endblock %}
+{# show the employee support queue and its status filter #}
+{% block title %}Booking support | KitLab{% endblock %}
 {% block content %}
-<h1>Support queue</h1>
-<p>Cases are recorded here for review. Viewing a case changes no booking, money or inventory.</p>
-{% for case in cases %}<article class="card"><h2>{{ case.subject }}</h2>
-<p>{{ case.status }} · {{ case.customer.username }} · <a href="{% url 'employee_booking_detail' case.booking.reference %}">{{ case.booking.reference }}</a></p>
-<p>{{ case.description|linebreaksbr }}</p></article>{% empty %}<p>No support cases yet.</p>{% endfor %}
+  <a class="back-link" href="{% url 'employee_workspace' %}">&larr; Employee workspace</a>
+  <h1>Booking support</h1>
+  <form method="get" class="inventory-form">
+    {{ form.as_p }}
+    <button class="button" type="submit">Filter cases</button>
+  </form>
+  <div class="stack review-history">
+    {% for case in page %}
+      <article class="card support-content">
+        <span class="badge">{{ case.status }}</span>
+        <h2><a href="{% url 'employee_support_detail' case.pk %}">{{ case.subject }}</a></h2>
+        <p>Case #{{ case.pk }} &middot; {{ case.booking.reference }} &middot; {{ case.booking.shop_name }}</p>
+        <p>{{ case.created_at|date:"j M Y, H:i" }} Singapore time</p>
+      </article>
+    {% empty %}<p>No support cases match this filter.</p>{% endfor %}
+  </div>
+  {% include "accounts/employee_pagination.html" %}
 {% endblock %}

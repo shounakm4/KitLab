@@ -1,7 +1,8 @@
+# register this django application and its default record id type
 from django.apps import AppConfig
 
 
-# registers accounts as an app beside inventory and storefront
+# register this application with django
 class AccountsConfig(AppConfig):
     default_auto_field = "django.db.models.BigAutoField"
     name = "accounts"

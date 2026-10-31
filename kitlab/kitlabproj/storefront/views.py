@@ -1,3 +1,4 @@
+# handle customer browsing, quotes, checkout and owned booking pages
 from urllib.parse import urlencode
 
 from django.shortcuts import get_object_or_404, redirect, render
@@ -18,7 +19,6 @@ from .recommendations import recommend_addons
 
 def published_packages():
     # approval, publication and contents must all pass before a kit can be browsed
-    # a published kit must also pass platform visibility before customers can browse it
     return Package.objects.filter(
         is_published=True, is_hidden=False, shop__approval_status="Approved", price__gt=0,
         components__isnull=False,
@@ -30,6 +30,7 @@ def find_package(package_id):
     return get_object_or_404(published_packages(), pk=package_id)
 
 
+# validate catalogue filters and show published kits with suitable stock and prices
 def home(request):
     form = CatalogueFilterForm(request.GET if request.GET else None)
     catalogue = published_packages()
@@ -67,6 +68,7 @@ def home(request):
     })
 
 
+# show one public kit with its date form, availability and optional extras
 def package_detail(request, package_id):
     package = find_package(package_id)
     return render(request, "storefront/package_detail.html", quote_context(request, package))
@@ -117,6 +119,7 @@ def checkout_review(user, package_id, start, end, addon_ids, confirmation_key=No
     return context
 
 
+# show accepted terms on a visit and save a booking only after a confirmed submission
 @login_required
 @require_http_methods(["GET", "POST"])
 def checkout(request, package_id):
@@ -159,27 +162,30 @@ def checkout(request, package_id):
     return render(request, "storefront/checkout.html", context)
 
 
+# list only real purchases belonging to the signed-in customer
 @login_required
 @require_GET
 def booking_list(request):
     require_customer(request.user)
     # stock-only seed reservations have no purchase key, so they are not customer orders
-    bookings = Booking.objects.filter(customer=request.user, confirmation_key__isnull=False).order_by("-created_at", "-pk")
+    bookings = Booking.objects.filter(customer=request.user, confirmation_key__isnull=False).select_related("return_record").order_by("-created_at", "-pk")
     return render(request, "storefront/booking_list.html", {"bookings": bookings})
 
 
+# show this customers accepted purchase, payments and available booking actions
 @login_required
 @require_GET
 def booking_detail(request, reference):
     require_customer(request.user)
     # ownership is in the database lookup, a guessed reference cannot bypass it
-    booking = get_object_or_404(Booking.objects.filter(customer=request.user, confirmation_key__isnull=False)
+    booking = get_object_or_404(Booking.objects.filter(customer=request.user, confirmation_key__isnull=False).select_related("return_record")
         .prefetch_related("lines__requirements", "events__performed_by", "payments__refund", "allocations__unit", "extensions"), reference=reference)
     return render(request, "storefront/booking_detail.html", {
         "booking": booking, "cancellation": cancellation_options(booking), "extension": extension_options(booking),
     })
 
 
+# review the eligible refund and cancel only after the customers explicit confirmation
 @login_required
 @require_http_methods(["GET", "POST"])
 def booking_cancel(request, reference):
@@ -201,6 +207,7 @@ def booking_cancel(request, reference):
     })
 
 
+# review extra days and accept the charge only after a separate confirmed submission
 @login_required
 @require_http_methods(["GET", "POST"])
 def booking_extend(request, reference):
@@ -242,19 +249,3 @@ def booking_extend(request, reference):
         # the customer must accept the displayed extra charge, never carry the checkbox forward
         context["confirmation_form"] = ExtensionConfirmationForm(initial={"review_token": review["review_token"]})
     return render(request, "storefront/booking_extend.html", context)
-
-
-@login_required
-@require_http_methods(["GET", "POST"])
-def booking_support(request, reference):
-    # show only this customer's cases and create no financial adjustment
-    from uuid import uuid4
-    from .forms import SupportForm
-    from .support import owned_support_booking, open_case
-    booking = owned_support_booking(request.user, reference)
-    form = SupportForm(request.POST if request.method == "POST" else None, initial={"request_key": uuid4()})
-    if request.method == "POST" and form.is_valid():
-        open_case(request.user, reference, form.cleaned_data["subject"], form.cleaned_data["description"], form.cleaned_data["request_key"])
-        return redirect("booking_support", reference=reference)
-    return render(request, "storefront/booking_support.html", {"booking": booking, "form": form,
-                   "cases": booking.support_cases.filter(customer=request.user)})

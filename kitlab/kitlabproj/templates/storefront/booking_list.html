@@ -8,7 +8,7 @@
     {# the view already limits this list to purchases owned by the signed-in customer #}
     {% for booking in bookings %}
       <article class="card">
-        <span class="badge">{% if booking.return_record and booking.status == "Collected" %}Returned — awaiting completion{% else %}{{ booking.status }}{% endif %}</span>
+        <span class="badge">{{ booking.display_status }}</span>
         <h2><a href="{% url 'booking_detail' booking.reference %}">{{ booking.package_title }}</a></h2>
         <p>{{ booking.shop_name }} &middot; {{ booking.collection_area }}</p>
         <p>{{ booking.start_date|date:"j M Y" }} to {{ booking.end_date|date:"j M Y" }} &middot; {{ booking.rental_days }} day{{ booking.rental_days|pluralize }}</p>

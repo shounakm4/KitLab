@@ -4,20 +4,20 @@ Imported from Danial's committed Django foundation and storefront sketches.
 This is a development readme; formal submission details remain to be supplied.
 
 Layout
-  venv/                        Local Python virtual environment (ignored)
+  kitlab/venv/                 Local Python virtual environment (ignored)
   kitlab/requirements.txt     Committed dependency versions
   kitlab/kitlabproj/manage.py Django management entry point
   kitlab/kitlabproj/kitlabproj/ Settings package
   kitlab/kitlabproj/storefront/ Customer catalogue, quotes and own bookings
   kitlab/kitlabproj/inventory/  PAR02 shop/type/unit management
 
-Setup (from the repository root; Python 3.13)
-  python3.13 -m venv venv
-  venv/bin/python -m pip install -r kitlab/requirements.txt
-  venv/bin/python kitlab/kitlabproj/manage.py check
-  venv/bin/python kitlab/kitlabproj/manage.py migrate
-  venv/bin/python kitlab/kitlabproj/manage.py load_demo_data
-  venv/bin/python kitlab/kitlabproj/manage.py runserver
+Setup (from the repository root; Python 3.14.7)
+  python3.14 -m venv kitlab/venv
+  kitlab/venv/bin/python -m pip install -r kitlab/requirements.txt
+  kitlab/venv/bin/python kitlab/kitlabproj/manage.py check
+  kitlab/venv/bin/python kitlab/kitlabproj/manage.py migrate
+  kitlab/venv/bin/python kitlab/kitlabproj/manage.py load_demo_data
+  kitlab/venv/bin/python kitlab/kitlabproj/manage.py runserver
 
 Open http://127.0.0.1:8000/ after starting the server.
 The database is local and ignored. load_demo_data adds fictional records without
@@ -27,7 +27,29 @@ payment together. Sign in as a Customer to use checkout and My Bookings.
 Eligible customer cancellation and full simulated refunds are implemented.
 Collected-rental extensions are implemented with a strict 17:00 Singapore cutoff.
 Completion earnings are not implemented.
+Booking support is available from each customer's booking detail, including
+cancelled/completed history. Run migrate for storefront 0005 after pulling.
+Customers submit a subject/description and see Open/Resolved status and replies.
+Platform employees use /employee/support/ to respond and resolve a case once.
+Support itself changes no rental, stock or money records. Employee cancellation
+and completion earnings remain separate teammate work.
 The development server is for local use.
+
+Calendar month changes update the calendar in place when JavaScript is enabled,
+keeping the current page position and rental choices. See docs/code-guide.md
+and docs/calendar-navigation-review.md at the repository root for explanations.
+Optional developer calendar checks (Node.js 18+; no packages to install):
+  node --test scripts/test_calendar_navigation.cjs
+Node.js is not required to run the Django application.
+
+Day 11 isolated customer rehearsal (from the repository root)
+  venv/bin/python scripts/customer_demo.py
+Choose a password for the fictional rehearsal accounts when prompted. The
+script creates/checks a new temporary database and serves it on localhost:8012.
+It never opens the working database. Its printed summary gives fresh dates,
+booking references and routes. Rerun for a fresh rehearsal; stop with Ctrl-C.
+Use --prepare-only to check the examples without passwords or a server.
+See docs/day11-customer-demo.md for the four-minute customer route and screenshots.
 
 PAR02 partner inventory
   Open /partner/ after starting the server.
@@ -41,7 +63,7 @@ Partner applicants can now register and submit their business at
 isolated development fixture through Django shell (not an approval shortcut).
 Do not use real passwords in source files, shell commands or Git history.
 
-  venv/bin/python kitlab/kitlabproj/manage.py shell
+  kitlab/venv/bin/python kitlab/kitlabproj/manage.py shell
 
 Then enter Python interactively, choosing your own local username/password:
 
@@ -58,10 +80,19 @@ Do not create a second Shop if your account is already linked to one. This
 trusted setup is optional development scaffolding; the application/review
 workflow is documented below.
 
+Day 12 regression checks (from repository root)
+  venv/bin/python kitlab/kitlabproj/manage.py test --noinput
+Tests use test_db.sqlite3 beside manage.py, separate from the working database.
+Django creates and removes this file; --keepdb keeps it for later test runs.
+The file lets competing SQLite connections wait for the write lock during race tests.
+Public signup rechecks email inside that same lock to prevent duplicate signups.
+This protects the registration route; direct admin/ORM writes still use Django's
+standard User model, which has no database-wide unique email constraint.
+
 Checks (from repository root)
-  venv/bin/python kitlab/kitlabproj/manage.py test inventory
-  venv/bin/python kitlab/kitlabproj/manage.py check
-  venv/bin/python kitlab/kitlabproj/manage.py makemigrations --check --dry-run
+  kitlab/venv/bin/python kitlab/kitlabproj/manage.py test inventory
+  kitlab/venv/bin/python kitlab/kitlabproj/manage.py check
+  kitlab/venv/bin/python kitlab/kitlabproj/manage.py makemigrations --check --dry-run
 
 Design sketch: docs/design/PAR02-relationship-sketch.html at repository root.
 The shared check_availability service now checks active units and dated stock
@@ -84,10 +115,10 @@ account through Django shell. is_staff alone does not grant this business role.
 Public registration accepts no employee role or approval field.
 
 Account/ownership tests:
-  venv/bin/python kitlab/kitlabproj/manage.py test inventory accounts
+  kitlab/venv/bin/python kitlab/kitlabproj/manage.py test inventory accounts
 
 Local check on Poorvek's machine: Python 3.14.7, pinned Django 5.2.18.
-Python 3.13 team-runtime parity remains to be checked on a machine with 3.13.
+Team runtime is now Python 3.14.7; the 29 October verification is recorded below.
 No new schema migration or dependency was introduced by the account increment.
 
 Day 5 customer confirmation
@@ -107,7 +138,7 @@ Day 5 customer confirmation
   helpers must be called through the protected confirmation service.
   Read docs/day5-booking-contract.md before adding money/booking integrations.
 
-  venv/bin/python kitlab/kitlabproj/manage.py test
+  kitlab/venv/bin/python kitlab/kitlabproj/manage.py test
 
   Tests include two separate connections competing for the final unit, injected
   rollback failures, ownership/role checks, price changes, CSRF and duplicates.
@@ -158,8 +189,7 @@ Combined checks:
   introducing duplicate booking/payment models.
   The partner review resubmission uses ApplicationRevisionForm for integer
   validation; the existing state/revision/ownership checks remain in services.
-  On Poorvek's machine the existing environment is kitlab/venv; substitute
-  kitlab/venv/bin/python for venv/bin/python in the setup commands above.
+  The shared environment location is now kitlab/venv; use the setup commands above.
 
 Employee platform scope through Day 6 (current feature branch)
   /employee/listings/           Listing filters and inspection links
@@ -207,3 +237,22 @@ Day 7 collected-rental extensions
   All 240 tests pass. File-backed extension/stock races and a populated migration
   preservation check passed. Browser/mobile and human review remain pending.
   Shared details: docs/day7-extension-contract.md.
+
+
+Python 3.14.7 standardisation - 29 October 2026
+  Use exactly Python 3.14.7 for the reviewed model bundle; its verifier checks
+  the full patch version. .python-version records this selection for tools that
+  support that file. Check python3.14 --version before creating your venv.
+  Existing venvs do not upgrade when a newer Python is installed. Recreate the
+  local environment and reinstall requirements. Keep databases outside venv/.
+  All commands above use kitlab/venv, regardless of shell activation.
+
+  Optional tested ML dependencies (the recommendation service is not merged):
+    kitlab/venv/bin/python -m pip install -r kitlab/requirements-ml.txt
+
+  These pins match the artifact on Poorvek's ml01-training branch. The package
+  list does not implement or train the model, merge that branch, or enable the
+  customer recommendation panel. Coordinate incoming ML requirements and data
+  with Poorvek when integrating that work. Load only the trusted local artifact.
+  The complete Django suite uses a separate file-backed SQLite test database
+  for independent-connection race checks; in-memory SQLite has different locks.

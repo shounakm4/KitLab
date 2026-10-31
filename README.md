@@ -2,12 +2,14 @@
 
 B2B2C event equipment rental marketplace (IS2108 project).
 
-Stack: Django 5.2, Python 3.13, SQLite, plain HTML/CSS.
+Stack: Django 5.2, Python 3.14.7, SQLite, plain HTML/CSS.
 Team: Shounak, Danial, Poorvek.
 
 ## Local setup
 
-The outer `kitlab/` folder contains `requirements.txt` and `readme.txt`. The ignored `venv/` is at the repository root. The Django project is in `kitlab/kitlabproj/`, with its settings package at `kitlab/kitlabproj/kitlabproj/`.
+The outer `kitlab/` folder contains `requirements.txt`, `readme.txt` and the ignored local `venv/`. The Django project is in `kitlab/kitlabproj/`, with its settings package at `kitlab/kitlabproj/kitlabproj/`.
+
+Use Python 3.14.7 to match the reviewed ML artifact's exact-version check. The optional `kitlab/requirements-ml.txt` pins its tested dependencies; the Django recommendation service is still pending. Virtual environments stay local and are recreated by each teammate.
 
 See [kitlab/readme.txt](kitlab/readme.txt) for setup and run commands. The catalogue, calendar and quotes read database records. Run `load_demo_data` after migrations for fictional demo records. Signed-in customers can confirm a booking with exact units and one simulated payment, then view their own bookings.
 
@@ -24,14 +26,13 @@ are included under `data/raw/ml01-v1/`; the reviewed pipeline and metadata are i
 bundle is verified on Python 3.14.7; Python 3.13 compatibility is not yet verified.
 The shared suggestion interface now calls the trained ML ranker. Setup and shared demo usernames are documented in [docs/demo-accounts.md](docs/demo-accounts.md); passwords remain in the private document.
 The [Day 8 customer suggestions contract](docs/day8-recommendations-contract.md) covers optional add-on cards, combined-stock checks, history/popularity fallback and the pending teammate ranking integration.
-The package/date page now loads model-ranked eligible extras for returning customers,
-with earlier-rental popularity for cold starts or model failure. The shared availability
-checker validates existing selections and all suggestions together. Adding an extra
-only updates the quote; checkout revalidates it. History requires a saved Completed
-event and accepted booking lines. The current partner return/completion workflow is
-still separate work, so accounts without that history receive fallback suggestions.
 
-The [support/completion contract](docs/day7-day8-platform-contract.md) adds owned
-support cases, an employee read queue, explicit post-return completion, one simulated
-earning per completed booking, partner earnings and employee financial visibility.
-Use the file-backed test profile documented there for independent-connection races.
+The [Day 9 booking support contract](docs/day9-support-contract.md) covers private customer cases, employee replies and the tested rental journey. Run migrations after pulling for the new support table.
+
+The [Day 10 customer review](docs/day10-customer-review.md) records mobile/keyboard fixes, regression results and screenshot evidence for the customer report sections.
+
+The [simple code guide](docs/code-guide.md) explains the folders, booking flow and common Django concepts. Short lowercase comments beside the source explain its functions and business rules. The [calendar navigation review](docs/calendar-navigation-review.md) covers month updates without a page reload and their checks.
+
+The [Day 11 customer demo guide](docs/day11-customer-demo.md) records the customer feature freeze, clean screenshots and rehearsal route. Run `venv/bin/python scripts/customer_demo.py` from the repository root for a checked, disposable demo with fresh dates; it does not use the working database.
+
+Support and completion integration: see [platform contract](docs/day7-day8-platform-contract.md). Shared support uses storefront 0005; completion earnings uses storefront 0006.

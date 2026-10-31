@@ -32,7 +32,7 @@
           </div>
           <div>
             <dt>Duration</dt>
-            <dd>{{ quote.rental_days }} days (start and end day both count)</dd>
+            <dd>{{ quote.rental_days }} day{{ quote.rental_days|pluralize }} (start and end day both count)</dd>
           </div>
           {# lines holds the kit first and then each add-on, slice 1: skips the kit so only add-ons are left #}
           {% for line in quote.lines|slice:"1:" %}

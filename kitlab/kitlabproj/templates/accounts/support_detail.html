@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{# show the reported issue and let an employee save one final reply #}
+{% block title %}Resolve support #{{ case.pk }} | KitLab{% endblock %}
+{% block content %}
+  <a class="back-link" href="{% url 'employee_support_list' %}">&larr; Support queue</a>
+  <p><a href="{% url 'employee_booking_detail' booking.reference %}">Inspect booking {{ booking.reference }}</a></p>
+  {% include "partials/support_case.html" %}
+  {% if case.status == "Open" %}
+    <section class="card review-history">
+      <h2>Respond and resolve</h2>
+      <p>Record the final outcome for the customer. Resolving this case does not cancel the booking or refund a payment.</p>
+      <form method="post" class="inventory-form">
+        {% csrf_token %}{{ form.as_p }}
+        <button class="button" type="submit">Send response and resolve</button>
+      </form>
+    </section>
+  {% else %}
+    <p>Recorded by {{ case.resolved_by.get_username }}. The final response is kept as history.</p>
+    {% if form.errors %}<div class="inventory-errors" role="alert">{{ form.non_field_errors }}</div>{% endif %}
+  {% endif %}
+{% endblock %}
