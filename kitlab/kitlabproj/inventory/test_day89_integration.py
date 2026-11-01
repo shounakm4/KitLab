@@ -7,7 +7,7 @@ from django.urls import reverse
 
 from storefront.booking_service import BookingError, confirm_booking
 from storefront.extension_service import confirm_extension, prepare_extension_review
-from storefront.models import Booking, Payment
+from storefront.models import Booking, Earning, Payment
 from storefront.tests import CatalogueDataTests
 from .handover import collection_options
 from .maintenance import change_condition
@@ -87,11 +87,33 @@ class PartnerJourneyTests(CatalogueDataTests):
         self.assertEqual(UnitInspection.objects.count(), 6)
         self.assertEqual(self.booking.events.filter(action="Returned").count(), 1)
         self.booking.refresh_from_db()
-        # returned is deliberately still collected until poorvek integrates completion earnings
+        # inspection and explicit financial completion are separate partner actions
         self.assertEqual(self.booking.status, "Collected")
         self.assertEqual(self.booking.total, Decimal("240.00"))
         self.assertEqual(Payment.objects.count(), 3)
         self.assertTrue(partner_attention(future)["needs_attention"])
+
+        # finish through the real partner endpoint, including accepted extra and extension charges
+        complete = reverse("inventory:partner_complete", args=[self.booking.reference])
+        self.assertEqual(self.client.post(complete, {"confirm_completion": "on"}).status_code, 302)
+        self.assertEqual(self.client.post(complete, {"confirm_completion": "on"}).status_code, 302)
+        self.booking.refresh_from_db()
+        self.assertEqual(self.booking.status, "Completed")
+        earning = Earning.objects.get(booking=self.booking)
+        self.assertEqual((earning.gross, earning.commission, earning.partner_amount),
+            (Decimal("240.00"), Decimal("24.00"), Decimal("216.00")))
+        self.assertEqual(self.booking.events.filter(action="Completed").count(), 1)
+        self.assertEqual(Payment.objects.count(), 3)
+        microphone.unit.refresh_from_db()
+        self.assertEqual(microphone.unit.state, "Maintenance")
+        self.assertTrue(partner_attention(future)["needs_attention"])
+        self.assertContains(self.client.get(reverse("inventory:partner_earnings")), "216.00")
+        self.assertContains(self.client.get(self.packing), '<span class="badge">Completed</span>', html=True)
+
+        # another shop cannot complete this purchase or see its earning
+        self.client.force_login(self.party.shop.owner)
+        self.assertEqual(self.client.post(complete, {"confirm_completion": "on"}).status_code, 404)
+        self.assertNotContains(self.client.get(reverse("inventory:partner_earnings")), self.booking.reference)
 
         # repair clears the future warning but does not erase either rental's reservations
         with patch("django.utils.timezone.now", return_value=datetime.fromisoformat("2026-11-10T10:00:00+08:00")):
@@ -115,3 +137,8 @@ class PartnerJourneyTests(CatalogueDataTests):
         self.assertFalse(UnitInspection.objects.exists())
         self.assertFalse(self.booking.events.filter(action="Returned").exists())
         self.assertEqual(self.booking.allocations.count(), 6)
+        complete = reverse("inventory:partner_complete", args=[self.booking.reference])
+        self.assertEqual(self.client.post(complete, {"confirm_completion": "on"}).status_code, 400)
+        self.assertFalse(Earning.objects.exists())
+        self.booking.refresh_from_db()
+        self.assertEqual(self.booking.status, "Collected")
