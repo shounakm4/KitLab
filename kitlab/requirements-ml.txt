@@ -1,4 +1,4 @@
-# optional environment for the reviewed model; recommendation integration is pending
+# reviewed model pins; these are also included by requirements.txt
 cloudpickle==3.1.2
 joblib==1.6.0
 narwhals==2.28.0
