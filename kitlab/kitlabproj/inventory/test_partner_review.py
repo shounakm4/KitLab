@@ -5,7 +5,8 @@ from uuid import uuid4
 from django.urls import reverse
 
 from storefront.booking_service import confirm_booking, prepare_review
-from storefront.models import Booking, Payment, Refund
+from storefront.completion import complete_rental
+from storefront.models import Payment, Refund
 from storefront.tests import CatalogueDataTests
 from .handover import collect_booking, return_kit
 from .models import KitReturn, UnitConditionEvent, UnitInspection
@@ -48,13 +49,13 @@ class PartnerReviewTests(CatalogueDataTests):
         self.assertContains(response, "Wireless microphone")
         self.assertNotContains(response, "Needs attention")
 
-    # a completed-history fixture checks the label only; it does not implement earnings
+    # real completion preserves return history and removes pending-completion labels
     def test_completed_return_history_does_not_claim_completion_is_pending(self):
         collect_booking(self.owner, self.booking.reference, confirmed=True)
         inspections = {a.pk: {"condition": "Good", "notes": ""} for a in self.booking.allocations.all()}
         return_kit(self.owner, self.booking.reference, inspections, confirmed=True)
         self.assertContains(self.client.get(self.packing_url), "Returned — awaiting completion")
-        Booking.objects.filter(pk=self.booking.pk).update(status="Completed")
+        complete_rental(self.owner, self.booking.reference, confirmed=True)
         response = self.client.get(self.packing_url)
         self.assertContains(response, '<span class="badge">Completed</span>', html=True)
         self.assertNotContains(response, "awaiting completion")

@@ -26,13 +26,16 @@ Customer confirmation now saves accepted terms, exact units and one simulated
 payment together. Sign in as a Customer to use checkout and My Bookings.
 Eligible customer cancellation and full simulated refunds are implemented.
 Collected-rental extensions are implemented with a strict 17:00 Singapore cutoff.
-Completion earnings are not implemented.
+Completion earnings are implemented. After inspecting the whole kit, the partner
+explicitly completes the rental from its packing page. /partner/earnings/ shows
+only that shop's accepted gross, commission and partner amount. Repeated
+completion does not create another earning, event or payment.
 Booking support is available from each customer's booking detail, including
 cancelled/completed history. Run migrate for storefront 0005 after pulling.
 Customers submit a subject/description and see Open/Resolved status and replies.
 Platform employees use /employee/support/ to respond and resolve a case once.
-Support itself changes no rental, stock or money records. Employee cancellation
-and completion earnings remain separate teammate work.
+Support itself changes no rental, stock or money records. Eligible employee
+cancellation is a separate reasoned action in employee booking oversight.
 The development server is for local use.
 
 Calendar month changes update the calendar in place when JavaScript is enabled,
@@ -43,13 +46,23 @@ Optional developer calendar checks (Node.js 18+; no packages to install):
 Node.js is not required to run the Django application.
 
 Day 11 isolated customer rehearsal (from the repository root)
-  venv/bin/python scripts/customer_demo.py
+  kitlab/venv/bin/python scripts/customer_demo.py
 Choose a password for the fictional rehearsal accounts when prompted. The
 script creates/checks a new temporary database and serves it on localhost:8012.
 It never opens the working database. Its printed summary gives fresh dates,
 booking references and routes. Rerun for a fresh rehearsal; stop with Ctrl-C.
 Use --prepare-only to check the examples without passwords or a server.
 See docs/day11-customer-demo.md for the four-minute customer route and screenshots.
+
+Day 11 isolated partner rehearsal (from the repository root)
+  kitlab/venv/bin/python scripts/partner_demo.py
+Choose a local rehearsal password at the private prompt. The script checks a new
+temporary database and starts localhost:8015. The summary lists the four roles,
+booking links and fresh dates. Stop with Ctrl-C and rerun to reset the rehearsal.
+Use --prepare-only for the same checks without passwords or a server.
+See docs/day11-day12-partner-readiness.md for the extension, stock conflict,
+whole-kit damage, completion/earnings and repair route, and regression checklist.
+The working database is never opened or reset by either rehearsal script.
 
 PAR02 partner inventory
   Open /partner/ after starting the server.
@@ -81,9 +94,10 @@ trusted setup is optional development scaffolding; the application/review
 workflow is documented below.
 
 Day 12 regression checks (from repository root)
-  venv/bin/python kitlab/kitlabproj/manage.py test --noinput
-Tests use test_db.sqlite3 beside manage.py, separate from the working database.
-Django creates and removes this file; --keepdb keeps it for later test runs.
+  kitlab/venv/bin/python kitlab/kitlabproj/manage.py test --settings=kitlabproj.test_settings --noinput
+The test_settings profile uses a new temporary file-backed SQLite database,
+separate from the working database. The default settings instead use
+test_db.sqlite3 beside manage.py. Django creates and removes the test database.
 The file lets competing SQLite connections wait for the write lock during race tests.
 Public signup rechecks email inside that same lock to prevent duplicate signups.
 This protects the registration route; direct admin/ORM writes still use Django's
@@ -247,12 +261,13 @@ Python 3.14.7 standardisation - 29 October 2026
   local environment and reinstall requirements. Keep databases outside venv/.
   All commands above use kitlab/venv, regardless of shell activation.
 
-  Optional tested ML dependencies (the recommendation service is not merged):
+  Reviewed ML dependencies (also included by current requirements.txt):
     kitlab/venv/bin/python -m pip install -r kitlab/requirements-ml.txt
 
-  These pins match the artifact on Poorvek's ml01-training branch. The package
-  list does not implement or train the model, merge that branch, or enable the
-  customer recommendation panel. Coordinate incoming ML requirements and data
-  with Poorvek when integrating that work. Load only the trusted local artifact.
+  These pins match the merged trusted local model. The storefront now uses its
+  ranker for eligible returning customers, with fallback for new customers or
+  model failure. Installing packages does not train or regenerate the model.
+  Load only the trusted local artifact. Older dated sections above describe
+  earlier increments; use the current contracts for implemented behaviour.
   The complete Django suite uses a separate file-backed SQLite test database
   for independent-connection race checks; in-memory SQLite has different locks.
