@@ -2,6 +2,8 @@
 
 31 October 2026. Shounak B, Day 10. Branch: `shounak/partner-review`, based on partner-maintenance `50756be`. This is a technical review and evidence outline for the student's own report contribution, not a finished assessed report section.
 
+Update, 1 November: this page retains the historical Day 10 findings. Partner review is now merged, and Poorvek's real completion/earnings and ML integration are also in main. See [current partner readiness](day11-day12-partner-readiness.md) for the completed integration tests, real completion evidence, repeatable demo and Day 11–12 checks. The Completed display test now exercises the real completion service rather than assigning a fixture status.
+
 ## Scope and decisions
 
 Reviewed Danial's confirmation, cancellation and extension integration with shared stock, packing, whole-kit return and maintenance. This supports CUS03-CUS05 and PAR04-PAR06. No allocation/return transaction defect was identified in the inspected paths and passing regression suite. Two presentation issues were corrected:
@@ -41,7 +43,7 @@ These are inspected implemented relationships, not proposed new tables. See `inv
 | Booking -> KitReturn (one-to-one); KitReturn -> UnitInspection (one-to-many); UnitAllocation -> UnitInspection (one-to-one) | One whole-kit return groups one condition/notes result per allocation. Missing units/requirements block the operation; all writes roll back together on failure. |
 | EquipmentUnit -> UnitConditionEvent (one-to-many) | Deliberate maintenance/retirement/repair actions keep actor, reason, previous/new states and a unique request key. Damage evidence remains in UnitInspection. |
 
-Physical condition is persisted as Active/Maintenance/Retired. Available/Reserved/Rented, overdue and attention labels are derived. A recorded return is not a fifth booking state. Accepted currency totals use Decimal values; commission is a stored fractional rate. Financial completion/earnings is still a missing integration, so no implemented Earnings relationship is claimed here.
+Physical condition is persisted as Active/Maintenance/Retired. Available/Reserved/Rented, overdue and attention labels are derived. A recorded return is not a fifth booking state. Accepted currency totals use Decimal values; commission is a stored fractional rate. At the original Day 10 review, financial completion/earnings was missing. It is now implemented as Booking -> Earning (one-to-one), preserving accepted gross, commission rate, commission and partner amount; the new readiness guide covers its actual verification.
 
 ## Local screenshot evidence
 
@@ -79,7 +81,7 @@ Choose a small set of the screenshots above, then write your own account of the 
 
 Personal reflection prompts, intentionally unanswered: Which generated changes did you inspect? What did you change or reject? How did you verify the status-label fix and error links yourself? What did you learn about snapshots, allocation history and transactions? Which part still depends on a teammate? Record your actual review/modifications and learning; do not present generated notes as your own reflection.
 
-## Remaining handoff
+## Historical handoff at the Day 10 review
 
 Poorvek's financial completion must verify the full return, reconcile accepted total/commission including paid extras/extensions, create exactly one earning, set Completed and record history atomically. Integrate the partner action and own-shop earnings view against that agreed interface, then test retries, permissions, rollback and a full joint journey. Existing display fixtures do not satisfy that requirement.
 
