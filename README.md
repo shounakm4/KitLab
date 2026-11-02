@@ -1,40 +1,152 @@
 # KitLab
 
-B2B2C event equipment rental marketplace (IS2108 project).
+KitLab is a B2B2C event equipment rental marketplace for the IS2108 project.
+Customers book kits and optional extras; partner shops manage equipment and rentals;
+platform employees manage approvals, support and financial oversight.
 
-Stack: Django 5.2, Python 3.14.7, SQLite, plain HTML/CSS.
-Team: Shounak, Danial, Poorvek.
+Built with Python 3.14.7, Django 5.2, SQLite, server-rendered HTML and plain CSS.
+Team: Shounak, Danial and Poorvek. Payments and earnings are simulated.
 
-## Local setup
+## 1. Install and start locally
 
-The outer `kitlab/` folder contains `requirements.txt`, `readme.txt` and the ignored local `venv/`. The Django project is in `kitlab/kitlabproj/`, with its settings package at `kitlab/kitlabproj/kitlabproj/`.
+Use **Python 3.14.7**. The supplied recommendation model checks the exact Python
+and package versions. Run every command below from the repository root: the
+folder containing this README, `kitlab/`, `ml/`, `data/` and `scripts/`.
 
-Use Python 3.14.7 to match the reviewed ML artifact's exact-version check. `kitlab/requirements.txt` includes the merged ML pins through `ml/requirements.txt`; `kitlab/requirements-ml.txt` retains the same pins for compatibility. The Django recommendation service is integrated. Virtual environments stay local and are recreated by each teammate.
+```bash
+python3.14 --version
+python3.14 -m venv kitlab/venv
+kitlab/venv/bin/python -m pip install -r kitlab/requirements.txt
+kitlab/venv/bin/python kitlab/kitlabproj/manage.py check
+kitlab/venv/bin/python kitlab/kitlabproj/manage.py migrate
+kitlab/venv/bin/python kitlab/kitlabproj/manage.py load_demo_data
+kitlab/venv/bin/python kitlab/kitlabproj/manage.py runserver
+```
 
-See [kitlab/readme.txt](kitlab/readme.txt) for setup and run commands. The catalogue, calendar and quotes read database records. Run `load_demo_data` after migrations for fictional demo records. Signed-in customers can confirm a booking with exact units and one simulated payment, then view their own bookings.
+Open [KitLab locally](http://127.0.0.1:8000/). Stop the server with Ctrl-C.
+These executable paths are for macOS/Linux; on Windows use the virtual
+environment's `Scripts/python.exe` equivalent.
 
-The [shared catalogue and availability contract](docs/day3-day4-contract.md) records the new models, migrations, service interface and remaining booking work.
+`load_demo_data` adds fictional shops, kits, equipment and a dated stock reservation.
+It retains existing demo records and does not create usable login passwords.
+Migrations prepare the local database; run them again after pulling new migrations.
 
-The [Day 5 booking contract](docs/day5-booking-contract.md) covers signed reviews, accepted snapshots, simulated money records, duplicate protection and SQLite transaction locking. The [Day 6 cancellation contract](docs/day6-cancellation-contract.md) adds eligible customer cancellation and full simulated refunds. The [Day 7 extension contract](docs/day7-extension-contract.md) adds collected-rental extensions before 17:00 Singapore time using the same units and original daily rate.
+Keep `ml/` beside `kitlab/`: the application requirements include `ml/requirements.txt`
+and the application loads the supplied trusted model from `ml/artifacts/ml01-v1/`.
+Installation does not train a model. Keep `data/raw/ml01-v1/` for the reproducible
+offline dataset. The CSV files are not automatically imported into Django.
 
-## Offline ML01 preparation
+## 2. Sign in or prepare demo accounts
 
-The [ML guide](ml/README.md) covers the fictional raw dataset, history-safe features,
-one trained add-on classifier, evaluation and saved-model verification. Raw CSVs
-are included under `data/raw/ml01-v1/`; the reviewed pipeline and metadata are in
-`ml/artifacts/ml01-v1/`. Offline training can use a separate environment. The saved
-bundle is verified on Python 3.14.7; Python 3.13 compatibility is not yet verified.
-The shared suggestion interface now calls the trained ML ranker. Setup and shared demo usernames are documented in [docs/demo-accounts.md](docs/demo-accounts.md); passwords remain in the private document.
-The [Day 8 customer suggestions contract](docs/day8-recommendations-contract.md) covers optional add-on cards, combined-stock checks and the original adapter/fallback. The merged ranking interface is documented in the [ML ranker contract](docs/ml01-ranker-contract.md).
+For a new customer, choose Register in the application. Partners can apply through
+[the partner application page](http://127.0.0.1:8000/accounts/partner/apply/).
+Employee access is assigned through trusted local setup; public registration does
+not grant it.
 
-The [Day 9 booking support contract](docs/day9-support-contract.md) covers private customer cases, employee replies and the tested rental journey. Run migrations after pulling for the new support table.
+For the team's shared fictional accounts, follow [Demo accounts](docs/demo-accounts.md).
+That guide explains the private credentials file, roles and optional recommendation
+history setup. Obtain the private account file from the team; passwords are not
+stored in this repository. The catalogue loader alone does not enable these logins.
 
-The [Day 10 customer review](docs/day10-customer-review.md) records mobile/keyboard fixes, regression results and screenshot evidence for the customer report sections.
+After signing in:
 
-The [simple code guide](docs/code-guide.md) explains the folders, booking flow and common Django concepts. Short lowercase comments beside the source explain its functions and business rules. The [calendar navigation review](docs/calendar-navigation-review.md) covers month updates without a page reload and their checks.
+| Role | Starting page | Main tasks |
+| --- | --- | --- |
+| Customer | `/` and `/accounts/` | Browse kits, review quotes, book and manage own rentals |
+| Partner | `/partner/` | Manage own catalogue, packing, collection, returns, maintenance and earnings |
+| Platform employee | `/employee/` | Review partners/listings, oversee bookings, respond to support and inspect money records |
 
-The [Day 11 customer demo guide](docs/day11-customer-demo.md) records the customer feature freeze, clean screenshots and rehearsal route. Run `kitlab/venv/bin/python scripts/customer_demo.py` from the repository root for a checked, disposable demo with fresh dates; it does not use the working database.
+## 3. Rehearse with disposable data
 
-The [partner readiness guide](docs/day11-day12-partner-readiness.md) records Days 8–9 completion integration and the Day 11–12 partner rehearsal, freeze checklist and clean-setup regression. Run `kitlab/venv/bin/python scripts/partner_demo.py` for the disposable stock-conflict, extension, damage, completion/earnings and repair route.
+For a guided demonstration, use either script below after installing dependencies.
+Each script creates and checks its own new temporary database, prompts privately
+for a rehearsal password, then starts a local server. It never opens or resets
+the normal working database. Follow the printed account names, dates and links.
 
-Support and completion integration: see [platform contract](docs/day7-day8-platform-contract.md). Shared support uses storefront 0005; completion earnings uses storefront 0006.
+**Customer journey** — catalogue, quote, stock conflict, booking, cancellation,
+extension and support:
+
+```bash
+kitlab/venv/bin/python scripts/customer_demo.py
+```
+
+Open the printed address (default port 8012) and follow the
+[Customer rehearsal guide](docs/day11-customer-demo.md).
+
+**Partner journey** — exact allocated units, extension conflict, whole-kit damage
+inspection, explicit completion, earnings and repair:
+
+```bash
+kitlab/venv/bin/python scripts/partner_demo.py
+```
+
+Open the printed address (default port 8015) and follow the
+[Partner rehearsal guide](docs/day11-day12-partner-readiness.md).
+
+Stop either server with Ctrl-C. Rerun its script for fresh examples and dates.
+The two rehearsals use separate databases; their accounts and booking references
+are specific to the script that printed them. These routes support preparation;
+they do not establish all-member rehearsal or final submission approval.
+
+## 4. Verify your setup
+
+Run these checks from the repository root:
+
+```bash
+kitlab/venv/bin/python -m pip check
+kitlab/venv/bin/python kitlab/kitlabproj/manage.py check
+kitlab/venv/bin/python kitlab/kitlabproj/manage.py makemigrations --check --dry-run
+kitlab/venv/bin/python kitlab/kitlabproj/manage.py migrate --check
+kitlab/venv/bin/python kitlab/kitlabproj/manage.py test inventory storefront accounts --settings=kitlabproj.test_settings --noinput
+kitlab/venv/bin/python ml/verify_artifact.py
+```
+
+The Django suite uses a separate temporary file-backed SQLite database, including
+checks with competing database connections. The artifact verifier checks the
+saved model and reload examples without retraining it.
+
+To check the rehearsal fixtures without starting a server or entering passwords:
+
+```bash
+kitlab/venv/bin/python scripts/customer_demo.py --prepare-only
+kitlab/venv/bin/python scripts/partner_demo.py --prepare-only
+```
+
+Recommended Add-ons uses the saved classifier for eligible returning customers,
+with fallback for new customers or model failure. Extras remain optional and stock
+is rechecked. To demonstrate trained ranking, use the recommendation setup in
+[Demo accounts](docs/demo-accounts.md); fallback alone does not verify model loading.
+
+## 5. Understand the code and business rules
+
+Start with the [Simple code guide](docs/code-guide.md) for the folders and data flow,
+and the [ML guide](ml/README.md) for model inputs, synthetic data, evaluation and limits.
+
+Current rental behaviour includes inclusive rental dates, pickup from 09:00 and
+return by 18:00 Singapore time. Extensions close strictly before 17:00 on the current
+return day. Partners inspect the whole kit, then explicitly complete the rental;
+completion records earnings once. Damage puts equipment into maintenance without
+removing future reservations.
+
+Detailed contracts record decisions and evidence from individual increments.
+Dated test counts and pending-work statements describe those increments; use the
+current source and rerun the checks above for the present checkout.
+
+| Area | Supporting reference |
+| --- | --- |
+| Catalogue and shared availability | [Catalogue contract](docs/day3-day4-contract.md) |
+| Booking, accepted terms and conflict protection | [Booking contract](docs/day5-booking-contract.md) |
+| Cancellation and refunds | [Cancellation contract](docs/day6-cancellation-contract.md) |
+| Same-unit extensions | [Extension contract](docs/day7-extension-contract.md) |
+| Optional recommendations | [Suggestions contract](docs/day8-recommendations-contract.md), [Model ranker contract](docs/ml01-ranker-contract.md) |
+| Support and employee cancellation | [Support contract](docs/day9-support-contract.md), [Employee cancellation contract](docs/day9-employee-cancellation-contract.md) |
+| Platform and completion earnings | [Platform contract](docs/day7-day8-platform-contract.md) |
+| Calendar navigation | [Calendar review](docs/calendar-navigation-review.md) |
+
+## Submission preparation
+
+This README describes the development checkout. The final group report, video,
+submission README and ZIP need the team's separate review. Verify the actual
+extracted submission ZIP using its own setup instructions before release.
+Required personal contact details and private credentials must stay out of public
+Git history. See [kitlab/readme.txt](kitlab/readme.txt) for the plain-text run guide.

@@ -2,6 +2,8 @@
 
 1 November 2026. Shounak B. Branch: `shounak/partner-release-checks`, starting from merged main `9bdafa2`.
 
+Updated 3 November 2026 with Day 13–15 partner checks and recording cues. The results dated 1 November below remain historical evidence.
+
 This is a technical handoff and rehearsal guide. It is not the assessed report or a claim of student/teammate review.
 
 ## Deliverable status
@@ -103,3 +105,112 @@ Ranked remaining items at this partner freeze:
 3. Group report assembly, final source ZIP/video and final release approval remain the team's deliverables. Poorvek's report proofreading is omitted by request. No teammate approval, hosted CI result or final submission readiness is claimed.
 
 Relevant inspected teaching: Lecture 6 PDF page 52 on foreign keys, and Lecture 7 PDF pages 18/20 on explicit form controls, validation and retaining submitted values. No new application technique, dependency, schema, CSS or JavaScript was introduced by this increment. The demo uses existing developer test/management facilities and the established customer rehearsal pattern.
+
+
+## Day 13 — rehearse and verify documentation
+
+These checks support Shounak's PAR04–PAR06 partner demonstration and shared
+availability explanation. Documentation preparation does not complete the live
+rehearsal. Coordinate handoffs with Danial and Poorvek so the entire recording
+fits within 15 minutes. Budget approximately five minutes for the partner part;
+measure the actual time rather than treating this target as a result.
+
+- [ ] Prepare a new partner rehearsal on the day; save its manifest privately and
+  use its printed references/dates rather than copying an earlier booking ID.
+- [ ] Follow the conflict, extension, whole-kit return, explicit completion,
+  earnings and repair route above. Explain which steps belong to the customer
+  versus the partner so the team's recording does not repeat them.
+- [ ] Rehearse collection separately on a valid Confirmed booking during its
+  allowed collection window. Confirm the exact units and consent before handover;
+  check Collected status and actor/time history afterwards. The partner script
+  starts its main rental already Collected and its future rental outside the
+  collection window: neither is a live successful-collection demonstration.
+  Prepare an eligible booking through normal checkout in an isolated demo setup;
+  do not change saved status or the system clock to fake the live step.
+- [ ] Compare the data-model diagram used in the report with current models and
+  migrations: types versus physical units, components and permitted extras,
+  accepted booking snapshots, allocations, whole-kit return/inspections,
+  maintenance history and one completion earning. Correct the chosen diagram
+  only if a mismatch is found; do not assume older sketches are current.
+- [ ] Follow the current root README and kitlab/readme.txt from a fresh source
+  location; verify the command working directory and required sibling folders.
+- [ ] Check that packing/return screenshots show fictional records, exact unit
+  codes, validation, saved inspection and the explicit completion step. Replace
+  obsolete images in the group report only after human review.
+- [ ] Complete one timed all-member rehearsal, including customer and employee/ML
+  parts; record actual elapsed time and defects below.
+- [ ] With the packaging owner, extract the actual draft submission ZIP into a
+  fresh folder and run its included instructions. A clean repository copy or
+  passwordless rehearsal alone is not the extracted-ZIP acceptance check.
+
+## Day 14 — partner recording cues and source inspection
+
+Use these cues to explain your own work in your own words; they are not a report
+contribution or a claim that a recording has happened.
+
+| Show | Explain while it is visible |
+| --- | --- |
+| Packing and collection | The package describes required types/quantities; allocations identify the exact physical units. Collection rechecks ownership, timing and physical availability. Show successful collection on the separate eligible example prepared on Day 13. |
+| Shared-stock conflict | Two kits can require the same units. Inclusive dates and existing allocations determine availability; a quote creates no reservation. The full race tests, rather than a single browser rejection, provide competing-request evidence. |
+| Whole-kit return | Inspect all units and accepted extras together. Show the damage-note error retaining choices, then submit the complete inspection. Missing equipment prevents this return. |
+| Completion and earning | Returned — awaiting completion is a display label. Explicit completion creates one accepted earning: in this fixture, $240 gross, $24 commission and $216 partner amount. This is simulated accounting, not a bank payout. |
+| Future booking and repair | Damage flags the original future allocation. Repair restores the unit's condition and retains the booking reservation and damage history. No replacement is silently assigned. |
+
+- [ ] Record the partner section with Shounak participating; make unit codes,
+  validation messages and monetary amounts readable and check the audio.
+- [ ] Review the combined video with the group: every member participates, total
+  duration is at most 15 minutes, and the intended viewer can open the link.
+- [ ] Inspect the actual archive contents with Poorvek: retain requirements,
+  migrations, templates/static assets, rehearsal scripts, trusted model/metadata
+  and the agreed reproducibility data. Preserve the relative kitlab/, ml/, data/
+  and scripts/ layout used by the run instructions inside the source arrangement.
+- [ ] Exclude .git/, virtual environments, caches, working databases, private
+  credentials, detailed local AI-use evidence and personal backups. Recheck the
+  assessment brief's final folder arrangement before accepting the archive.
+- [ ] Recheck the final setup instructions against the archive, and confirm that
+  the report/video describe whole-kit return followed by explicit completion.
+  Poorvek coordinates the report, video link and submission README; do not publish
+  required personal contact details to the public repository.
+
+## Day 15 — final partner smoke check and release handoff
+
+Perform these checks against the extracted final ZIP, using its own environment
+and instructions. Run from its documented source root, not this working checkout.
+Fix release-blocking defects only; rerun affected checks after any fix.
+
+- [ ] Confirm Python 3.14.7 and pinned dependencies; run pip check, Django system
+  and migration-drift checks, and the model verifier from the verification guide.
+- [ ] Apply all migrations to a fresh database and load the documented fictional
+  catalogue. Confirm setup is repeatable and does not require a teammate's venv,
+  old database or a private file for the disposable rehearsals.
+- [ ] Run both --prepare-only rehearsals and the full Django file-backed suite
+  from that extracted source. Preserve the actual logs, counts and results.
+- [ ] In the browser, check own-shop packing, valid collection on the prepared
+  eligible booking, invalid/valid whole-kit inspection, explicit completion and
+  earnings, future damage attention and repair. Confirm a foreign-shop attempt
+  cannot read or change the booking. Use disposable fictional data.
+- [ ] Confirm inclusive shared-stock conflict and extension conflict/success;
+  check original unit IDs and accepted rates remain intact. Use the automated
+  suite for concurrent requests and repeat-submission assertions.
+- [ ] Verify the final report, screenshots, README and video describe the same
+  release. Keep a backup of the exact accepted ZIP/report and record its identity
+  (filename and SHA-256), not just a mutable source folder.
+- [ ] Give the partner check results and unresolved blockers to the team. The
+  designated leader submits after the group's final check and confirms receipt.
+
+## Day 13–15 acceptance record
+
+As of this documentation update, the following release activities are **pending**.
+Fill each result only after performing it; retain detailed logs and personal
+review notes locally. Earlier 1 November checks do not fill these rows.
+
+| Activity | Date / source or archive identity | Actual result / evidence | Human reviewer |
+| --- | --- | --- | --- |
+| Day 13 partner rehearsal and collection example | Pending | Pending; record elapsed time and defects | Pending |
+| Day 13 all-member rehearsal, at most 15 minutes | Pending | Pending; record total elapsed time | Pending |
+| Draft ZIP extracted and run | Pending | Pending; record environment, commands and results | Pending |
+| Day 14 partner recording and team video review | Pending | Pending; record final duration and access check | Pending |
+| Day 14 source/archive and documentation review | Pending | Pending; record omissions or corrections | Pending |
+| Day 15 final extracted-ZIP tests and browser smoke check | Pending | Pending; record actual counts and outcomes | Pending |
+| Exact final deliverable backup and group signoff | Pending | Pending; record filename/hash and blockers | Pending |
+| Submission and receipt confirmation by leader | Pending | Pending | Pending |
