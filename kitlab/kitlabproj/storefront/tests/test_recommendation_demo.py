@@ -9,9 +9,9 @@ from django.utils import timezone
 
 from inventory.demo_data import load_demo_catalogue
 from inventory.models import Package
-from .ml_ranker import completed_history
-from .models import Booking, BookingEvent, Earning, Payment
-from .recommendations import recommend_addons
+from ..ml_ranker import completed_history
+from ..models import Booking, BookingEvent, Earning, Payment
+from ..recommendations import recommend_addons
 
 
 class RecommendationDemoTests(TestCase):
@@ -19,9 +19,9 @@ class RecommendationDemoTests(TestCase):
         # use the usual shared catalogue and fictional logins without any real passwords
         load_demo_catalogue()
         User = get_user_model()
-        self.customer = User.objects.get(username='kitlab_demo_customer')
-        self.other = User.objects.create_user('kitlab_demo_customer_1')
-        self.cold = User.objects.create_user('kitlab_demo_customer_2')
+        self.customer = User.objects.get(username='customer_demo1')
+        self.other = User.objects.create_user('customer_demo2')
+        self.cold = User.objects.create_user('customer_demo3')
         self.package = Package.objects.get(title='Movie Night Kit')
 
     def load(self):
@@ -55,7 +55,7 @@ class RecommendationDemoTests(TestCase):
         self.assertEqual(other['source'], 'ranker')
         self.assertEqual((len(first), len(second)), (3, 3))
         self.assertNotEqual(first, second)
-        from .ml_ranker import equipment_code
+        from ..ml_ranker import equipment_code
         for package in Package.objects.filter(is_published=True):
             included = {equipment_code(item.equipment_type.name) for item in package.components.select_related('equipment_type')}
             eligible = [addon for addon in package.addons.select_related('equipment_type')

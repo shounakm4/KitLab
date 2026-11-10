@@ -1,5 +1,7 @@
 # Day 11 customer freeze and demonstration
 
+> Historical development record. Dates, test counts and pending-work statements below describe that increment. Use [the current demo guide](demo-guide.md), [code guide](code-guide.md) and [testing guide](testing.md) for the present checkout.
+
 31 October 2026. Danial's customer review, screenshot evidence and rehearsal preparation on `danial/day11-demo-readiness`, based on merged main `e2dcdcd`. The customer feature set is frozen for this increment. No new storefront feature, application dependency or migration was added.
 
 The review found no new blocking customer defect in the exercised paths. It does not mark the whole team ready to release: trained-model integration and booking completion/earnings are still outstanding.

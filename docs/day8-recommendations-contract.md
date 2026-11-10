@@ -1,5 +1,7 @@
 # Day 8 customer add-on suggestions
 
+> Historical development record. Dates, test counts and pending-work statements below describe that increment. Use [the current demo guide](demo-guide.md), [code guide](code-guide.md) and [testing guide](testing.md) for the present checkout.
+
 29 October 2026. Danial's customer increment. The plan assigns completion and maintenance to Shounak and completion earnings/model inference to Poorvek. This increment implements Danial's suggestion flow and working fallback. It does not claim the team's entire Day 8 gate is complete.
 
 ## Customer behaviour

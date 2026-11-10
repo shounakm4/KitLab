@@ -1,5 +1,7 @@
 # Partner integration review and evidence
 
+> Historical development record. Dates, test counts and pending-work statements below describe that increment. Use [the current demo guide](demo-guide.md), [code guide](code-guide.md) and [testing guide](testing.md) for the present checkout.
+
 31 October 2026. Shounak B, Day 10. Branch: `shounak/partner-review`, based on partner-maintenance `50756be`. This is a technical review and evidence outline for the student's own report contribution, not a finished assessed report section.
 
 Update, 1 November: this page retains the historical Day 10 findings. Partner review is now merged, and Poorvek's real completion/earnings and ML integration are also in main. See [current partner readiness](day11-day12-partner-readiness.md) for the completed integration tests, real completion evidence, repeatable demo and Day 11–12 checks. The Completed display test now exercises the real completion service rather than assigning a fixture status.
@@ -51,13 +53,13 @@ All captures use fictional records in `/private/tmp/kitlab-partner-review/previe
 
 | Capture | Explain in your own words |
 | --- | --- |
-| [01 extended packing, desktop](ai-use/2026-10-31-partner-review/01-extended-packing-desktop.jpg) | Three original days at $48/day = $144; two extra days = $96; total $240. The six exact units and accepted optional microphone remain assigned through 9 November. |
-| [02 invalid inspection, 390px](ai-use/2026-10-31-partner-review/02-return-errors-mobile.jpg) | The error summary focuses after rejection; its link reaches the missing damage-notes input. The Good/Damaged choices remain filled. |
-| [03 recorded return, 390px](ai-use/2026-10-31-partner-review/03-whole-kit-return-mobile.jpg) | Every unit has a result; damaged microphone is Maintenance. Returned remains awaiting financial completion. The unit table has its own horizontal scroll region on phones. |
-| [04 affected future booking, 390px](ai-use/2026-10-31-partner-review/04-damage-attention-mobile.jpg) | The later booking stays Confirmed with its original microphone; the warning identifies the problem rather than silently replacing equipment. |
-| [05 maintenance before repair, 390px](ai-use/2026-10-31-partner-review/05-maintenance-before-repair-mobile.jpg) | A condition action needs a reason; the screen connects damage evidence and affected bookings. Damage is recorded in the inspection, so there is no separate manual maintenance event yet. |
-| [06 repair history, desktop](ai-use/2026-10-31-partner-review/06-repair-history-desktop.jpg) | The owner records completed repair; the Active condition, actor/time/reason and original damage inspection are all visible. |
-| [07 future booking after repair, desktop](ai-use/2026-10-31-partner-review/07-future-booking-after-repair-desktop.jpg) | Maintenance attention clears while original dates and exact assigned units remain. Collection still waits for its allowed date/time. |
+| 01 extended packing, desktop (`ai-use/2026-10-31-partner-review/01-extended-packing-desktop.jpg`; local evidence unavailable in this checkout) | Three original days at $48/day = $144; two extra days = $96; total $240. The six exact units and accepted optional microphone remain assigned through 9 November. |
+| 02 invalid inspection, 390px (`ai-use/2026-10-31-partner-review/02-return-errors-mobile.jpg`; local evidence unavailable in this checkout) | The error summary focuses after rejection; its link reaches the missing damage-notes input. The Good/Damaged choices remain filled. |
+| 03 recorded return, 390px (`ai-use/2026-10-31-partner-review/03-whole-kit-return-mobile.jpg`; local evidence unavailable in this checkout) | Every unit has a result; damaged microphone is Maintenance. Returned remains awaiting financial completion. The unit table has its own horizontal scroll region on phones. |
+| 04 affected future booking, 390px (`ai-use/2026-10-31-partner-review/04-damage-attention-mobile.jpg`; local evidence unavailable in this checkout) | The later booking stays Confirmed with its original microphone; the warning identifies the problem rather than silently replacing equipment. |
+| 05 maintenance before repair, 390px (`ai-use/2026-10-31-partner-review/05-maintenance-before-repair-mobile.jpg`; local evidence unavailable in this checkout) | A condition action needs a reason; the screen connects damage evidence and affected bookings. Damage is recorded in the inspection, so there is no separate manual maintenance event yet. |
+| 06 repair history, desktop (`ai-use/2026-10-31-partner-review/06-repair-history-desktop.jpg`; local evidence unavailable in this checkout) | The owner records completed repair; the Active condition, actor/time/reason and original damage inspection are all visible. |
+| 07 future booking after repair, desktop (`ai-use/2026-10-31-partner-review/07-future-booking-after-repair-desktop.jpg`; local evidence unavailable in this checkout) | Maintenance attention clears while original dates and exact assigned units remain. Collection still waits for its allowed date/time. |
 
 Browser checks measured document width equal to viewport at 390px on return error/maintenance/affected packing pages, 320px on affected packing and 1280px on desktop packing/maintenance. Keyboard activation of the error link focused the microphone notes field. These are browser viewport checks, not physical-device or full accessibility certification.
 

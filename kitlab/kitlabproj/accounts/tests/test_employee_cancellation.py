@@ -19,11 +19,11 @@ from storefront.booking_service import BookingError, confirm_booking, prepare_re
 from storefront.cancellation_service import cancel_booking, cancellation_options
 from storefront.models import Booking, BookingEvent, Earning, Refund, SupportCase
 from storefront.support_service import open_case, resolve_case
-from storefront.tests import CatalogueDataTests
-from .access import PLATFORM_EMPLOYEES
+from storefront.tests.base import CatalogueTestCase
+from ..access import PLATFORM_EMPLOYEES
 
 
-class EmployeeCancellationTests(CatalogueDataTests):
+class EmployeeCancellationTests(CatalogueTestCase):
     def setUp(self):
         # start with a paid future purchase and a trusted employee at the customer cutoff
         super().setUp()

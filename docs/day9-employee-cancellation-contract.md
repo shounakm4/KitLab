@@ -1,5 +1,7 @@
 # Employee cancellation and support integration
 
+> Historical development record. Dates, test counts and pending-work statements below describe that increment. Use [the current demo guide](demo-guide.md), [code guide](code-guide.md) and [testing guide](testing.md) for the present checkout.
+
 The existing shared support implementation from main provides case creation, employee
 status filtering/detail, a final response/resolution with actor/time, immutable replies,
 and customer response display. This increment reuses it; it does not claim that work

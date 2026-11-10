@@ -1,7 +1,6 @@
 # prepare and check a disposable customer rehearsal without touching the working database
 import argparse
 from datetime import datetime, time, timedelta
-from getpass import getpass
 import json
 from pathlib import Path
 import sys
@@ -46,9 +45,12 @@ def build_demo(password=None):
     today = timezone.localdate()
     load_demo_catalogue(today)
     users = get_user_model()
-    customer = users.objects.create_user("rehearsal-customer", password=password)
-    employee = users.objects.create_user("rehearsal-employee", password=password)
+    customer = users.objects.get(username="customer_demo1")
+    employee = users.objects.create_user("employee_demo1", password=password)
     employee.groups.add(Group.objects.get_or_create(name=PLATFORM_EMPLOYEES)[0])
+    if password:
+        customer.set_password(password)
+        customer.save(update_fields=["password"])
     movie = Package.objects.get(title="Movie Night Kit")
     party = Package.objects.get(title="Birthday Party Kit")
     light = movie.addons.get(name="Ambient light set")
@@ -227,11 +229,8 @@ def main():
     args = parser.parse_args()
     if not 1024 <= args.port <= 65535:
         parser.error("choose a port from 1024 to 65535")
-    password = None
-    if not args.prepare_only:
-        password = getpass("Choose a local rehearsal password for the fictional accounts: ")
-        if not password:
-            parser.error("enter a non-empty rehearsal password")
+    # these disposable fictional logins use the shared testing password
+    password = None if args.prepare_only else "password"
     folder = Path(tempfile.mkdtemp(prefix="kitlab-customer-demo-"))
     configure(folder / "demo.sqlite3")
     manifest = build_demo(password)

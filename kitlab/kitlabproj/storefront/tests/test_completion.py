@@ -11,32 +11,30 @@ from decimal import Decimal
 from unittest.mock import patch
 from uuid import uuid4
 
-from django.core.exceptions import PermissionDenied
 from django.http import Http404
 from django.urls import reverse
 
 from inventory.handover import collect_booking, return_kit
-from .booking_service import BookingError, confirm_booking, prepare_review
-from .completion import complete_rental
-from .extension_service import prepare_extension_review, confirm_extension
-from .ml_ranker import completed_history
-from .models import Booking, BookingEvent, Earning, Payment, SupportCase
-from .support_service import open_case as submit_case
+from ..booking_service import BookingError, confirm_booking, prepare_review
+from ..completion import complete_rental
+from ..extension_service import prepare_extension_review, confirm_extension
+from ..ml_ranker import completed_history
+from ..models import Booking, BookingEvent, Earning, Payment
 
 
-def open_case(user, reference, subject, description, request_key):
-    # pass support fixtures through the single shared validated service
-    return submit_case(user, reference, {"subject": subject, "description": description, "request_key": request_key})
-from .tests import CatalogueDataTests
+from .base import CatalogueTestCase
 
 
-class SupportCompletionTests(CatalogueDataTests):
+class CompletionTests(CatalogueTestCase):
     def setUp(self):
         # exercise accepted booking snapshots, actual handover and return before completion
         super().setUp()
         self.customer = self.reservation.customer
-        self.booking = confirm_booking(self.customer, self.movie.pk,
-            prepare_review(self.customer, self.movie.pk, '2026-11-05', '2026-11-07', [self.light.pk])['review_token'], accept_terms=True)
+        # create the fixture before its collection clock, regardless of the real test date
+        created_at = datetime.fromisoformat('2026-11-04T12:00:00+08:00')
+        with patch('django.utils.timezone.now', return_value=created_at):
+            self.booking = confirm_booking(self.customer, self.movie.pk,
+                prepare_review(self.customer, self.movie.pk, '2026-11-05', '2026-11-07', [self.light.pk])['review_token'], accept_terms=True)
         self.owner = self.movie.shop.owner
         self.now = datetime.fromisoformat('2026-11-05T10:00:00+08:00')
         clock = patch('django.utils.timezone.now', return_value=self.now)
@@ -145,48 +143,8 @@ class SupportCompletionTests(CatalogueDataTests):
         self.client.force_login(self.customer)
         self.assertEqual(self.client.get(reverse('inventory:partner_earnings')).status_code, 403)
 
-    def test_support_is_owned_idempotent_and_changes_no_money(self):
-        # a case is an issue record rather than a cancellation or refund instruction
-        counts = (Payment.objects.count(), BookingEvent.objects.count(), self.booking.allocations.count())
-        key = uuid4()
-        case = open_case(self.customer, self.booking.reference, 'Collection question', 'Please clarify the pickup instructions.', key)
-        self.assertEqual(case.pk, open_case(self.customer, self.booking.reference, case.subject, case.description, key).pk)
-        with self.assertRaises(BookingError):
-            open_case(self.customer, self.booking.reference, 'Changed', case.description, key)
-        with self.assertRaises((Http404, PermissionDenied)):
-            open_case(self.owner, self.booking.reference, 'Foreign', 'Must not see this', uuid4())
-        self.assertEqual(counts, (Payment.objects.count(), BookingEvent.objects.count(), self.booking.allocations.count()))
-        self.booking.refresh_from_db()
-        self.assertEqual(self.booking.status, 'Confirmed')
-        self.assertEqual(SupportCase.objects.count(), 1)
 
-    def test_support_form_ignores_forged_customer_status_and_response(self):
-        # only the case subject and description come from the submitted form
-        url = reverse('booking_support', args=[self.booking.reference])
-        self.assertEqual(self.client.post(url, {'subject': '', 'description': ''}).status_code, 200)
-        self.assertFalse(SupportCase.objects.exists())
-        data = {'subject': 'Question', 'description': 'Help with pickup', 'request_key': uuid4(),
-                'customer': self.owner.pk, 'status': 'Resolved', 'response': 'Forged'}
-        self.assertEqual(self.client.post(url, data).status_code, 302)
-        self.assertEqual(self.client.post(url, data).status_code, 302)
-        case = SupportCase.objects.get()
-        self.assertEqual((case.booking.customer_id, case.status, case.response), (self.customer.pk, 'Open', ''))
-        self.assertContains(self.client.get(url), 'Question')
 
-    def test_support_queue_requires_employee_role_and_is_read_only(self):
-        # customers cannot read other cases and the queue has no financial write action
-        from django.contrib.auth.models import Group
-        from django.contrib.auth import get_user_model
-        case = open_case(self.customer, self.booking.reference, 'Pickup issue', 'Please help', uuid4())
-        url = reverse('employee_support_list')
-        self.assertEqual(self.client.get(url).status_code, 403)
-        employee = get_user_model().objects.create_user(username='case-reviewer')
-        employee.groups.add(Group.objects.get_or_create(name='Platform employees')[0])
-        self.client.force_login(employee)
-        self.assertContains(self.client.get(url), case.subject)
-        self.assertEqual(self.client.post(url, {'status': 'Resolved'}).status_code, 405)
-        case.refresh_from_db()
-        self.assertEqual(case.status, 'Open')
 
 
 

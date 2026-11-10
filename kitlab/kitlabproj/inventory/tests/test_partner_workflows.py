@@ -7,12 +7,12 @@ from django.urls import reverse
 from storefront.booking_service import confirm_booking, prepare_review
 from storefront.completion import complete_rental
 from storefront.models import Payment, Refund
-from storefront.tests import CatalogueDataTests
-from .handover import collect_booking, return_kit
-from .models import KitReturn, UnitConditionEvent, UnitInspection
+from storefront.tests.base import CatalogueTestCase
+from ..handover import collect_booking, return_kit
+from ..models import KitReturn, UnitConditionEvent, UnitInspection
 
 
-class PartnerReviewTests(CatalogueDataTests):
+class PartnerWorkflowTests(CatalogueTestCase):
     # exercise customer changes through the partner's view of the same purchase
     def setUp(self):
         super().setUp()

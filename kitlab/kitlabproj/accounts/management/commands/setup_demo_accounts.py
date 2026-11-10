@@ -9,31 +9,29 @@ from django.core.management.base import BaseCommand, CommandError
 from django.db import transaction
 
 from accounts.access import PLATFORM_EMPLOYEES
+from accounts.demo_accounts import DEMO_PASSWORD, DEMO_ROLES, rename_legacy_accounts
 from inventory.models import Shop
 
 
-DEMO_ROLES = {
-    "kitlab_demo_customer": "customer", "kitlab_demo_customer_1": "customer", "kitlab_demo_customer_2": "customer",
-    "kitlab_demo_owner_bright": "owner", "kitlab_demo_owner_party": "owner", "kitlab_demo_owner_sound": "owner",
-    "kitlab_demo_employee_1": "employee", "kitlab_demo_employee_2": "employee",
-}
-
-
 class Command(BaseCommand):
-    help = "Set up eight local demo logins from a private JSON file; never overwrite a different usable password."
+    help = "Set up eight fictional demo logins with password 'password', or verify custom private credentials."
 
     def add_arguments(self, parser):
         # credentials stay outside source control rather than appearing in command arguments
-        parser.add_argument("--credentials", type=Path, required=True)
+        parser.add_argument("--credentials", type=Path, help="Optional custom passwords; mismatches are not overwritten.")
 
     def handle(self, *args, **options):
         # every account succeeds together or all changes are rolled back
         try:
-            rows = json.loads(options["credentials"].read_text())["accounts"]
+            credentials = options.get("credentials")
+            preset = credentials is None
+            rows = ([{"username": name, "role": role, "password": DEMO_PASSWORD} for name, role in DEMO_ROLES.items()]
+                    if preset else json.loads(credentials.read_text())["accounts"])
             supplied_roles = {row["username"]: row["role"] for row in rows}
             if len(rows) != len(DEMO_ROLES) or supplied_roles != DEMO_ROLES:
                 raise ValueError("Provide exactly the eight agreed demo usernames and roles.")
             with transaction.atomic():
+                rename_legacy_accounts()
                 for row in rows:
                     username, password, role = row["username"], row["password"], row["role"]
                     user, created = get_user_model().objects.get_or_create(username=username,
@@ -48,8 +46,10 @@ class Command(BaseCommand):
                     owns_shop = Shop.objects.filter(owner=user).exists()
                     if groups != expected_groups or owns_shop != (role == "owner"):
                         raise ValueError(username + ": role differs; check seed setup")
-                    if created or not user.has_usable_password():
-                        validate_password(password, user=user)
+                    if created or not user.has_usable_password() or (preset and not user.check_password(password)):
+                        # only these named fictional accounts allow the requested simple demo password
+                        if not preset and password != DEMO_PASSWORD:
+                            validate_password(password, user=user)
                         user.set_password(password)
                         user.save(update_fields=["password"])
                     if authenticate(username=username, password=password) is None:
@@ -58,4 +58,5 @@ class Command(BaseCommand):
             raise CommandError(" ".join(error.messages)) from error
         except (ValueError, KeyError, TypeError, OSError) as error:
             raise CommandError(str(error)) from error
-        self.stdout.write(self.style.SUCCESS("All eight demo accounts verified; existing matching passwords retained."))
+        message = "All eight fictional demo accounts ready; password: password." if preset else "All eight demo accounts verified; existing matching passwords retained."
+        self.stdout.write(self.style.SUCCESS(message))

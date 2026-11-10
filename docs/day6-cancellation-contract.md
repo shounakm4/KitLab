@@ -1,5 +1,7 @@
 # Day 6 customer cancellation and refund
 
+> Historical development record. Dates, test counts and pending-work statements below describe that increment. Use [the current demo guide](demo-guide.md), [code guide](code-guide.md) and [testing guide](testing.md) for the present checkout.
+
 Implemented locally on 27 October 2026 at Danial's request. This is the customer part of Day 6, building on the shared Day 5 booking and payment records. Partner packing/booking lists and other teammates' review work are separate.
 
 ## Customer flow and policy

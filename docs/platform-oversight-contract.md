@@ -1,5 +1,7 @@
 # Employee moderation, oversight and financial read interfaces
 
+> Historical development record. Dates, test counts and pending-work statements below describe that increment. Use [the current demo guide](demo-guide.md), [code guide](code-guide.md) and [testing guide](testing.md) for the present checkout.
+
 Day 7 update: [collected-rental extensions](day7-extension-contract.md) now add separate Extension payments. Financial reads reconcile the preserved initial charge, extension chain and current total. The original scope notes below describe the earlier platform increment.
 
 This branch adds employee platform pages for ADM01 and the financial checks supporting Days 5–6. The customer confirmation/cancellation flows remain the shared storefront services.

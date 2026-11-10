@@ -36,6 +36,18 @@ and the application loads the supplied trusted model from `ml/artifacts/ml01-v1/
 Installation does not train a model. Keep `data/raw/ml01-v1/` for the reproducible
 offline dataset. The CSV files are not automatically imported into Django.
 
+To add the full fictional CSV catalogue to the website:
+
+```bash
+kitlab/venv/bin/python kitlab/kitlabproj/manage.py load_business_catalogue
+```
+
+This adds 30 businesses, 120 kits, 300 extras and 4,655 physical units alongside the
+original three demo shops. Imported owners use business_demo01 to business_demo30,
+password `password`. Reruns retain their existing catalogue and booking data.
+The employee rehearsal includes this import automatically. Training rental histories
+remain offline; see [the demo guide](docs/demo-guide.md) for the exact distinction.
+
 ## 2. Sign in or prepare demo accounts
 
 For a new customer, choose Register in the application. Partners can apply through
@@ -43,10 +55,16 @@ For a new customer, choose Register in the application. Partners can apply throu
 Employee access is assigned through trusted local setup; public registration does
 not grant it.
 
-For the team's shared fictional accounts, follow [Demo accounts](docs/demo-accounts.md).
-That guide explains the private credentials file, roles and optional recommendation
-history setup. Obtain the private account file from the team; passwords are not
-stored in this repository. The catalogue loader alone does not enable these logins.
+For the eight simple fictional test accounts, run:
+
+```bash
+kitlab/venv/bin/python kitlab/kitlabproj/manage.py setup_demo_accounts
+```
+
+All use **password**: employee_demo1-2, customer_demo1-3 and partner_demo1-3.
+See [demo accounts](docs/demo-accounts.md) for roles, history and legacy-name handling.
+This exception is confined to fictional demo setup; public registration rules remain.
+The catalogue loader alone does not enable logins.
 
 After signing in:
 
@@ -58,35 +76,26 @@ After signing in:
 
 ## 3. Rehearse with disposable data
 
-For a guided demonstration, use either script below after installing dependencies.
-Each script creates and checks its own new temporary database, prompts privately
-for a rehearsal password, then starts a local server. It never opens or resets
-the normal working database. Follow the printed account names, dates and links.
-
-**Customer journey** — catalogue, quote, stock conflict, booking, cancellation,
-extension and support:
+Use one entry point for the three scenarios. Run each in a separate terminal:
 
 ```bash
-kitlab/venv/bin/python scripts/customer_demo.py
+kitlab/venv/bin/python scripts/demo.py customer
+kitlab/venv/bin/python scripts/demo.py partner
+kitlab/venv/bin/python scripts/demo.py employee
 ```
 
-Open the printed address (default port 8012) and follow the
-[Customer rehearsal guide](docs/day11-customer-demo.md).
+These create separate disposable databases on ports 8012, 8015 and 8018.
+Each uses the simple fictional password `password`, checks its prepared examples,
+and prints accounts, current dates, references and links. The employee scenario
+also prepares a pending application, spare listing, cancellable booking and actual
+trained recommendation histories. The working database is not opened or reset.
 
-**Partner journey** — exact allocated units, extension conflict, whole-kit damage
-inspection, explicit completion, earnings and repair:
+No private credential file is needed. Optional custom employee credentials use the
+eight new usernames. Use isolated browser sessions: localhost cookies span ports.
 
-```bash
-kitlab/venv/bin/python scripts/partner_demo.py
-```
-
-Open the printed address (default port 8015) and follow the
-[Partner rehearsal guide](docs/day11-day12-partner-readiness.md).
-
-Stop either server with Ctrl-C. Rerun its script for fresh examples and dates.
-The two rehearsals use separate databases; their accounts and booking references
-are specific to the script that printed them. These routes support preparation;
-they do not establish all-member rehearsal or final submission approval.
+Follow the [current demo guide](docs/demo-guide.md) for the run order and handoffs.
+Stop with Ctrl-C; rerun for fresh examples. The original customer/partner script
+commands remain supported. Preparation is not all-member release signoff.
 
 ## 4. Verify your setup
 
@@ -101,15 +110,15 @@ kitlab/venv/bin/python kitlab/kitlabproj/manage.py test inventory storefront acc
 kitlab/venv/bin/python ml/verify_artifact.py
 ```
 
-The Django suite uses a separate temporary file-backed SQLite database, including
+Tests now live in each app's `tests/` folder. See the [testing guide](docs/testing.md)
+for focused commands. The Django suite uses a temporary file-backed SQLite database, including
 checks with competing database connections. The artifact verifier checks the
 saved model and reload examples without retraining it.
 
 To check the rehearsal fixtures without starting a server or entering passwords:
 
 ```bash
-kitlab/venv/bin/python scripts/customer_demo.py --prepare-only
-kitlab/venv/bin/python scripts/partner_demo.py --prepare-only
+kitlab/venv/bin/python scripts/demo.py check
 ```
 
 Recommended Add-ons uses the saved classifier for eligible returning customers,
@@ -128,6 +137,7 @@ return day. Partners inspect the whole kit, then explicitly complete the rental;
 completion records earnings once. Damage puts equipment into maintenance without
 removing future reservations.
 
+The code guide maps user stories to views, forms, services, records and screens.
 Detailed contracts record decisions and evidence from individual increments.
 Dated test counts and pending-work statements describe those increments; use the
 current source and rerun the checks above for the present checkout.
