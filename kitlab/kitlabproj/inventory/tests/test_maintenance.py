@@ -12,17 +12,17 @@ from django.urls import reverse
 
 from storefront.booking_service import BookingError, confirm_booking, prepare_review
 from storefront.models import Booking, BookingEvent, Payment
-from storefront.tests import CatalogueDataTests
-from .demo_data import load_demo_catalogue
-from .forms import EquipmentUnitForm
-from .handover import collect_booking, return_kit
-from .maintenance import change_condition, unit_bookings
-from .models import EquipmentUnit, Package, UnitConditionEvent
-from .preparation import partner_attention
-from .services import check_availability
+from storefront.tests.base import CatalogueTestCase
+from ..demo_data import load_demo_catalogue
+from ..forms import EquipmentUnitForm
+from ..handover import collect_booking, return_kit
+from ..maintenance import change_condition, unit_bookings
+from ..models import EquipmentUnit, Package, UnitConditionEvent
+from ..preparation import partner_attention
+from ..services import check_availability
 
 
-class MaintenanceTests(CatalogueDataTests):
+class MaintenanceTests(CatalogueTestCase):
     # reserve a real kit so tests cover condition, money and allocation integration
     def setUp(self):
         super().setUp()

@@ -1,5 +1,7 @@
 # KitLab Sprint Code Review
 
+Current navigation: [story-to-code map](docs/code-guide.md), [demo preparation](docs/demo-guide.md) and [focused/full tests](docs/testing.md). Dated entries below preserve their original development context.
+
 This log tracks Shounak's work as Member B on KitLab, an event equipment rental marketplace connecting rental shops with consumers. Update it after each reviewed increment so Shounak can explain the purpose, design, behaviour and verification of the code during the IS2108 code review. Keep planned tasks separate from implemented work.
 
 ## Current baseline

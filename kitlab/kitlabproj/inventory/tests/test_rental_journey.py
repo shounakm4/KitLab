@@ -8,14 +8,14 @@ from django.urls import reverse
 from storefront.booking_service import BookingError, confirm_booking
 from storefront.extension_service import confirm_extension, prepare_extension_review
 from storefront.models import Booking, Earning, Payment
-from storefront.tests import CatalogueDataTests
-from .handover import collection_options
-from .maintenance import change_condition
-from .models import KitReturn, UnitInspection
-from .preparation import partner_attention
+from storefront.tests.base import CatalogueTestCase
+from ..handover import collection_options
+from ..maintenance import change_condition
+from ..models import KitReturn, UnitInspection
+from ..preparation import partner_attention
 
 
-class PartnerJourneyTests(CatalogueDataTests):
+class PartnerJourneyTests(CatalogueTestCase):
     # use one customer purchase with an optional suggested extra and exact reserved units
     def setUp(self):
         super().setUp()

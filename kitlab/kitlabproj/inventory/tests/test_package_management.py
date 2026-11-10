@@ -8,7 +8,7 @@ from django.test import Client, TestCase
 from django.urls import reverse
 
 from storefront.models import Booking
-from .models import AddOn, EquipmentType, EquipmentUnit, Package, PackageAddOn, PackageComponent, Shop, UnitAllocation
+from ..models import AddOn, EquipmentType, EquipmentUnit, Package, PackageAddOn, PackageComponent, Shop, UnitAllocation
 
 
 # check kit editing, publication, extras and stock previews
@@ -74,7 +74,6 @@ class PackageManagementTests(TestCase):
             ("addon_add", [], False), ("addon_edit", [self.addon.pk], False),
         ]
 
-    # check: all endpoints require login
     def test_all_endpoints_require_login(self):
         self.client.logout()
         for name, args, _ in self.endpoint_cases():
@@ -84,7 +83,6 @@ class PackageManagementTests(TestCase):
                     self.assertEqual(response.status_code, 302)
                     self.assertTrue(response.url.startswith(self.url("login")))
 
-    # check: no shop or staff account cannot manage catalogue
     def test_no_shop_or_staff_account_cannot_manage_catalogue(self):
         staff = get_user_model().objects.create_user(username="catalogue-staff", is_staff=True)
         for user in [self.customer, staff]:
@@ -95,7 +93,6 @@ class PackageManagementTests(TestCase):
                                      405 if name == "package_manage" else 403)
                     self.assertEqual(self.client.get(self.url(name, *args)).status_code, 405 if post_only else 403)
 
-    # check: foreign ids and mismatched component ids are rejected
     def test_foreign_ids_and_mismatched_component_ids_are_rejected(self):
         targets = [
             ("package_manage", [self.foreign_package.pk]), ("package_edit", [self.foreign_package.pk]),
@@ -111,7 +108,6 @@ class PackageManagementTests(TestCase):
                 if name not in ["package_publication", "component_remove"]:
                     self.assertEqual(self.client.get(self.url(name, *args)).status_code, 404)
 
-    # check: create draft ignores posted shop and publication
     def test_create_draft_ignores_posted_shop_and_publication(self):
         response = self.client.post(self.url("package_add"), self.package_data(
             title="New draft", shop=self.foreign_shop.pk, is_published="on"))
@@ -120,14 +116,12 @@ class PackageManagementTests(TestCase):
         self.assertEqual(package.shop_id, self.shop.pk)
         self.assertFalse(package.is_published)
 
-    # check: edit details and exact decimal price
     def test_edit_details_and_exact_decimal_price(self):
         response = self.client.post(self.url("package_edit", self.package.pk), self.package_data(price="19.95"))
         self.assertRedirects(response, self.url("package_manage", self.package.pk))
         self.package.refresh_from_db()
         self.assertEqual(self.package.price, Decimal("19.95"))
 
-    # check: bad prices and blank details do not create partial drafts
     def test_bad_prices_and_blank_details_do_not_create_partial_drafts(self):
         before = Package.objects.count()
         for changes in [{"price": "0"}, {"price": "-1"}, {"price": "1.234"}, {"price": "1000000"}, {"title": " "}, {"category": ""}]:
@@ -136,7 +130,6 @@ class PackageManagementTests(TestCase):
                 self.assertTrue(response.context["form"].errors)
         self.assertEqual(Package.objects.count(), before)
 
-    # check: pending and rejected shops can prepare drafts but cannot publish
     def test_pending_and_rejected_shops_can_prepare_drafts_but_cannot_publish(self):
         for state in ["Pending", "Rejected"]:
             self.shop.approval_status = state
@@ -147,7 +140,6 @@ class PackageManagementTests(TestCase):
             self.assertFalse(self.package.is_published)
         self.assertEqual(self.client.get(self.url("package_edit", self.package.pk)).status_code, 200)
 
-    # check: empty package cannot publish
     def test_empty_package_cannot_publish(self):
         self.component.delete()
         response = self.publish()
@@ -156,7 +148,6 @@ class PackageManagementTests(TestCase):
         self.package.refresh_from_db()
         self.assertFalse(self.package.is_published)
 
-    # check: publication is post only explicit and repeatable
     def test_publication_is_post_only_explicit_and_repeatable(self):
         url = self.url("package_publication", self.package.pk)
         self.assertEqual(self.client.get(url, {"action": "publish"}).status_code, 405)
@@ -166,7 +157,6 @@ class PackageManagementTests(TestCase):
         self.package.refresh_from_db()
         self.assertTrue(self.package.is_published)
 
-    # check: add and edit components reject foreign type and bad quantities
     def test_add_and_edit_components_reject_foreign_type_and_bad_quantities(self):
         own_type = EquipmentType.objects.create(shop=self.shop, name="Screen")
         url = self.url("component_add", self.package.pk)
@@ -183,7 +173,6 @@ class PackageManagementTests(TestCase):
         screen.refresh_from_db()
         self.assertEqual(screen.quantity, 3)
 
-    # check: cannot remove last published component but can remove after unpublishing
     def test_cannot_remove_last_published_component_but_can_remove_after_unpublishing(self):
         self.publish()
         url = self.url("component_remove", self.package.pk, self.component.pk)
@@ -194,7 +183,6 @@ class PackageManagementTests(TestCase):
         self.assertEqual(self.client.post(url).status_code, 302)
         self.assertFalse(PackageComponent.objects.filter(pk=self.component.pk).exists())
 
-    # check: create and edit addon rejects foreign shop and invalid fields
     def test_create_and_edit_addon_rejects_foreign_shop_and_invalid_fields(self):
         url = self.url("addon_add")
         for changes in [{"quantity": 0}, {"quantity": -1}, {"price": 0}, {"price": -1},
@@ -209,7 +197,6 @@ class PackageManagementTests(TestCase):
         extra.refresh_from_db()
         self.assertEqual((extra.name, extra.quantity), ("Updated extra", 3))
 
-    # check: allowed extra selection is scoped and replaces links
     def test_allowed_extra_selection_is_scoped_and_replaces_links(self):
         url = self.url("package_addons", self.package.pk)
         self.assertNotContains(self.client.get(url), "Foreign extra")
@@ -220,13 +207,11 @@ class PackageManagementTests(TestCase):
         self.client.post(url, {})
         self.assertEqual(self.package.addons.count(), 0)
 
-    # check: failed extra selection keeps existing links
     def test_failed_extra_selection_keeps_existing_links(self):
         PackageAddOn.objects.create(package=self.package, addon=self.addon)
         self.client.post(self.url("package_addons", self.package.pk), {"addons": [self.addon.pk, self.foreign_addon.pk]})
         self.assertEqual(list(self.package.addons.all()), [self.addon])
 
-    # check: history protects details components and allowed extra links
     def test_history_protects_details_components_and_allowed_extra_links(self):
         booking = self.book()
         targets = [
@@ -246,7 +231,6 @@ class PackageManagementTests(TestCase):
         self.assertEqual(self.package.addons.count(), 0)
         self.assertEqual(booking.allocations.count(), 1)
 
-    # check: booked extra details protected but deactivation is allowed
     def test_booked_extra_details_protected_but_deactivation_is_allowed(self):
         PackageAddOn.objects.create(package=self.package, addon=self.addon)
         self.book()
@@ -258,7 +242,6 @@ class PackageManagementTests(TestCase):
         self.assertEqual(self.addon.price, Decimal("3.00"))
         self.assertTrue(PackageAddOn.objects.filter(package=self.package, addon=self.addon).exists())
 
-    # check: unpublish hides public urls and preserves booking and allocations
     def test_unpublish_hides_public_urls_and_preserves_booking_and_allocations(self):
         self.publish()
         booking = self.book()
@@ -274,7 +257,6 @@ class PackageManagementTests(TestCase):
         self.assertEqual(booking.allocations.count(), 1)
         self.assertEqual(self.package.components.count(), 1)
 
-    # check: preview uses combined stock and returns exact unit codes without writes
     def test_preview_uses_combined_stock_and_returns_exact_unit_codes_without_writes(self):
         self.publish()
         PackageAddOn.objects.create(package=self.package, addon=self.addon)
@@ -292,7 +274,6 @@ class PackageManagementTests(TestCase):
         self.assertEqual(Booking.objects.count(), 0)
         self.assertEqual(UnitAllocation.objects.count(), 0)
 
-    # check: partner preview rejects today reversed dates and foreign extra
     def test_partner_preview_rejects_today_reversed_dates_and_foreign_extra(self):
         self.publish()
         url = self.url("package_manage", self.package.pk)
@@ -303,7 +284,6 @@ class PackageManagementTests(TestCase):
             self.assertTrue(response.context["form"].errors)
             self.assertIsNone(response.context["availability"])
 
-    # check: owner changes reach real storefront quote
     def test_owner_changes_reach_real_storefront_quote(self):
         self.client.post(self.url("package_edit", self.package.pk), self.package_data(price="19.95"))
         self.client.post(self.url("package_addons", self.package.pk), {"addons": [self.addon.pk]})
@@ -314,7 +294,6 @@ class PackageManagementTests(TestCase):
         self.assertEqual(response.context["quote"]["total"], Decimal("68.85"))
         self.assertTrue(response.context["quote"]["available"])
 
-    # check: dashboard and manage pages escape user text and hide other shop data
     def test_dashboard_and_manage_pages_escape_user_text_and_hide_other_shop_data(self):
         self.package.title = '<script>alert("kit")</script>'
         self.package.save()
@@ -325,7 +304,6 @@ class PackageManagementTests(TestCase):
             self.assertNotContains(response, "Foreign extra")
             self.assertNotContains(response, "Foreign kit")
 
-    # check: all mutations require csrf
     def test_all_mutations_require_csrf(self):
         browser = Client(enforce_csrf_checks=True)
         browser.force_login(self.owner)
