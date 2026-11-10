@@ -14,16 +14,16 @@ from storefront.booking_service import BookingError, confirm_booking, prepare_re
 from storefront.extension_service import confirm_extension, prepare_extension_review, extension_options
 from storefront.models import Booking, BookingEvent, Payment
 from storefront.oversight import booking_attention, booking_money
-from storefront.tests import CatalogueDataTests
-from .demo_data import load_demo_catalogue
-from .handover import collect_booking, collection_options, return_kit
-from .models import KitReturn, Package, UnitInspection
-from .preparation import check_extension_availability, packing_details
-from .rental_status import units_with_rental_status
-from .services import allocation_is_overdue, check_availability
+from storefront.tests.base import CatalogueTestCase
+from ..demo_data import load_demo_catalogue
+from ..handover import collect_booking, collection_options, return_kit
+from ..models import KitReturn, Package, UnitInspection
+from ..preparation import check_extension_availability, packing_details
+from ..rental_status import units_with_rental_status
+from ..services import allocation_is_overdue, check_availability
 
 
-class HandoverTests(CatalogueDataTests):
+class HandoverTests(CatalogueTestCase):
     # make one real purchase and sign in as its shop owner
     def setUp(self):
         super().setUp()

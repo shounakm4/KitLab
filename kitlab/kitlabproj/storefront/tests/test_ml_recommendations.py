@@ -11,10 +11,10 @@ from django.urls import reverse
 
 from inventory.demo_data import load_demo_catalogue
 from inventory.models import AddOn, EquipmentType, EquipmentUnit, Package, PackageAddOn
-from .models import Booking, BookingEvent, BookingLine, BookingRequirement, Payment
-from .recommendation_model import load_pipeline
-from .ml_ranker import completed_history
-from .recommendations import recommend_addons as shared_recommendations
+from ..models import Booking, BookingEvent, BookingLine, BookingRequirement, Payment
+from ..recommendation_model import load_pipeline
+from ..ml_ranker import completed_history
+from ..recommendations import recommend_addons as shared_recommendations
 
 def recommend_addons(user, package, start, end, selected=None):
     # call the shared storefront interface with this test customer

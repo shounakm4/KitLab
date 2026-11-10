@@ -31,7 +31,7 @@ POOLS = {
 def expand_demo_extras():
     # add records only for the three named demo owners, preserving existing prices and equipment
     packages = list(Package.objects.filter(shop__owner__username__in=[
-        'kitlab_demo_owner_bright', 'kitlab_demo_owner_party', 'kitlab_demo_owner_sound'
+        'partner_demo1', 'partner_demo2', 'partner_demo3'
     ], is_published=True).select_related('shop').order_by('pk'))
     addons_by_shop = {}
     for package in packages:

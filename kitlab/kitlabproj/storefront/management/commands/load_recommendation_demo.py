@@ -19,8 +19,8 @@ from storefront.recommendations import recommend_addons
 
 MARKER = '[fictional ML01 demo history v2]'
 CUSTOMERS = {
-    'kitlab_demo_customer': ['light', 'disco'],
-    'kitlab_demo_customer_1': ['microphone', 'screen', 'cable'],
+    'customer_demo1': ['light', 'disco'],
+    'customer_demo2': ['microphone', 'screen', 'cable'],
 }
 
 
@@ -32,7 +32,7 @@ class Command(BaseCommand):
         today = timezone.localdate(timezone=ZoneInfo('Asia/Singapore'))
         try:
             with transaction.atomic():
-                package = Package.objects.get(title='Presentation Kit', shop__owner__username='kitlab_demo_owner_bright')
+                package = Package.objects.get(title='Presentation Kit', shop__owner__username='partner_demo1')
                 users = {name: require_customer(get_user_model().objects.get(username=name)) for name in CUSTOMERS}
                 addons = expand_demo_extras()[package.shop_id]
                 created, reused = self.seed_histories(users, package, addons, today)
@@ -44,7 +44,7 @@ class Command(BaseCommand):
             titles = ', '.join(item['addon'].name for item in result['items'])
             self.stdout.write(f'{name} / {target.title}: source={result["source"]}; {titles}')
             self.stdout.write(f'/kits/{target.pk}/?start={start.isoformat()}&end={(start + timedelta(days=2)).isoformat()}')
-        self.stdout.write('kitlab_demo_customer_2 stays untouched for cold-start testing. Fictional payments/earnings appear in demo finance.')
+        self.stdout.write('customer_demo3 stays untouched for cold-start testing. Fictional payments/earnings appear in demo finance.')
 
     def seed_histories(self, users, package, addons, today):
         # create the eight named fictional purchases, or verify their unchanged saved history

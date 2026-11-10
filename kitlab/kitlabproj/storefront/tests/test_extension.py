@@ -18,16 +18,14 @@ from accounts.access import PLATFORM_EMPLOYEES, PARTNER_APPLICANTS
 from inventory.demo_data import load_demo_catalogue
 from inventory.models import EquipmentUnit, Package, UnitAllocation
 from inventory.preparation import packing_details
-from .booking_service import BookingError, REVIEW_SECONDS, confirm_booking, prepare_review
-from .extension_service import prepare_extension_review, confirm_extension
-from .models import Booking, BookingEvent, Payment, RentalExtension
-from .oversight import booking_money
-from .tests import CatalogueDataTests
+from ..booking_service import BookingError, REVIEW_SECONDS, confirm_booking, prepare_review
+from ..extension_service import prepare_extension_review, confirm_extension
+from ..models import Booking, BookingEvent, Payment, RentalExtension
+from ..oversight import booking_money
+from .base import CatalogueTestCase
 
 
-# group the checks for extension tests
-class ExtensionTests(CatalogueDataTests):
-    # prepare fictional records so each check starts from a known situation
+class ExtensionTests(CatalogueTestCase):
     def setUp(self):
         super().setUp()
         self.customer = self.reservation.customer
@@ -62,7 +60,6 @@ class ExtensionTests(CatalogueDataTests):
         self.assertEqual(RentalExtension.objects.count(), 0)
         self.assertEqual(BookingEvent.objects.filter(action="Extended").count(), 0)
 
-    # check: quote counts only new days and writes nothing
     def test_quote_counts_only_new_days_and_writes_nothing(self):
         quote = self.review()["extension_quote"]
         self.assertEqual(quote["extra_days"], 2)
@@ -71,7 +68,6 @@ class ExtensionTests(CatalogueDataTests):
         self.assertEqual(self.review("2026-11-08")["extension_quote"]["extra_days"], 1)
         self.assert_unchanged()
 
-    # check: confirm updates same units and adds one payment
     def test_confirm_updates_same_units_and_adds_one_payment(self):
         ids = list(self.booking.allocations.values_list("unit_id", flat=True))
         extension = self.confirm(self.review()["review_token"])
@@ -92,7 +88,6 @@ class ExtensionTests(CatalogueDataTests):
         self.assertEqual(packing_details(self.booking)["issues"], [])
         self.assertEqual(booking_money(self.booking)["issues"], [])
 
-    # check: multiple extensions keep the original rate and finance chain
     def test_multiple_extensions_keep_the_original_rate_and_finance_chain(self):
         self.confirm(self.review()["review_token"])
         self.confirm(self.review("2026-11-11")["review_token"])
@@ -104,7 +99,6 @@ class ExtensionTests(CatalogueDataTests):
         self.assertEqual(money["paid"], Decimal("350.00"))
         self.assertEqual(money["issues"], [])
 
-    # check: same request and two review tabs do not charge twice
     def test_same_request_and_two_review_tabs_do_not_charge_twice(self):
         first_token = self.review()["review_token"]
         second_token = self.review()["review_token"]
@@ -118,7 +112,6 @@ class ExtensionTests(CatalogueDataTests):
         self.assertEqual(Payment.objects.count(), 2)
         self.assertEqual(RentalExtension.objects.count(), 1)
 
-    # check: original catalogue changes do not reprice a collected rental
     def test_original_catalogue_changes_do_not_reprice_a_collected_rental(self):
         self.movie.price = Decimal("200.00")
         self.movie.is_hidden = True
@@ -131,7 +124,6 @@ class ExtensionTests(CatalogueDataTests):
         self.assertEqual(extension.commission_rate, Decimal("0.1000"))
         self.assertEqual(extension.charge, Decimal("100.00"))
 
-    # check: strict 1700 cutoff and singapore conversion
     def test_strict_1700_cutoff_and_singapore_conversion(self):
         token = self.review()["review_token"]
         for instant in ["2026-11-07T17:00:00+08:00", "2026-11-07T17:00:01+08:00", "2026-11-08T09:00:00+08:00"]:
@@ -142,7 +134,6 @@ class ExtensionTests(CatalogueDataTests):
         with timezone.override("UTC"), patch("django.utils.timezone.now", return_value=datetime.fromisoformat("2026-11-07T08:59:59+00:00")):
             self.assertEqual(self.confirm(token).extra_days, 2)
 
-    # check: only collected purchases can extend
     def test_only_collected_purchases_can_extend(self):
         for state in ["Confirmed", "Completed", "Cancelled"]:
             Booking.objects.filter(pk=self.booking.pk).update(status=state)
@@ -150,7 +141,6 @@ class ExtensionTests(CatalogueDataTests):
                 self.review()
         self.assert_unchanged()
 
-    # check: equal earlier missing and invalid dates are rejected
     def test_equal_earlier_missing_and_invalid_dates_are_rejected(self):
         for end in ["2026-11-07", "2026-11-06", "", "wrong", "2026-02-30"]:
             with self.subTest(end=end):
@@ -158,7 +148,6 @@ class ExtensionTests(CatalogueDataTests):
                     self.review(end)
         self.assert_unchanged()
 
-    # check: future conflict is not solved by swapping to a spare unit
     def test_future_conflict_is_not_solved_by_swapping_to_a_spare_unit(self):
         unit = self.booking.allocations.get(unit__equipment_type__name="Full HD projector").unit
         self.book_unit(unit, date(2026, 11, 8), date(2026, 11, 9), "FUTURE-RENTAL")
@@ -167,7 +156,6 @@ class ExtensionTests(CatalogueDataTests):
             self.review()
         self.assert_unchanged()
 
-    # check: maintenance and missing allocations block extension
     def test_maintenance_and_missing_allocations_block_extension(self):
         allocation = self.booking.allocations.first()
         allocation.unit.state = "Maintenance"
@@ -181,7 +169,6 @@ class ExtensionTests(CatalogueDataTests):
             self.review()
         self.assert_unchanged()
 
-    # check: conflict appearing after review blocks confirmation
     def test_conflict_appearing_after_review_blocks_confirmation(self):
         token = self.review()["review_token"]
         unit = self.booking.allocations.first().unit
@@ -190,7 +177,6 @@ class ExtensionTests(CatalogueDataTests):
             self.confirm(token)
         self.assert_unchanged()
 
-    # check: changed unit identity after review requires another review
     def test_changed_unit_identity_after_review_requires_another_review(self):
         token = self.review()["review_token"]
         allocation = self.booking.allocations.first()
@@ -201,7 +187,6 @@ class ExtensionTests(CatalogueDataTests):
             self.confirm(token)
         self.assert_unchanged()
 
-    # check: payment or event failure rolls back dates and money
     def test_payment_or_event_failure_rolls_back_dates_and_money(self):
         token = self.review()["review_token"]
         for target in ["storefront.extension_service.record_extension_payment", "storefront.extension_service.BookingEvent.objects.create"]:
@@ -210,7 +195,6 @@ class ExtensionTests(CatalogueDataTests):
                     self.confirm(token)
                 self.assert_unchanged()
 
-    # check: tampered expired and foreign tokens cannot extend
     def test_tampered_expired_and_foreign_tokens_cannot_extend(self):
         token = self.review()["review_token"]
         with self.assertRaises(BookingError):
@@ -223,7 +207,6 @@ class ExtensionTests(CatalogueDataTests):
             confirm_extension(other, self.booking.reference, token, accept_charge=True)
         self.assert_unchanged()
 
-    # check: explicit charge acceptance is required
     def test_explicit_charge_acceptance_is_required(self):
         token = self.review()["review_token"]
         with self.assertRaisesMessage(BookingError, "Accept"):
@@ -233,7 +216,6 @@ class ExtensionTests(CatalogueDataTests):
         self.assertFalse(response.context["confirmation_form"]["accept_charge"].value())
         self.assert_unchanged()
 
-    # check: get is read only and post ignores browser price and units
     def test_get_is_read_only_and_post_ignores_browser_price_and_units(self):
         response = self.client.get(self.url, {"new_end": "2026-11-09"})
         self.assertContains(response, "Your extension quote")
@@ -244,7 +226,6 @@ class ExtensionTests(CatalogueDataTests):
         self.assertRedirects(response, reverse("booking_detail", args=[self.booking.reference]))
         self.assertEqual(Payment.objects.get(kind="Extension").amount, Decimal("100.00"))
 
-    # check: csrf and foreign booking reads are protected
     def test_csrf_and_foreign_booking_reads_are_protected(self):
         client = Client(enforce_csrf_checks=True)
         client.force_login(self.customer)
@@ -258,7 +239,6 @@ class ExtensionTests(CatalogueDataTests):
         self.assertEqual(self.client.get(self.url).status_code, 404)
         self.assertEqual(self.client.post(self.url, data).status_code, 404)
 
-    # check: anonymous and business roles cannot extend
     def test_anonymous_and_business_roles_cannot_extend(self):
         self.client.logout()
         self.assertEqual(self.client.get(self.url).status_code, 302)
@@ -272,7 +252,6 @@ class ExtensionTests(CatalogueDataTests):
             self.assertEqual(self.client.post(self.url, {}).status_code, 403)
         self.assert_unchanged()
 
-    # check: financial review includes extensions without false discrepancies
     def test_financial_review_includes_extensions_without_false_discrepancies(self):
         self.confirm(self.review()["review_token"])
         employee = get_user_model().objects.create_user(username="extension-finance-reviewer")
@@ -284,14 +263,12 @@ class ExtensionTests(CatalogueDataTests):
         Payment.objects.filter(kind="Extension").update(amount=Decimal("1.00"))
         self.assertEqual(self.client.get(reverse("employee_finance")).context["summary"]["needs_attention"], 1)
 
-    # check: excessive extension total is rejected
     def test_excessive_extension_total_is_rejected(self):
         with self.assertRaisesMessage(BookingError, "supported amount"):
             self.review("9998-12-31")
         self.assert_unchanged()
 
 
-# group the checks for extension race tests
 class ExtensionRaceTests(TransactionTestCase):
     # run competing requests so duplicate or conflicting saves can be checked
     def race(self, extension_again=False):
@@ -332,7 +309,6 @@ class ExtensionRaceTests(TransactionTestCase):
                     results = list(pool.map(attempt, [0, 1]))
         return booking, results
 
-    # check: two extension reviews cannot charge twice
     def test_two_extension_reviews_cannot_charge_twice(self):
         booking, results = self.race(extension_again=True)
         self.assertTrue(any(result is not None for result in results))
@@ -341,7 +317,6 @@ class ExtensionRaceTests(TransactionTestCase):
         booking.refresh_from_db()
         self.assertEqual(booking.end_date, date(2026, 11, 9))
 
-    # check: extension and new booking cannot share the last unit
     def test_extension_and_new_booking_cannot_share_the_last_unit(self):
         booking, results = self.race()
         self.assertEqual(sum(result is not None for result in results), 1)

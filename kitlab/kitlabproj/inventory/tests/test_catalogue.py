@@ -5,27 +5,23 @@ from decimal import Decimal
 from django.core.exceptions import ValidationError
 from django.test import TestCase
 
-from .demo_data import load_demo_catalogue
-from .models import AddOn, Package, PackageAddOn, PackageComponent, UnitAllocation
+from ..demo_data import load_demo_catalogue
+from ..models import AddOn, Package, PackageAddOn, PackageComponent, UnitAllocation
 
 
-# group the checks for catalogue model tests
 class CatalogueModelTests(TestCase):
-    # prepare fictional records so each check starts from a known situation
     @classmethod
     def setUpTestData(cls):
         load_demo_catalogue(date(2026, 10, 27))
         cls.movie = Package.objects.get(title="Movie Night Kit")
         cls.party = Package.objects.get(title="Birthday Party Kit")
 
-    # check: empty draft cannot be published
     def test_empty_draft_cannot_be_published(self):
         draft = Package.objects.get(title="Draft Garden Kit")
         draft.is_published = True
         with self.assertRaises(ValidationError):
             draft.save()
 
-    # check: unapproved shop cannot publish
     def test_unapproved_shop_cannot_publish(self):
         self.movie.shop.approval_status = "Pending"
         self.movie.shop.save()
@@ -33,7 +29,6 @@ class CatalogueModelTests(TestCase):
         with self.assertRaises(ValidationError):
             self.movie.save()
 
-    # check: components and extras cannot cross shops
     def test_components_and_extras_cannot_cross_shops(self):
         foreign_type = self.party.components.first().equipment_type
         with self.assertRaises(ValidationError):
@@ -43,7 +38,6 @@ class CatalogueModelTests(TestCase):
         with self.assertRaises(ValidationError):
             PackageAddOn.objects.create(package=self.movie, addon=self.party.addons.first())
 
-    # check: zero or negative prices and quantities fail
     def test_zero_or_negative_prices_and_quantities_fail(self):
         for price in [Decimal("0.00"), Decimal("-1.00")]:
             self.movie.price = price
@@ -58,7 +52,6 @@ class CatalogueModelTests(TestCase):
         with self.assertRaises(ValidationError):
             addon.save()
 
-    # check: duplicate component and allowed extra pair fail
     def test_duplicate_component_and_allowed_extra_pair_fail(self):
         component = self.movie.components.first()
         with self.assertRaises(ValidationError):
@@ -66,7 +59,6 @@ class CatalogueModelTests(TestCase):
         with self.assertRaises(ValidationError):
             PackageAddOn.objects.create(package=self.movie, addon=self.movie.addons.first())
 
-    # check: allocations reject wrong shop dates and duplicate unit
     def test_allocations_reject_wrong_shop_dates_and_duplicate_unit(self):
         original = UnitAllocation.objects.first()
         foreign_unit = self.party.shop.units.first()
