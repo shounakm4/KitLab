@@ -1,5 +1,7 @@
 # Day 5 booking confirmation contract
 
+> Historical development record. Dates, test counts and pending-work statements below describe that increment. Use [the current demo guide](demo-guide.md), [code guide](code-guide.md) and [testing guide](testing.md) for the present checkout.
+
 Current-status note: customer cancellation and refunds have since been added in [the Day 6 contract](day6-cancellation-contract.md). The Day 5 text below records its original scope and remains the confirmation interface reference.
 
 Implemented locally on 27 October 2026 after Danial requested the agreed Day 5 confirmation and own-booking flow. This builds on the shared Day 3/4 schema. Coordinate with Shounak and Poorvek on these interfaces before creating overlapping allocation or money implementations.

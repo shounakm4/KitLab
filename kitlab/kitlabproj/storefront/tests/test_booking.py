@@ -18,15 +18,13 @@ from inventory.models import Package, UnitAllocation
 from inventory.services import allocate_units
 # reuses the same account roles as the registration and employee pages
 from accounts.access import PARTNER_APPLICANTS, PLATFORM_EMPLOYEES
-from .booking_service import BookingError, REVIEW_SECONDS, confirm_booking, prepare_review
-from .booking_service import read_review
-from .models import Booking, BookingEvent, BookingLine, BookingRequirement, Payment
-from .tests import CatalogueDataTests
+from ..booking_service import BookingError, REVIEW_SECONDS, confirm_booking, prepare_review
+from ..booking_service import read_review
+from ..models import Booking, BookingEvent, BookingLine, BookingRequirement, Payment
+from .base import CatalogueTestCase
 
 
-# group the checks for booking confirmation tests
-class BookingConfirmationTests(CatalogueDataTests):
-    # prepare fictional records so each check starts from a known situation
+class BookingConfirmationTests(CatalogueTestCase):
     def setUp(self):
         super().setUp()
         self.customer = self.reservation.customer
@@ -45,7 +43,6 @@ class BookingConfirmationTests(CatalogueDataTests):
     def purchase_count(self):
         return Booking.objects.filter(confirmation_key__isnull=False).count()
 
-    # check: confirmation saves one atomic purchase
     def test_confirmation_saves_one_atomic_purchase(self):
         booking = self.confirm(self.review()["review_token"])
         self.assertEqual(booking.status, "Confirmed")
@@ -60,14 +57,12 @@ class BookingConfirmationTests(CatalogueDataTests):
         self.assertEqual(booking.payments.get().request_key, booking.confirmation_key)
         self.assertEqual(booking.events.get().performed_by, self.customer)
 
-    # check: allocation helper cannot add another set to the same booking
     def test_allocation_helper_cannot_add_another_set_to_the_same_booking(self):
         booking = self.confirm(self.review()["review_token"])
         with self.assertRaisesMessage(ValidationError, "already has reserved units"):
             allocate_units(booking, [self.light])
         self.assertEqual(booking.allocations.count(), 7)
 
-    # check: repeated confirmation returns same booking and payment
     def test_repeated_confirmation_returns_same_booking_and_payment(self):
         token = self.review()["review_token"]
         first = self.confirm(token)
@@ -81,7 +76,6 @@ class BookingConfirmationTests(CatalogueDataTests):
         self.assertEqual(Payment.objects.count(), 1)
         self.assertEqual(BookingEvent.objects.count(), 1)
 
-    # check: changed price requires another review
     def test_changed_price_requires_another_review(self):
         token = self.review()["review_token"]
         self.movie.price = Decimal("60.00")
@@ -91,7 +85,6 @@ class BookingConfirmationTests(CatalogueDataTests):
         self.assertEqual(self.purchase_count(), 0)
         self.assertEqual(Payment.objects.count(), 0)
 
-    # check: changed contents and collection address require review
     def test_changed_contents_and_collection_address_require_review(self):
         token = self.review()["review_token"]
         component = self.movie.components.get(equipment_type__name="Extension cable")
@@ -106,7 +99,6 @@ class BookingConfirmationTests(CatalogueDataTests):
             self.confirm(fresh)
         self.assertEqual(self.purchase_count(), 0)
 
-    # check: unpublishing blocks new confirmation
     def test_unpublishing_blocks_new_confirmation(self):
         token = self.review()["review_token"]
         self.movie.is_published = False
@@ -115,7 +107,6 @@ class BookingConfirmationTests(CatalogueDataTests):
             self.confirm(token)
         self.assertEqual(self.purchase_count(), 0)
 
-    # check: stock conflict has no orphan records
     def test_stock_conflict_has_no_orphan_records(self):
         token = self.review()["review_token"]
         unit = self.movie.shop.units.get(equipment_type__name="Full HD projector")
@@ -127,7 +118,6 @@ class BookingConfirmationTests(CatalogueDataTests):
         self.assertEqual(Payment.objects.count(), 0)
         self.assertEqual(BookingLine.objects.count(), 0)
 
-    # check: tampered expired and foreign reviews fail
     def test_tampered_expired_and_foreign_reviews_fail(self):
         token = self.review()["review_token"]
         with self.assertRaises(BookingError):
@@ -142,7 +132,6 @@ class BookingConfirmationTests(CatalogueDataTests):
             confirm_booking(self.customer, self.party.pk, token, accept_terms=True)
         self.assertEqual(self.purchase_count(), 0)
 
-    # check: terms are required by service and form
     def test_terms_are_required_by_service_and_form(self):
         token = self.review()["review_token"]
         with self.assertRaisesMessage(BookingError, "Accept"):
@@ -151,7 +140,6 @@ class BookingConfirmationTests(CatalogueDataTests):
         self.assertContains(response, "Accept the collection and cancellation terms")
         self.assertEqual(self.purchase_count(), 0)
 
-    # check: payment failure rolls back booking and units
     def test_payment_failure_rolls_back_booking_and_units(self):
         token = self.review()["review_token"]
         counts = (Booking.objects.count(), UnitAllocation.objects.count())
@@ -163,7 +151,6 @@ class BookingConfirmationTests(CatalogueDataTests):
         self.assertEqual(BookingRequirement.objects.count(), 0)
         self.assertEqual(Payment.objects.count(), 0)
 
-    # check: failure after payment rolls everything back
     def test_failure_after_payment_rolls_everything_back(self):
         token = self.review()["review_token"]
         with patch("storefront.booking_service.BookingEvent.objects.create", side_effect=RuntimeError("event failed")):
@@ -173,7 +160,6 @@ class BookingConfirmationTests(CatalogueDataTests):
         self.assertEqual(Payment.objects.count(), 0)
         self.assertEqual(BookingLine.objects.count(), 0)
 
-    # check: allocation failure rolls back purchase
     def test_allocation_failure_rolls_back_purchase(self):
         token = self.review()["review_token"]
         with patch("storefront.booking_service.allocate_units", side_effect=ValidationError("stock changed")):
@@ -182,7 +168,6 @@ class BookingConfirmationTests(CatalogueDataTests):
         self.assertEqual(self.purchase_count(), 0)
         self.assertEqual(Payment.objects.count(), 0)
 
-    # check: post redirects to owned booking and ignores browser money
     def test_post_redirects_to_owned_booking_and_ignores_browser_money(self):
         response = self.client.post(self.checkout_url, {"review_token": self.review()["review_token"],
             "accept_terms": "on", "total": "0.01", "customer": "99999"})
@@ -191,7 +176,6 @@ class BookingConfirmationTests(CatalogueDataTests):
         self.assertEqual(booking.total, Decimal("150.00"))
         self.assertEqual(booking.customer, self.customer)
 
-    # check: price change post requires accepting new review
     def test_price_change_post_requires_accepting_new_review(self):
         token = self.review()["review_token"]
         self.movie.price = Decimal("60.00")
@@ -211,7 +195,6 @@ class BookingConfirmationTests(CatalogueDataTests):
         self.assertEqual(old_tab.status_code, 302)
         self.assertEqual(Payment.objects.count(), 1)
 
-    # check: role or activation change after review blocks confirmation
     def test_role_or_activation_change_after_review_blocks_confirmation(self):
         token = self.review()["review_token"]
         group = Group.objects.get_or_create(name=PARTNER_APPLICANTS)[0]
@@ -224,7 +207,6 @@ class BookingConfirmationTests(CatalogueDataTests):
             self.confirm(token)
         self.assertEqual(self.purchase_count(), 0)
 
-    # check: shop rejection after review blocks confirmation
     def test_shop_rejection_after_review_blocks_confirmation(self):
         token = self.review()["review_token"]
         self.movie.shop.approval_status = "Rejected"
@@ -233,14 +215,12 @@ class BookingConfirmationTests(CatalogueDataTests):
             self.confirm(token)
         self.assertEqual(Payment.objects.count(), 0)
 
-    # check: anonymous customer pages redirect to login
     def test_anonymous_customer_pages_redirect_to_login(self):
         self.client.logout()
         for url in [self.checkout_url, reverse("booking_list"), reverse("booking_detail", args=["GUESS"])]:
             self.assertEqual(self.client.get(url).status_code, 302)
         self.assertEqual(self.client.post(self.checkout_url, {}).status_code, 302)
 
-    # check: partner employee and applicant cannot book
     def test_partner_employee_and_applicant_cannot_book(self):
         employee = get_user_model().objects.create_user(username="platform-person")
         employee.groups.add(Group.objects.get_or_create(name=PLATFORM_EMPLOYEES)[0])
@@ -253,7 +233,6 @@ class BookingConfirmationTests(CatalogueDataTests):
             self.assertEqual(self.client.get(reverse("booking_list")).status_code, 403)
         self.assertEqual(self.purchase_count(), 0)
 
-    # check: foreign booking reference is denied
     def test_foreign_booking_reference_is_denied(self):
         booking = self.confirm(self.review()["review_token"])
         other = get_user_model().objects.create_user(username="foreign-customer")
@@ -261,14 +240,12 @@ class BookingConfirmationTests(CatalogueDataTests):
         self.assertEqual(self.client.get(reverse("booking_detail", args=[booking.reference])).status_code, 404)
         self.assertNotContains(self.client.get(reverse("booking_list")), booking.reference)
 
-    # check: stock only seed reservations are not customer purchases
     def test_stock_only_seed_reservations_are_not_customer_purchases(self):
         self.assertContains(self.client.get(reverse("booking_list")), "No bookings yet")
         self.assertEqual(self.client.get(reverse("booking_detail", args=[self.reservation.reference])).status_code, 404)
         booking = self.confirm(self.review()["review_token"])
         self.assertContains(self.client.get(reverse("booking_list")), booking.reference)
 
-    # check: accepted details survive catalogue changes
     def test_accepted_details_survive_catalogue_changes(self):
         booking = self.confirm(self.review()["review_token"])
         self.movie.title = "Changed kit"
@@ -289,7 +266,6 @@ class BookingConfirmationTests(CatalogueDataTests):
         self.assertNotContains(response, "Changed")
         self.assertEqual(booking.payments.get().amount, Decimal("150.00"))
 
-    # check: csrf is required and valid form can confirm
     def test_csrf_is_required_and_valid_form_can_confirm(self):
         client = Client(enforce_csrf_checks=True)
         client.force_login(self.customer)
@@ -300,7 +276,6 @@ class BookingConfirmationTests(CatalogueDataTests):
         self.assertEqual(client.post(self.checkout_url, data).status_code, 302)
         self.assertEqual(self.purchase_count(), 1)
 
-    # check: unsupported total is refused before purchase
     def test_unsupported_total_is_refused_before_purchase(self):
         self.movie.price = Decimal("999999.99")
         self.movie.save()

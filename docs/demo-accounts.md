@@ -1,69 +1,76 @@
-# Shared local demo logins
+# Simple fictional demo accounts
 
-The eight agreed usernames are kitlab_demo_customer, kitlab_demo_customer_1,
-kitlab_demo_customer_2, kitlab_demo_owner_bright, kitlab_demo_owner_party,
-kitlab_demo_owner_sound, kitlab_demo_employee_1 and kitlab_demo_employee_2.
-Use the private account/setup document for their passwords. Do not commit it.
+Every account below uses password **password**. These are fictional coursework
+credentials, intentionally simple for local testing.
 
-From this repository root, after normal setup and migration:
+| Username | Role / use |
+| --- | --- |
+| employee_demo1 | main platform employee |
+| employee_demo2 | spare platform employee |
+| customer_demo1 | lighting-focused Completed history |
+| customer_demo2 | audio-focused Completed history |
+| customer_demo3 | cold-start fallback |
+| partner_demo1 | Bright Events owner |
+| partner_demo2 | Party Pals owner |
+| partner_demo3 | SoundSpace owner |
+
+The optional full-catalogue import adds 30 more fictional partner owners:
+**business_demo01** to **business_demo30**, also with password **password**.
+These are separate from the eight core accounts. load_business_catalogue creates
+them on first import and preserves their passwords on rerun; setup_demo_accounts
+continues to manage only the eight core accounts.
+
+## Normal local database
+
+From app/, after installation and migrations:
 
 ```bash
 kitlab/venv/bin/python kitlab/kitlabproj/manage.py load_demo_data
-kitlab/venv/bin/python kitlab/kitlabproj/manage.py setup_demo_accounts --credentials /absolute/path/to/private-accounts.json
+kitlab/venv/bin/python kitlab/kitlabproj/manage.py setup_demo_accounts
+kitlab/venv/bin/python kitlab/kitlabproj/manage.py load_recommendation_demo
+kitlab/venv/bin/python kitlab/kitlabproj/manage.py load_business_catalogue
+kitlab/venv/bin/python kitlab/kitlabproj/manage.py runserver
 ```
 
-The private JSON has an `accounts` list of objects with `username`, `password`
-and `role` (`customer`, `owner` or `employee`). Use exactly the eight agreed
-usernames and roles. Keep it outside the repository. The command creates missing
-accounts, sets passwords only on new/password-disabled accounts, verifies existing
-matching passwords, and requires exact role/group/shop ownership. A mismatch rolls
-back the whole account operation instead of resetting a user's password or elevating
-an existing account. Employees receive only the Platform employees business group;
-no staff or superuser privileges are granted.
+Account setup creates or updates only these eight fictional logins. Legacy
+kitlab_demo_* usernames are renamed in place: user IDs, shops, roles and rental
+history stay linked. If old and new names both exist, setup stops rather than
+merging them. Exact roles/ownership are checked, staff/superuser accounts are refused,
+and an existing unprivileged account is not promoted to employee.
 
-Customers/employees sign in at /accounts/login/; owners can use /partner/login/.
-The custom employee workspace is /employee/. Demo owners' shops are already approved;
-use a separate applicant for the approval/rejection/resubmission scenario.
+The simple-password exception is confined to this named demo setup. Normal public
+registration still uses Django password validation. Reruns preserve matching hashes;
+default setup deliberately changes these fictional passwords to password if needed.
+The catalogue loader alone does not set usable login passwords.
 
+Customers/employees: /accounts/login/. Partners may use /partner/login/.
+Custom employee workspace: /employee/. Demo shops are already approved; prepare
+a new applicant for approval testing, or use the disposable employee scenario.
 
-## Trained recommendation rehearsal
-
-After migration, load_demo_data and private shared-account setup, run from this repository root:
+## Disposable presentation
 
 ```bash
-kitlab/venv/bin/python kitlab/kitlabproj/manage.py load_recommendation_demo
+kitlab/venv/bin/python scripts/demo.py employee
 ```
 
-The command expands the six published demo kits to eight eligible same-shop equipment
-extras each, with dedicated fictional stock. It retains existing prices, unit states,
-booking snapshots, accounts/passwords and earlier history. Included equipment types are
-excluded from each candidate pool. No runtime model code, training data or artifact is replaced.
+No private JSON is needed. This prepares all eight simple accounts, a Pending
+application, spare listing, cancellable Confirmed booking and actual ML histories
+in a separate temporary database. The working database is untouched.
+See [demo-guide.md](demo-guide.md) for customer/partner commands and handoffs.
 
-It creates eight V2 fictional completed Presentation Kit rentals: four with ambient/disco
-lighting for kitlab_demo_customer, and four with microphone/screen/cable for customer_1.
-Each follows the shared payment/allocation/collection/inspection/completion/earning services
-under an explicit historical fixture clock. DEMO-ML01-V2 references and event/inspection
-notes label them fictional. If the earlier eight V1 fixtures exist, they remain untouched;
-a fresh database receives only the eight V2 fixtures. Finance includes simulated demo money.
+Optional --credentials accepts a JSON accounts list with username/password/role
+for exactly the eight new names. Custom mode refuses to reset a differing existing
+usable password. Passwords other than the explicit demo password are validated.
 
-For the clearest comparison, sign in with each account and open the same Presentation Kit
-future-date link printed by the command. Observed saved-model outputs on 31 October:
+## ML history
 
-| Account | Model-selected subset (three out of eight eligible extras) |
-| --- | --- |
-| kitlab_demo_customer | Ambient light set; Disco lighting; Wireless microphone |
-| kitlab_demo_customer_1 | Wireless microphone; Projection screen; Power extension cable |
+load_recommendation_demo adds eight labelled V2 Completed Presentation Kit rentals:
+four lighting choices for customer_demo1 and four microphone/screen/cable choices
+for customer_demo2. Older V1 history remains. Six kits receive eight eligible same-shop
+extras; customer_demo3 stays cold-start unless separately given completed rentals.
 
-The Movie Night Kit also produces different subsets, but the Presentation Kit better shows
-the lighting versus audio purchase histories. These are observed predictions for the saved
-model and current prices/history, not hard-coded customer output. More history, changed
-stock/prices or a revised model can change results. Suggestions still require explicit addition
-and quote/checkout stock revalidation. There is no automatic cart filling or live training.
-
-customer_2 is untouched for cold-start fallback unless separately given completed rentals.
-The command verifies both returning accounts use source=ranker and different subsets for the
-same kit/dates. A missing model, conflicting fixture or identical-subset preview causes an
-error and rolls back new changes. Reruns retain the same fixtures/stock/links and print current
-available dates; they never erase history or reset a password. Use only coursework/demo data.
-
-The extension cutoff remains strictly before 17:00 Singapore time; return is due at 18:00.
+Use the same printed Presentation Kit/date URL for both returning customers. Setup
+requires real source=ranker and different subsets; exact items can vary with prices,
+stock and history. Customers explicitly Add to booking and review the updated quote;
+no automatic cart filling, live training or real payment occurs. Fictional history
+contributes simulated finance records. Reruns retain fixtures and stop on conflicts.

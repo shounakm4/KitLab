@@ -1,5 +1,7 @@
 # Day 10 customer review and evidence
 
+> Historical development record. Dates, test counts and pending-work statements below describe that increment. Use [the current demo guide](demo-guide.md), [code guide](code-guide.md) and [testing guide](testing.md) for the present checkout.
+
 30 October 2026. Danial's customer polish and review increment, based on merged Day 9 main `ec77604`. Scope: existing customer dates/prices/errors, narrow layouts, keyboard navigation and evidence preparation. No new customer story, dependency, schema migration or financial policy.
 
 ## What changed

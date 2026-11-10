@@ -1,5 +1,7 @@
 # Day 7 partner handover and whole-kit returns
 
+> Historical development record. Dates, test counts and pending-work statements below describe that increment. Use [the current demo guide](demo-guide.md), [code guide](code-guide.md) and [testing guide](testing.md) for the present checkout.
+
 28 October 2026. Shounak B. Implemented on shounak/partner-handover at the student's request. This increment covers collection and return recording plus derived equipment activity. It does not implement Day 8 financial completion.
 
 ## Whole-kit scope

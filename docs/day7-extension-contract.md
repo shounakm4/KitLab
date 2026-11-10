@@ -1,5 +1,7 @@
 # Day 7 customer rental extensions
 
+> Historical development record. Dates, test counts and pending-work statements below describe that increment. Use [the current demo guide](demo-guide.md), [code guide](code-guide.md) and [testing guide](testing.md) for the present checkout.
+
 Implemented locally on 28 October 2026 after Danial requested Day 7 and explicitly changed the extension cutoff to 17:00 Singapore time. This decision replaces the older 18:00 extension-request cutoff. Equipment return and overdue timing remain 18:00. The attached reference Word documents were not edited; this file records the newer implementation decision.
 
 ## Customer behaviour

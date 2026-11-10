@@ -1,64 +1,103 @@
-# simple guide to the kitlab code
+# KitLab code walkthrough
 
-read the short comments beside the code first. they explain the purpose of a file, function or important rule. python comments start with `#`, javascript comments with `//`, css comments with `/*`, and hidden django template comments with `{#`.
+Start with a user action and follow its data. The current implementation includes
+trained recommendations, employee cancellation, support resolution and completion/earnings.
 
-## where to start
+## Folder map
 
-| place | what it does |
-| --- | --- |
-| `kitlab/kitlabproj/manage.py` | runs django commands, such as starting the server or running tests. |
-| `kitlab/kitlabproj/kitlabproj/` | holds the project settings and the first list of page addresses. |
-| `kitlab/kitlabproj/accounts/` | handles registration, roles, partner review and employee pages. |
-| `kitlab/kitlabproj/inventory/` | handles shops, equipment, kit contents, stock checks, collection and returns. |
-| `kitlab/kitlabproj/storefront/` | handles customer browsing, quotes, purchases, cancellations, extensions and support. |
-| `kitlab/kitlabproj/templates/` | holds the html pages and reusable page sections. |
-| `kitlab/kitlabproj/static/` | holds styles and the small browser scripts. |
-| `scripts/test_calendar_navigation.cjs` | checks calendar behaviour with a small fake browser; it is only a developer test. |
-| `docs/design/` | holds diagrams and the commented scripts that draw them. |
+```text
+kitlab/kitlabproj/
+    manage.py               Django commands
+    kitlabproj/             settings and root URLs
+    accounts/               registration, roles and employee pages
+    inventory/              partner catalogue and physical equipment lifecycle
+    storefront/             customer bookings, money and recommendations
+    templates/              server-rendered pages, grouped by app
+    static/                 plain CSS and small browser scripts
+```
 
-the working application is inside `kitlab/kitlabproj/`. the virtual environment and local database are development files, not code to submit or edit by hand.
+Each app has a `tests/` folder. Tests are developer checks, not a normal page request.
+Feature apps stay alongside manage.py; the inner kitlabproj package is configuration.
+The local virtual environment/database are not source to edit or submit.
 
-## how a normal page works
+Outside Django, scripts/demo.py selects a rehearsal; ml/ prepares/trains/verifies
+its saved model. data/raw/ml01-v1/ holds fictional offline training CSVs, not
+an automatic import of website shops or customer rental history.
 
-1. `urls.py` matches an address to a view function.
-2. `views.py` checks access and chooses the page or action.
-3. `forms.py` checks typed values and turns valid text into dates, numbers or allowed choices.
-4. a service function applies the business rules, such as checking stock or a cancellation deadline.
-5. `models.py` describes the database records and their relationships.
-6. a template displays the result. template variables show server values; loops repeat items; conditions decide which section appears.
+The explicit `load_business_catalogue` management command now imports the six
+catalogue CSVs as 30 additional shops, their kits, components, extras and physical
+units. It does not import training rental history. Read it in
+`inventory/management/commands/load_business_catalogue.py`. The employee rehearsal
+calls it automatically; existing imported shops are retained on retry.
 
-opening a page normally uses a get request. saving a purchase, cancellation or support issue requires a post request. the csrf token helps prevent another website from submitting that action using the customers session. after a successful post, a redirect opens the saved result, so refreshing the page does not repeat the form submission.
+## Read one flow in this order
 
-## database words in plain language
+```text
+URL -> view -> form -> business service -> models -> template
+```
 
-- a model describes one kind of saved record, such as a shop or booking.
-- a foreign key links a record to another record, such as an equipment unit to its shop.
-- a queryset describes which rows to read or change. ownership filters keep a customer or partner inside their own records.
-- `clean` checks whether values make sense. `full_clean` also runs the model field and constraint checks.
-- a constraint is a database rule, such as preventing the same request from being saved twice.
-- a migration is a saved step that changes the database structure. the comments explain its purpose; the generated operations describe the actual change.
-- a transaction groups writes so they all succeed or all roll back. the existing sqlite immediate transaction takes its write reservation before checking stock.
+The view checks access and GET/POST. The form checks browser inputs. The service
+applies business rules and groups related writes in a transaction. Models define
+records/constraints; templates display the outcome. A successful POST redirects,
+so refreshing the result page does not submit the form again.
 
-## what happens when a customer books
+## Story-to-code map
 
-the form checks dates and allowed extras. the quote uses database prices and checks the combined equipment quantities. a quote reads records; it does not reserve anything.
+Paths are relative to kitlab/kitlabproj/. Root employee URLs are in
+kitlabproj/urls.py; customer/partner URLs are in the feature apps.
 
-the signed review keeps the accepted terms together and lets the server detect altered data. confirmation checks those terms and current stock again, then saves the purchase, exact unit reservations, accepted price lines, simulated payment and history event together. a request key identifies a repeated attempt so it cannot charge twice.
+| Story / owner | Start here | Rules and records | Screen evidence |
+| --- | --- | --- | --- |
+| ACC01 / Poorvek | accounts/views.py, forms.py, access.py | Django users/groups, shop ownership | registration, workspace, navigation |
+| PAR01 / Poorvek | accounts/partner_views.py | inventory/partner_review.py; Shop, ApprovalDecision | application status, employee review detail |
+| ADM01 / Poorvek | accounts/platform_views.py, platform_forms.py | inventory/moderation.py; storefront/oversight.py | listing and booking oversight details |
+| ADM02 / shared support, Poorvek oversight | accounts/support_views.py; storefront/support_views.py | storefront/support_service.py, cancellation_service.py, oversight.py | support detail, employee cancellation, finance |
+| CUS01-02 / Danial + Shounak catalogue | storefront/views.py, forms.py | quote.py, calendar.py; inventory/services.py | home, package detail |
+| CUS03-05 / Danial + shared stock/money | storefront/views.py | booking_service.py, cancellation_service.py, extension_service.py, payments.py | checkout, booking detail, extension |
+| PAR02-04 / Shounak | inventory/views.py, forms.py | catalogue models, services.py, preparation.py | dashboard, package management, packing |
+| PAR05-06 / Shounak + Poorvek earnings | inventory/views.py | handover.py, maintenance.py; storefront/completion.py | handover, maintenance, earnings |
+| ML01 / Poorvek + shared storefront | storefront/recommendations.py | ml_ranker.py, recommendation_model.py | package detail, revised quote |
 
-cancellation checks ownership, status and the singapore cutoff again before recording a full simulated refund. an extension keeps the same units and original daily rate, and records an additional payment. support cases are separate: opening or resolving a case does not change rental stock or money.
+## Poorvek's six presentation traces
 
-## why changing the month no longer reloads the page
+1. **Approval:** review_detail validates the decision form. record_decision checks
+   employee access and application version, saving state and actor/reason/time together.
+   Public registration cannot grant employee access.
+2. **Moderation:** listing_detail passes a reasoned Hide/Restore action to
+   moderate_listing. Owner publication and platform visibility are separate;
+   accepted bookings remain readable.
+3. **Support:** customer booking_support calls open_case for an owned booking.
+   Employee support_detail calls resolve_case. One final reply reaches the customer;
+   resolving it changes no money, stock or booking state.
+4. **Cancellation:** employee booking_cancel requires reason and consent. Shared
+   cancel_booking checks an uncollected Confirmed rental and saves one full refund,
+   state change and event together. Customer and employee eligibility differ.
+5. **Earnings:** complete_rental requires ownership and inspection of every allocated
+   unit. Accepted charges, including extensions, produce one earning and Completed
+   event. finance displays receipts/refunds separately from earnings; no bank payout.
+6. **ML:** recommend_addons filters eligible same-shop extras and combined stock.
+   rank_addons builds seven inputs from earlier Completed choices; score_candidates
+   uses the trusted classifier. Up to three suggestions remain optional. Add to
+   booking recalculates a quote, not a payment. Cold-start/model failure uses fallback.
 
-the month arrow asks django for the chosen month using `fetch`. django still calculates the day availability. the browser reads the returned html and replaces only the calendar section.
+## Rules to explain at the relevant line
 
-the date fields, extra checkboxes and existing quote stay on the same page. the script remembers the current scroll position and restores it after replacing the month. one click listener on the calendar also handles its new buttons, so they keep working after replacement.
+- Server values determine roles, prices, shop/customer identity and booking state.
+- Quotes read stock; explicit confirmation rechecks and reserves exact units.
+- SQLite IMMEDIATE transactions protect competing writes; this is database-specific.
+- Request identities prevent duplicate charges/refunds/earnings; failed writes roll back.
+- Extensions preserve units/rates and close strictly before 17:00 on the current end
+  day; physical return is due by 18:00 Singapore time.
+- Inspection and completion are separate. Damage creates Maintenance without a fee
+  or automatic replacement.
+- Actual earlier Completed events establish ML history; final selection is a training
+  label, never an input for the same booking.
 
-only one month request runs at a time. editing the dates or extras cancels a request based on the old choices. a failed or incomplete response leaves the old month usable and shows a retry message. a keyboard user keeps focus on a usable month arrow. the normal month links remain a fallback when javascript is unavailable.
+## Tests and historical records
 
-## reading the tests
+Use [testing.md](testing.md) for focused/full checks. storefront/tests/base.py holds
+shared fictional catalogue setup without test methods. File-backed test settings
+exercise independent-connection SQLite competition.
 
-test setup builds fictional records. each `test_` function checks one expected result or refused action. assertions say what must be true. mocked clocks let tests check exact deadlines. separate database connections check competing requests. injected errors prove that a failed transaction leaves no partial save.
-
-the calendar test uses fake controls and a fake request to check browser logic without another installed package. run it with `node --test scripts/test_calendar_navigation.cjs`. node is not needed to run the django application.
-
-for code review, trace one input through the form, service, saved records and displayed result. explain the ownership check, price source, stock rule and repeat-request protection at the point where each is used. the trained recommendation model and completion earnings remain separate team integrations; comments do not mean those unfinished operations exist.
+Use [demo-guide.md](demo-guide.md) to rehearse. Dated contracts/reviews describe past
+increments; their old pending-work statements are not current feature status.

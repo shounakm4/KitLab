@@ -1,5 +1,7 @@
 # Partner booking preparation and shared allocation handoff
 
+> Historical development record. Dates, test counts and pending-work statements below describe that increment. Use [the current demo guide](demo-guide.md), [code guide](code-guide.md) and [testing guide](testing.md) for the present checkout.
+
 Day 7 update, 28 October 2026: customer extension confirmation is now implemented in [the extension contract](day7-extension-contract.md). Danial changed the request cutoff to strictly before 17:00 Singapore time. Return/overdue timing stays 18:00. Partner collection is still separate work.
 
 27 October 2026 — Shounak B, Day 5–6, PAR04 and CUS03/CUS04/CUS05 integration.

@@ -2,7 +2,6 @@
 import argparse
 from datetime import datetime, time, timedelta
 from decimal import Decimal
-from getpass import getpass
 import json
 import logging
 from pathlib import Path
@@ -36,9 +35,12 @@ def build_demo(password=None):
     owner = movie.shop.owner
     other_owner = Package.objects.get(title="Birthday Party Kit").shop.owner
     users = get_user_model()
-    customer = users.objects.create_user("partner-demo-customer", password=password)
-    employee = users.objects.create_user("partner-demo-employee", password=password)
+    customer = users.objects.get(username="customer_demo1")
+    employee = users.objects.create_user("employee_demo1", password=password)
     employee.groups.add(Group.objects.get_or_create(name=PLATFORM_EMPLOYEES)[0])
+    if password:
+        customer.set_password(password)
+        customer.save(update_fields=["password"])
     if password:
         for user in [owner, other_owner]:
             user.set_password(password)
@@ -231,11 +233,8 @@ def main():
     args = parser.parse_args()
     if not 1024 <= args.port <= 65535:
         parser.error("choose a port from 1024 to 65535")
-    password = None
-    if not args.prepare_only:
-        password = getpass("Choose a local rehearsal password for the fictional accounts: ")
-        if not password:
-            parser.error("enter a non-empty rehearsal password")
+    # these disposable fictional logins use the shared testing password
+    password = None if args.prepare_only else "password"
     folder = Path(tempfile.mkdtemp(prefix="kitlab-partner-demo-"))
     configure(folder / "demo.sqlite3")
     manifest = build_demo(password)

@@ -1,5 +1,7 @@
 # Partner completion, rehearsal and regression
 
+> Historical development record. Dates, test counts and pending-work statements below describe that increment. Use [the current demo guide](demo-guide.md), [code guide](code-guide.md) and [testing guide](testing.md) for the present checkout.
+
 1 November 2026. Shounak B. Branch: `shounak/partner-release-checks`, starting from merged main `9bdafa2`.
 
 Updated 3 November 2026 with Day 13–15 partner checks and recording cues. The results dated 1 November below remain historical evidence.

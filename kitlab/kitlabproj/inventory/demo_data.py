@@ -5,6 +5,7 @@ from decimal import Decimal
 from django.contrib.auth import get_user_model
 from django.db import transaction
 from django.utils import timezone
+from accounts.demo_accounts import DEMO_OWNERS, rename_legacy_accounts
 
 from storefront.models import Booking
 from .models import AddOn, EquipmentType, EquipmentUnit, Package, PackageAddOn, PackageComponent, Shop, UnitAllocation
@@ -15,6 +16,7 @@ from .services import check_availability
 def load_demo_catalogue(anchor_date=None):
     # use dedicated demo names and leave existing data untouched when run again
     anchor_date = anchor_date or timezone.localdate()
+    rename_legacy_accounts()
     definitions = [
         {
             "key": "bright", "name": "Bright Events", "area": "Queenstown",
@@ -49,7 +51,7 @@ def load_demo_catalogue(anchor_date=None):
     ]
     packages = []
     for definition in definitions:
-        owner, created = get_user_model().objects.get_or_create(username="kitlab_demo_owner_" + definition["key"])
+        owner, created = get_user_model().objects.get_or_create(username=DEMO_OWNERS[definition["key"]])
         if created:
             # demo browsing needs no password, these accounts cannot sign in until one is set
             owner.set_unusable_password()
@@ -93,7 +95,7 @@ def load_demo_catalogue(anchor_date=None):
     Package.objects.get_or_create(shop=packages[0].shop, title="Draft Garden Kit", defaults={
         "category": "Outdoor", "price": Decimal("60.00"), "description": "Not ready to publish.",
     })
-    customer, created = get_user_model().objects.get_or_create(username="kitlab_demo_customer")
+    customer, created = get_user_model().objects.get_or_create(username="customer_demo1")
     if created:
         customer.set_unusable_password()
         customer.save()

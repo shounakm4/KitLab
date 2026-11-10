@@ -1,5 +1,7 @@
 # Support foundation and completion earnings
 
+> Historical development record. Dates, test counts and pending-work statements below describe that increment. Use [the current demo guide](demo-guide.md), [code guide](code-guide.md) and [testing guide](testing.md) for the present checkout.
+
 ## Shared schema
 
 `storefront/0006_completion_earnings` depends on storefront 0004 and

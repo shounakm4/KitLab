@@ -1,5 +1,7 @@
 # Day 9 booking support and customer journey
 
+> Historical development record. Dates, test counts and pending-work statements below describe that increment. Use [the current demo guide](demo-guide.md), [code guide](code-guide.md) and [testing guide](testing.md) for the present checkout.
+
 30 October 2026. Danial's Day 9 customer increment, CUS06. Requested implementation, explanation, commit and push. Includes the small employee response/resolve screen needed to exercise the customer reply flow with Poorvek. It does not claim the entire team's Day 9 gate is complete.
 
 ## Using support
