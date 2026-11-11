@@ -27,8 +27,8 @@ an automatic import of website shops or customer rental history.
 The explicit `load_business_catalogue` management command now imports the six
 catalogue CSVs as 30 additional shops, their kits, components, extras and physical
 units. It does not import training rental history. Read it in
-`inventory/management/commands/load_business_catalogue.py`. The employee rehearsal
-calls it automatically; existing imported shops are retained on retry.
+`inventory/management/commands/load_business_catalogue.py`. It is optional and is not called by the employee rehearsal; existing imported
+shops are retained on retry.
 
 ## Read one flow in this order
 

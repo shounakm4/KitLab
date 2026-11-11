@@ -45,7 +45,9 @@ kitlab/venv/bin/python kitlab/kitlabproj/manage.py load_business_catalogue
 This adds 30 businesses, 120 kits, 300 extras and 4,655 physical units alongside the
 original three demo shops. Imported owners use business_demo01 to business_demo30,
 password `password`. Reruns retain their existing catalogue and booking data.
-The employee rehearsal includes this import automatically. Training rental histories
+Fresh imports have readable fictional brands, kit names and Singapore-style demo
+addresses. To update labels on an existing import, add `--refresh-names`.
+This import is optional and excluded from the default employee rehearsal. Training rental histories
 remain offline; see [the demo guide](docs/demo-guide.md) for the exact distinction.
 
 ## 2. Sign in or prepare demo accounts

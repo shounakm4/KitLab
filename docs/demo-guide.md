@@ -33,9 +33,10 @@ Use isolated browser profiles for roles/servers: localhost cookies span ports, s
 new normal tab alone does not isolate a login. Announce changes of prepared scenario;
 records do not move between these three databases.
 
-## Loading the 30 CSV businesses
+## Optional: loading the 30 CSV businesses
 
-The employee scenario now runs this automatically. For the normal local database:
+The default demos use only the three core shops. The employee scenario does not
+load the 30 additional businesses. If deliberately needed later, import them manually:
 
 ```bash
 kitlab/venv/bin/python kitlab/kitlabproj/manage.py load_business_catalogue
@@ -43,10 +44,11 @@ kitlab/venv/bin/python kitlab/kitlabproj/manage.py load_business_catalogue
 
 This adds **30 businesses, 120 published kits, 300 add-ons, 360 equipment types and
 4,655 physical units**, in addition to the original three demo shops. Browse Kits
-shows the Fictional Kit Rental businesses and their kits; filter by shop to inspect one.
+shows names such as Lantern Grove Rentals and Cedar Quay Events; filter by shop to inspect one.
 Owners are **business_demo01** through **business_demo30**, all with password
 **password**. They have partner access only, with no employee/staff privileges.
-Contact emails and collection addresses absent from the source are labelled fictional.
+Business brands, kit titles and Singapore-style collection addresses use a separate
+demo display-name file. Addresses are explicitly labelled demo address.
 
 The command verifies six bundled catalogue CSVs against their manifest. Source IDs
 map to new Django records, preserving kit components and same-shop extra links.
@@ -54,6 +56,17 @@ A failure rolls the entire import back. On rerun, existing imported businesses a
 skipped as a whole: edited prices/descriptions, hidden listings, passwords, unit
 conditions, reservations and history are not reset. It does not repair manually
 deleted catalogue rows; it does not merge conflicting owner usernames.
+
+Fresh imports use the readable names automatically. Update an already loaded
+catalogue with:
+
+```bash
+kitlab/venv/bin/python kitlab/kitlabproj/manage.py load_business_catalogue --refresh-names
+```
+
+This changes live shop names/addresses and recognised kit titles only. Accepted
+booking names/addresses stay as originally agreed. Unmatched custom kit titles
+are preserved. No stock, prices, passwords or IDs are reset.
 
 The 480 training customers and 3,600 training bookings/payments are **not imported**
 as application history. Keep using load_recommendation_demo / the employee scenario
@@ -98,7 +111,7 @@ day; physical return is due at 18:00 Singapore time.
 
 ## C - Poorvek's employee and ML journey
 
-C now imports the 30-business catalogue and automatically prepares the Pending application, spare listing and cancellable
+C uses the three core shops and automatically prepares the Pending application, spare listing and cancellable
 booking. The seeded applicant has no usable login; review its application as employee.
 For applicant registration/resubmission itself, use the normal app flow separately.
 
