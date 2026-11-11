@@ -15,7 +15,6 @@ Use Python 3.14.7; the saved recommendation model checks exact runtime/package p
   kitlab/venv/bin/python kitlab/kitlabproj/manage.py load_demo_data
   kitlab/venv/bin/python kitlab/kitlabproj/manage.py setup_demo_accounts
   kitlab/venv/bin/python kitlab/kitlabproj/manage.py load_recommendation_demo
-  kitlab/venv/bin/python kitlab/kitlabproj/manage.py load_business_catalogue
   kitlab/venv/bin/python kitlab/kitlabproj/manage.py runserver
 Open http://127.0.0.1:8000/.
 
@@ -34,6 +33,7 @@ Employee workspace: /employee/. Public registration cannot grant employee privil
 The simple password exception is limited to named demo accounts, not registration.
 Old kitlab_demo_* names are renamed while preserving IDs and linked records.
 
+Optional manual load_business_catalogue (excluded from default demos).
 Additional CSV businesses: business_demo01 to business_demo30, password password.
 The import adds 30 shops, 120 kits, 300 extras and 4,655 physical units. Reruns skip
 existing imported shops rather than resetting records. Raw rental history stays offline.

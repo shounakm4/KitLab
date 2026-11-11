@@ -29,7 +29,6 @@ def build_demo(folder, credentials=None):
     load_demo_catalogue(timezone.localdate())
     call_command("setup_demo_accounts", credentials=credentials, stdout=StringIO())
     call_command("load_recommendation_demo", stdout=StringIO())
-    call_command("load_business_catalogue", stdout=StringIO())
     users = get_user_model()
     applicant = users.objects.create_user("employee-demo-applicant")
     applicant.groups.add(Group.objects.get_or_create(name=PARTNER_APPLICANTS)[0])
@@ -57,8 +56,6 @@ def build_demo(folder, credentials=None):
         for target, name, start, result in previews if target.pk == package.pk]
     spare = Package.objects.get(title="Birthday Party Kit")
     return {"prepared_on": timezone.localdate().isoformat(), "scenario": "employee / ML01",
-        "additional_catalogue": {"businesses": 30, "kits": 120, "extras": 300,
-            "owners": "business_demo01 to business_demo30; password: password"},
         "login_enabled": True,
         "accounts": {"employee": "employee_demo1", "lighting": "customer_demo1",
             "audio": "customer_demo2", "cold_start": customer.username},

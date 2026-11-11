@@ -16,7 +16,7 @@ credentials, intentionally simple for local testing.
 
 The optional full-catalogue import adds 30 more fictional partner owners:
 **business_demo01** to **business_demo30**, also with password **password**.
-These are separate from the eight core accounts. load_business_catalogue creates
+These are excluded from the default demos. The command is optional. load_business_catalogue creates
 them on first import and preserves their passwords on rerun; setup_demo_accounts
 continues to manage only the eight core accounts.
 
@@ -28,7 +28,6 @@ From app/, after installation and migrations:
 kitlab/venv/bin/python kitlab/kitlabproj/manage.py load_demo_data
 kitlab/venv/bin/python kitlab/kitlabproj/manage.py setup_demo_accounts
 kitlab/venv/bin/python kitlab/kitlabproj/manage.py load_recommendation_demo
-kitlab/venv/bin/python kitlab/kitlabproj/manage.py load_business_catalogue
 kitlab/venv/bin/python kitlab/kitlabproj/manage.py runserver
 ```
 
