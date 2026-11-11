@@ -30,7 +30,6 @@ class Shop(models.Model):
     # changes the version when business details change so an old review is rejected
     review_revision = models.PositiveIntegerField(default=1)
 
-    # use the shop name when displaying this record
     def __str__(self):
         return self.name
 
@@ -41,11 +40,9 @@ class EquipmentType(models.Model):
     name = models.CharField(max_length=120)
     description = models.TextField(max_length=1000, blank=True)
 
-    # tell django how this model is stored, ordered and checked
     class Meta:
         ordering = ["name", "pk"]
 
-    # use the equipment name when displaying this record
     def __str__(self):
         return self.name
 
@@ -62,7 +59,6 @@ class EquipmentUnit(models.Model):
     state = models.CharField(max_length=11, choices=STATES, default="Active")
     notes = models.TextField(max_length=1000, blank=True)
 
-    # tell django how this model is stored, ordered and checked
     class Meta:
         ordering = ["code", "pk"]
         constraints = [
@@ -76,7 +72,6 @@ class EquipmentUnit(models.Model):
             if self.equipment_type.shop_id != self.shop_id:
                 raise ValidationError({"equipment_type": "Choose an equipment type from your shop."})
 
-    # use the unit code to identify this physical item
     def __str__(self):
         return self.code
 
@@ -104,7 +99,6 @@ class Package(CheckedModel):
     is_hidden = models.BooleanField(default=False)  # Only platform moderation changes this.
     addons = models.ManyToManyField("AddOn", through="PackageAddOn", related_name="packages")
 
-    # tell django how this model is stored, ordered and checked
     class Meta:
         ordering = ["title", "pk"]
         constraints = [models.CheckConstraint(condition=models.Q(price__gt=0), name="inventory_package_positive_price")]
@@ -119,7 +113,6 @@ class Package(CheckedModel):
             if self.components.exclude(equipment_type__shop_id=self.shop_id).exists():
                 raise ValidationError("Every component must belong to the kit's shop.")
 
-    # show a readable label when this record is displayed
     def __str__(self):
         return self.title
 
@@ -130,7 +123,6 @@ class PackageComponent(CheckedModel):
     equipment_type = models.ForeignKey(EquipmentType, on_delete=models.RESTRICT, related_name="package_components")
     quantity = models.PositiveIntegerField(validators=[MinValueValidator(1)])
 
-    # tell django how this model is stored, ordered and checked
     class Meta:
         ordering = ["pk"]
         constraints = [
@@ -155,7 +147,6 @@ class AddOn(CheckedModel):
     price = models.DecimalField(max_digits=8, decimal_places=2, validators=[MinValueValidator(Decimal("0.01"))])
     is_active = models.BooleanField(default=True)
 
-    # tell django how this model is stored, ordered and checked
     class Meta:
         ordering = ["name", "pk"]
         constraints = [
@@ -168,7 +159,6 @@ class AddOn(CheckedModel):
         if self.shop_id and self.equipment_type_id and self.shop_id != self.equipment_type.shop_id:
             raise ValidationError("Choose equipment from the add-on's shop.")
 
-    # show a readable label when this record is displayed
     def __str__(self):
         return self.name
 
@@ -178,7 +168,6 @@ class PackageAddOn(CheckedModel):
     package = models.ForeignKey(Package, on_delete=models.RESTRICT, related_name="addon_links")
     addon = models.ForeignKey(AddOn, on_delete=models.RESTRICT, related_name="package_links")
 
-    # tell django how this model is stored, ordered and checked
     class Meta:
         constraints = [models.UniqueConstraint(fields=["package", "addon"], name="inventory_unique_package_addon")]
 
@@ -195,7 +184,6 @@ class UnitAllocation(CheckedModel):
     start_date = models.DateField()
     end_date = models.DateField()
 
-    # tell django how this model is stored, ordered and checked
     class Meta:
         constraints = [
             models.UniqueConstraint(fields=["booking", "unit"], name="inventory_unique_booking_unit"),
@@ -221,7 +209,6 @@ class ApprovalDecision(models.Model):
     details = models.JSONField()  # preserves the business details that were reviewed
     created_at = models.DateTimeField(auto_now_add=True)
 
-    # tell django how this model is stored, ordered and checked
     class Meta:
         ordering = ["-created_at", "-pk"]
         constraints = [
@@ -238,7 +225,7 @@ class ListingModeration(CheckedModel):
     request_key = models.UUIDField(unique=True)
     created_at = models.DateTimeField(auto_now_add=True)
 
-    # tell django how this model is stored, ordered and checked
+
     class Meta:
         ordering = ["-created_at", "-pk"]
 
@@ -265,7 +252,6 @@ class UnitInspection(CheckedModel):
     condition = models.CharField(max_length=7, choices=[("Good", "Good"), ("Damaged", "Damaged")])
     notes = models.CharField(max_length=1000, blank=True)
 
-    # tell django how this model is stored, ordered and checked
     class Meta:
         ordering = ["allocation_id"]
 
