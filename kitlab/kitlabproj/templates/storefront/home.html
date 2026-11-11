@@ -6,9 +6,12 @@
 {% block title %}Browse Kits | KitLab{% endblock %}
 
 {% block content %}
-  <p class="eyebrow">Event equipment rentals</p>
-  <h1>Browse kits for your next event</h1>
-  <p class="intro">Pick a ready-made kit from a local shop and collect it on the day.</p>
+  <section class="catalogue-hero" aria-labelledby="catalogue-title">
+    <p class="eyebrow">Event equipment rentals</p>
+    <h1 id="catalogue-title">Big moments.<br><span>Less equipment stress.</span></h1>
+    <p class="intro">Ready-made event kits from local shops. Choose your dates, check availability and collect everything in one go.</p>
+  </section>
+  <h2 class="collection-heading">Find your event kit</h2>
   {% include "partials/form_errors.html" with form=filter_form %}
 
   {# the form sends the choices in the web address, for example ?category=karaoke #}
@@ -50,7 +53,7 @@
     </div>
     <button class="button" type="submit">Apply filters</button>
   </form>
-  <p>With dates, the price filter uses the full base rental total. Without dates, it uses the daily price.</p>
+  <p class="filter-help">With dates, the price filter uses the full base rental total. Without dates, it uses the daily price.</p>
   {{ filter_form.non_field_errors }}
   {{ filter_form.category.errors }}
   {{ filter_form.shop.errors }}
@@ -59,7 +62,7 @@
     <p role="alert">Please fix the filters above before searching.</p>
   {% else %}
   {# the length filter counts the kits and pluralize adds an s when the number is not 1 #}
-  <h2>{{ packages|length }} kit{{ packages|length|pluralize }} found</h2>
+  <h2 class="results-heading">{{ packages|length }} kit{{ packages|length|pluralize }} found</h2>
 
   <div class="package-grid">
     {# for repeats the card once for every kit in the list #}
