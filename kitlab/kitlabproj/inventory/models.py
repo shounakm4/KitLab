@@ -238,7 +238,7 @@ class ListingModeration(CheckedModel):
     request_key = models.UUIDField(unique=True)
     created_at = models.DateTimeField(auto_now_add=True)
 
-    # tell django how this model is stored, ordered and checked
+
     class Meta:
         ordering = ["-created_at", "-pk"]
 
