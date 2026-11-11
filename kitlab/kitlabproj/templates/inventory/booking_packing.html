@@ -1,8 +1,12 @@
 {% extends "base.html" %}
+{% load booking_copy %}
 {# show saved requirements and the exact allocated equipment #}
 {% block title %}Packing {{ booking.reference }} | KitLab{% endblock %}
 {% block content %}
 <p><a href="{% url 'inventory:partner_bookings' %}">Back to bookings</a></p>
+<p>Customer: {{ booking.customer.username }}</p>
+<p><a href="{% url 'inventory:partner_support_list' %}">Booking support requests</a></p>
+{% if booking.status == "Confirmed" %}<p><a class="button button-secondary" href="{% url 'inventory:partner_booking_cancel' booking.reference %}">Review cancellation and full refund</a></p>{% endif %}
 {# use the shared display label so completed history does not look unfinished #}
 <div class="page-heading"><div><p class="eyebrow">{{ shop.name }} · {{ booking.reference }}</p><h1>{{ booking.package_title }}</h1><p><span class="badge">{{ booking.display_status }}</span></p></div></div>
 <div class="stack">
@@ -36,7 +40,7 @@
 <form method="post" action="{% url 'inventory:partner_complete' booking.reference %}">{% csrf_token %}
 {% include "inventory/form_fields.html" with form=completion_form %}
 <button class="button" type="submit">Complete rental</button></form>
-{% else %}<p>Simulated earnings are recorded. No bank payout is made.</p>{% endif %}
+{% else %}<p>Rental earnings are recorded.</p>{% endif %}
 <ul>{% for inspection in return_record.inspections.all %}<li>{{ inspection.allocation.unit.code }}: {{ inspection.condition }}{% if inspection.notes %} — {{ inspection.notes }}{% endif %}</li>{% endfor %}</ul>
 {% elif booking.status == "Confirmed" %}
 {% if collection.allowed %}
@@ -52,7 +56,7 @@
 </section>
 <section class="card" aria-labelledby="history-heading">
 <h2 id="history-heading">Booking history</h2>
-<ul>{% for event in events %}<li>{{ event.timestamp|date:"j M Y H:i" }} — {{ event.action }} by {{ event.performed_by.username }}. {{ event.note }}</li>{% empty %}<li>No actions recorded.</li>{% endfor %}</ul>
+<ul>{% for event in events %}<li>{{ event.timestamp|date:"j M Y H:i" }} — {{ event.action }} by {{ event.performed_by.username }}. {{ event.note|current_booking_copy }}</li>{% empty %}<li>No actions recorded.</li>{% endfor %}</ul>
 </section>
 </div>
 {% endblock %}

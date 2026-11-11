@@ -7,7 +7,7 @@ from unittest.mock import patch
 
 from django.contrib.auth import get_user_model
 from django.contrib.auth.models import Group
-from django.core.exceptions import ValidationError
+from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import close_old_connections, connections
 from django.http import Http404
 from django.test import Client, TransactionTestCase
@@ -20,8 +20,8 @@ from inventory.services import check_availability
 # reuses the same account roles as the registration and employee pages
 from accounts.access import PARTNER_APPLICANTS, PLATFORM_EMPLOYEES
 from ..booking_service import BookingError, confirm_booking, prepare_review
-from ..cancellation_service import cancel_booking, cancellation_options
-from ..models import Booking, BookingEvent, Payment, Refund
+from ..cancellation_service import cancel_booking, cancellation_options, request_refund
+from ..models import Booking, BookingEvent, Payment, Refund, SupportCase
 from .base import CatalogueTestCase
 
 
@@ -42,7 +42,7 @@ class CancellationTests(CatalogueTestCase):
 
     # request the owning customers cancellation through the normal service
     def cancel(self):
-        return cancel_booking(self.customer, self.booking.reference, confirm_cancellation=True)
+        return cancel_booking(self.movie.shop.owner, self.booking.reference, confirm_cancellation=True, partner_reason="Customer requested cancellation")
 
     # check that a refused cancellation left the rental and its money unchanged
     def assert_not_cancelled(self):
@@ -61,7 +61,7 @@ class CancellationTests(CatalogueTestCase):
         self.assertEqual(result.cancelled_at, timezone.now())
         self.assertEqual(refund.amount, Decimal("150.00"))
         self.assertEqual(refund.payment, self.booking.payments.get())
-        self.assertEqual(refund.performed_by, self.customer)
+        self.assertEqual(refund.performed_by, self.movie.shop.owner)
         self.assertEqual(Payment.objects.count(), 1)
         self.assertEqual(list(self.booking.allocations.values_list("unit_id", flat=True)), original_units)
         self.assertTrue(check_availability(self.movie, self.booking.start_date, self.booking.end_date, [self.light])["available"])
@@ -86,7 +86,7 @@ class CancellationTests(CatalogueTestCase):
         for instant in ["2026-11-05T09:00:00+08:00", "2026-11-05T09:00:01+08:00"]:
             with self.subTest(instant=instant), patch("django.utils.timezone.now", return_value=datetime.fromisoformat(instant)):
                 with self.assertRaisesMessage(BookingError, "09:00"):
-                    self.cancel()
+                    request_refund(self.customer, self.booking.reference)
                 self.assert_not_cancelled()
         with patch("django.utils.timezone.now", return_value=datetime.fromisoformat("2026-11-05T08:59:59+08:00")):
             self.assertEqual(self.cancel().status, "Cancelled")
@@ -153,14 +153,23 @@ class CancellationTests(CatalogueTestCase):
         self.assertContains(response, "Confirm that you want to cancel")
         self.assert_not_cancelled()
 
-    def test_post_ignores_browser_amount_and_redirects_to_refund_history(self):
+    def test_refund_request_waits_for_partner_approval_and_ignores_forged_amount(self):
         response = self.client.post(self.cancel_url, {"confirm_cancellation": "on", "amount": "0.01", "customer": "99999"})
-        self.assertRedirects(response, self.booking_url)
+        case = SupportCase.objects.get()
+        self.assertRedirects(response, reverse("support_detail", args=[self.booking.reference, case.pk]))
+        self.assertIn("150.00", case.description)
+        self.assert_not_cancelled()
+        self.client.post(self.cancel_url, {"confirm_cancellation": "on"})
+        self.assertEqual(SupportCase.objects.count(), 1)
+        with self.assertRaises(PermissionDenied):
+            cancel_booking(self.customer, self.booking.reference, True, partner_reason="Forged approval")
+        self.client.force_login(self.movie.shop.owner)
+        approval = reverse("inventory:partner_booking_cancel", args=[self.booking.reference])
+        result = self.client.post(approval, {"confirm_cancellation": "on", "reason": "Customer requested refund", "amount": "0.01"})
+        self.assertRedirects(result, reverse("inventory:partner_packing", args=[self.booking.reference]))
         self.assertEqual(Refund.objects.get().amount, Decimal("150.00"))
-        detail = self.client.get(self.booking_url)
-        self.assertContains(detail, "Full simulated refund: $150.00")
-        self.assertContains(detail, "Your reservations have been released")
-        self.assertNotContains(detail, 'href="' + self.cancel_url + '"')
+        self.client.force_login(self.customer)
+        self.assertContains(self.client.get(self.booking_url), "Full refund: $150.00")
 
     def test_review_before_cutoff_does_not_authorize_a_late_post(self):
         self.assertEqual(self.client.get(self.cancel_url).status_code, 200)
@@ -175,7 +184,7 @@ class CancellationTests(CatalogueTestCase):
         for method in [self.client.get, self.client.post]:
             self.assertEqual(method(self.cancel_url, {"confirm_cancellation": "on"}).status_code, 404)
             self.assertEqual(method(reverse("booking_cancel", args=["UNKNOWN"]), {}).status_code, 404)
-        with self.assertRaises(Http404):
+        with self.assertRaises(PermissionDenied):
             cancel_booking(other, self.booking.reference, confirm_cancellation=True)
         self.assert_not_cancelled()
 
@@ -200,7 +209,8 @@ class CancellationTests(CatalogueTestCase):
         self.assertEqual(client.post(self.cancel_url, {"confirm_cancellation": "on"}).status_code, 403)
         data = {"confirm_cancellation": "on", "csrfmiddlewaretoken": client.cookies["csrftoken"].value}
         self.assertEqual(client.post(self.cancel_url, data).status_code, 302)
-        self.assertEqual(Refund.objects.count(), 1)
+        self.assertEqual(Refund.objects.count(), 0)
+        self.assertEqual(SupportCase.objects.count(), 1)
 
     def test_replaying_original_confirmation_cannot_rebook_after_cancellation(self):
         self.cancel()
@@ -237,7 +247,7 @@ class ConcurrentCancellationTests(TransactionTestCase):
                     close_old_connections()
                     try:
                         start.wait(timeout=10)
-                        return cancel_booking(customer, booking.reference, confirm_cancellation=True).reference
+                        return cancel_booking(movie.shop.owner, booking.reference, confirm_cancellation=True, partner_reason="Customer requested refund").reference
                     except BookingError:
                         return None
                     finally:
@@ -246,7 +256,7 @@ class ConcurrentCancellationTests(TransactionTestCase):
                 with ThreadPoolExecutor(max_workers=2) as pool:
                     attempts = list(pool.map(lambda index: cancel(), [0, 1]))
                 self.assertIn(booking.reference, attempts)
-                cancel_booking(customer, booking.reference, confirm_cancellation=True)
+                cancel_booking(movie.shop.owner, booking.reference, confirm_cancellation=True, partner_reason="Customer requested refund")
         booking.refresh_from_db()
         self.assertEqual(booking.status, "Cancelled")
         self.assertEqual(Refund.objects.count(), 1)

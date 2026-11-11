@@ -143,7 +143,7 @@ def confirm_extension(user, reference, token, accept_charge=False):
                 allocation.save(update_fields=["end_date"])
             payment = record_extension_payment(extension)
             BookingEvent.objects.create(booking=booking, performed_by=booking.customer, action="Extended",
-                note=f"Return moved from {extension.previous_end_date} to {extension.new_end_date}. Simulated payment {payment.reference}: ${payment.amount}.")
+                note=f"Return moved from {extension.previous_end_date} to {extension.new_end_date}. Payment {payment.reference}: ${payment.amount}.")
             return extension
     except OperationalError as error:
         if "locked" in str(error).lower() or "busy" in str(error).lower():

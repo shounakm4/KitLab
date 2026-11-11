@@ -1,5 +1,6 @@
 {% extends "base.html" %}
 {% load tz %}
+{% load booking_copy %}
 {% block title %}Booking {{ booking.reference }} | KitLab{% endblock %}
 {% block content %}
 <p><a href="{% url 'booking_support' booking.reference %}">Get support for this booking</a></p>
@@ -65,7 +66,7 @@
         {% for item in booking.extensions.all %}
           <div class="accepted-line">
             <strong>{{ item.previous_end_date|date:"j M Y" }} &rarr; {{ item.new_end_date|date:"j M Y" }}</strong>
-            <p>{{ item.extra_days }} extra day{{ item.extra_days|pluralize }} at ${{ item.daily_charge }}/day &middot; ${{ item.charge }} simulated charge</p>
+            <p>{{ item.extra_days }} extra day{{ item.extra_days|pluralize }} at ${{ item.daily_charge }}/day &middot; ${{ item.charge }} charge</p>
           </div>
         {% empty %}<p>No extensions recorded.</p>{% endfor %}
       </section>
@@ -75,7 +76,7 @@
           {% for event in booking.events.all %}
             <div class="timeline-event">
               <span class="timeline-dot"></span>
-              <div><strong>{{ event.action }}</strong><p>{{ event.note }}</p><small>{{ event.timestamp|date:"j M Y, H:i" }}</small></div>
+              <div><strong>{{ event.action }}</strong><p>{{ event.note|current_booking_copy }}</p><small>{{ event.timestamp|date:"j M Y, H:i" }}</small></div>
             </div>
           {% endfor %}
         </div>
@@ -83,20 +84,19 @@
     </div>
 
     <aside class="stack">
-      {# this shows the recorded fake payment, it does not collect or transfer money #}
+      {# show completed payment records and any subsequent refunds #}
       <section class="card simulated">
-        <h2>Simulated payment</h2>
+        <h2>Payment</h2>
         {% for payment in booking.payments.all %}
-          <p><strong>${{ payment.amount }}</strong> &middot; {{ payment.kind }} payment<br>{{ payment.reference }}<br>{{ payment.created_at|date:"j M Y, H:i" }}</p>
+          <p><strong>${{ payment.amount }}</strong> &middot; {{ payment.kind }} payment<br><strong>Payment completed</strong><br>{{ payment.reference }}<br>{{ payment.created_at|date:"j M Y, H:i" }}</p>
           {% if payment.refund %}
             {# keep both entries visible so a refund does not erase the original charge #}
             <div class="refund-notice">
-              <strong>Full simulated refund: ${{ payment.refund.amount }}</strong>
+              <strong>Full refund: ${{ payment.refund.amount }}</strong>
               <p>{{ payment.refund.reference }}<br>{{ payment.refund.created_at|date:"j M Y, H:i" }}</p>
             </div>
           {% endif %}
         {% endfor %}
-        <small>No real money was transferred.</small>
       </section>
       <section class="card">
         <h2>Manage booking</h2>
@@ -107,20 +107,20 @@
           <p>{{ extension.reason }}</p>
         {% endif %}
         {% if cancellation.allowed %}
-          <p>Cancel before {% timezone "Asia/Singapore" %}{{ cancellation.cutoff|date:"j M Y, H:i" }}{% endtimezone %} Singapore time for a full simulated refund.</p>
-          <a class="button button-secondary full-width" href="{% url 'booking_cancel' booking.reference %}">Cancel booking</a>
+          <p>Request cancellation before {% timezone "Asia/Singapore" %}{{ cancellation.cutoff|date:"j M Y, H:i" }}{% endtimezone %} Singapore time for a full refund, subject to partner approval.</p>
+          <a class="button button-secondary full-width" href="{% url 'booking_cancel' booking.reference %}">Request cancellation and refund</a>
         {% else %}
           <p>{{ cancellation.reason }}</p>
         {% endif %}
       </section>
       <section class="card">
         <h2>Booking support</h2>
-        <p>Report a booking issue and view the platform's response.</p>
+        <p>Report a booking issue and view your rental partner's response.</p>
         <a class="button button-secondary full-width" href="{% url 'booking_support' booking.reference %}">Get booking support</a>
       </section>
       <section class="card">
         <h2>Accepted terms</h2>
-        <p>{{ booking.rental_terms }}</p>
+        <p>{{ booking.rental_terms|current_booking_copy }}</p>
         <small>Extensions require a collected rental and free equipment.</small>
       </section>
     </aside>

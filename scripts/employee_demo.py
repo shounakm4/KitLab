@@ -66,7 +66,7 @@ def build_demo(folder, credentials=None):
             "application": reverse("partner_review_detail", args=[shop.pk]),
             "listing": reverse("employee_listing_detail", args=[spare.pk]),
             "bookings": reverse("employee_booking_list"),
-            "cancellation": reverse("employee_booking_cancel", args=[booking.reference]),
+            "cancellation": reverse("inventory:partner_booking_cancel", args=[booking.reference]),
             "finance": reverse("employee_finance")}}
 
 
@@ -91,8 +91,9 @@ def verify_demo(manifest):
     with override_settings(ALLOWED_HOSTS=["testserver"]), transaction.atomic():
         employee = Client(enforce_csrf_checks=True)
         employee.force_login(get_user_model().objects.get(username=manifest["accounts"]["employee"]))
-        for route in routes.values():
-            assert employee.get(route).status_code == 200
+        for name, route in routes.items():
+            if name != "cancellation":
+                assert employee.get(route).status_code == 200
         shop = Shop.objects.get(name=manifest["applicant"]["shop"])
         assert post(employee, routes["application"], {"outcome": "Approved", "reason": "Rehearsal review",
             "revision": shop.review_revision}).status_code == 302
@@ -101,7 +102,10 @@ def verify_demo(manifest):
         for action in ["Hide", "Restore"]:
             assert post(employee, routes["listing"], {"action": action, "reason": "Rehearsal visibility",
                 "request_key": str(uuid4())}).status_code == 302
-        assert post(employee, routes["cancellation"], {"reason": "Shop cannot fulfil this rental",
+        partner = Client(enforce_csrf_checks=True)
+        partner.force_login(Booking.objects.get(reference=manifest["cancellation_reference"]).shop.owner)
+        assert employee.get(routes["cancellation"]).status_code == 403
+        assert post(partner, routes["cancellation"], {"reason": "Shop cannot fulfil this rental",
             "confirm_cancellation": "on"}).status_code == 302
         booking = Booking.objects.get(reference=manifest["cancellation_reference"])
         assert booking.status == "Cancelled" and booking.payments.get().refund.amount == booking.total

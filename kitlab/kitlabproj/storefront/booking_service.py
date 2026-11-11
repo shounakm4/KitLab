@@ -23,7 +23,7 @@ REVIEW_SALT = "storefront.booking-review"
 REVIEW_SECONDS = 20 * 60
 COMMISSION_RATE = Decimal("0.1000")
 RENTAL_TERMS = ("Collect from 09:00 on the start day and return by 18:00 on the end day. "
-    "Pre-collection cancellation is eligible for a full simulated refund before 09:00 on the start day.")
+    "Request cancellation before 09:00 on the start day for a full refund, subject to the shop partner approval.")
 
 
 class BookingError(Exception):
@@ -165,7 +165,7 @@ def confirm_booking(user, package_id, token, accept_terms=False):
             allocate_units(booking, addons)
             payment = record_initial_payment(booking)
             BookingEvent.objects.create(booking=booking, performed_by=customer, action="Confirmed",
-                note=f"Simulated payment {payment.reference} recorded for ${payment.amount}.")
+                note=f"Payment {payment.reference} recorded for ${payment.amount}.")
             return booking
     except OperationalError as error:
         # another writer may hold sqlite briefly, retrying the same request is safe

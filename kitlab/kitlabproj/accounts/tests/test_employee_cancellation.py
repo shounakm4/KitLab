@@ -23,36 +23,35 @@ from storefront.tests.base import CatalogueTestCase
 from ..access import PLATFORM_EMPLOYEES
 
 
-class EmployeeCancellationTests(CatalogueTestCase):
+class PartnerCancellationTests(CatalogueTestCase):
     def setUp(self):
-        # start with a paid future purchase and a trusted employee at the customer cutoff
+        # start with a paid future purchase and its shop partner at the customer cutoff
         super().setUp()
         self.customer = self.reservation.customer
         self.booking = confirm_booking(self.customer, self.movie.pk,
             prepare_review(self.customer, self.movie.pk, '2026-11-05', '2026-11-07', [self.light.pk])['review_token'], accept_terms=True)
-        self.employee = get_user_model().objects.create_user('cancellation-reviewer')
-        self.employee.groups.add(Group.objects.get_or_create(name=PLATFORM_EMPLOYEES)[0])
-        self.url = reverse('employee_booking_cancel', args=[self.booking.reference])
+        self.partner = self.movie.shop.owner
+        self.url = reverse('inventory:partner_booking_cancel', args=[self.booking.reference])
         clock = patch('django.utils.timezone.now', return_value=datetime.fromisoformat('2026-11-05T10:00:00+08:00'))
         clock.start()
         self.addCleanup(clock.stop)
-        self.client.force_login(self.employee)
+        self.client.force_login(self.partner)
 
     def cancel(self, **kwargs):
-        # use the shared cancellation operation with an explicit employee business reason
-        return cancel_booking(self.employee, self.booking.reference, confirm_cancellation=True,
-                              employee_reason=kwargs.get('reason', 'Customer did not arrive for collection.'))
+        # use the shared cancellation operation with an explicit partner business reason
+        return cancel_booking(self.partner, self.booking.reference, confirm_cancellation=True,
+                              partner_reason=kwargs.get('reason', 'Customer did not arrive for collection.'))
 
     def test_after_cutoff_full_refund_records_actor_reason_and_releases_stock(self):
-        # employee permission changes the cutoff policy, never the accepted refund amount
+        # partner permission changes the cutoff policy, never the accepted refund amount
         self.assertFalse(cancellation_options(self.booking)['allowed'])
-        self.assertTrue(cancellation_options(self.booking, employee=True)['allowed'])
+        self.assertTrue(cancellation_options(self.booking, partner=True)['allowed'])
         units = list(self.booking.allocations.values_list('unit_id', flat=True))
         self.cancel()
         refund = Refund.objects.get()
-        self.assertEqual((refund.amount, refund.performed_by_id), (Decimal('150.00'), self.employee.pk))
+        self.assertEqual((refund.amount, refund.performed_by_id), (Decimal('150.00'), self.partner.pk))
         self.assertEqual(refund.reason, 'Customer did not arrive for collection.')
-        self.assertEqual(self.booking.events.get(action='Cancelled').performed_by, self.employee)
+        self.assertEqual(self.booking.events.get(action='Cancelled').performed_by, self.partner)
         self.assertTrue(check_availability(self.movie, self.booking.start_date, self.booking.end_date, [self.light])['available'])
         self.assertEqual(list(self.booking.allocations.values_list('unit_id', flat=True)), units)
         self.assertFalse(Earning.objects.exists())
@@ -67,11 +66,13 @@ class EmployeeCancellationTests(CatalogueTestCase):
 
     def test_customer_owner_and_inactive_employee_cannot_use_employee_policy(self):
         # the service rechecks authority even when called without the employee view
-        for user in [self.customer, self.movie.shop.owner]:
+        employee = get_user_model().objects.create_user("blocked-refund-employee")
+        employee.groups.add(Group.objects.get_or_create(name=PLATFORM_EMPLOYEES)[0])
+        for user in [self.customer, employee]:
             with self.assertRaises(PermissionDenied):
-                cancel_booking(user, self.booking.reference, True, employee_reason='Forged reason')
-        self.employee.is_active = False
-        self.employee.save()
+                cancel_booking(user, self.booking.reference, True, partner_reason='Forged reason')
+        self.partner.is_active = False
+        self.partner.save()
         with self.assertRaises(PermissionDenied):
             self.cancel()
         self.assertFalse(Refund.objects.exists())
@@ -79,7 +80,7 @@ class EmployeeCancellationTests(CatalogueTestCase):
     def test_consent_reason_and_uncollected_state_are_required(self):
         # missing fields and collected/completed states cannot cause a refund
         with self.assertRaises(BookingError):
-            cancel_booking(self.employee, self.booking.reference, employee_reason='No-show')
+            cancel_booking(self.partner, self.booking.reference, partner_reason='No-show')
         for reason in ['', '   ', 'x' * 201]:
             with self.assertRaises(BookingError):
                 self.cancel(reason=reason)
@@ -109,9 +110,28 @@ class EmployeeCancellationTests(CatalogueTestCase):
         self.assertContains(self.client.get(self.url), '150.00')
         self.assertFalse(Refund.objects.exists())
         response = self.client.post(self.url, {'reason': 'Shop cannot fulfil the rental.', 'confirm_cancellation': 'on',
-                                             'amount': '0.01', 'customer': self.employee.pk})
-        self.assertRedirects(response, reverse('employee_booking_detail', args=[self.booking.reference]))
+                                             'amount': '0.01', 'customer': self.partner.pk})
+        self.assertRedirects(response, reverse('inventory:partner_packing', args=[self.booking.reference]))
         self.assertEqual(Refund.objects.get().amount, Decimal('150.00'))
+
+    def test_employee_and_foreign_shop_cannot_approve_refunds(self):
+        from django.http import Http404
+        from inventory.models import Shop
+        employee = get_user_model().objects.create_user('refund-readonly-employee')
+        employee.groups.add(Group.objects.get_or_create(name=PLATFORM_EMPLOYEES)[0])
+        self.client.force_login(employee)
+        self.assertEqual(self.client.get(self.url).status_code, 403)
+        legacy = reverse('employee_booking_cancel', args=[self.booking.reference])
+        self.assertEqual(self.client.post(legacy, {'reason': 'Forged', 'confirm_cancellation': 'on'}).status_code, 403)
+        with self.assertRaises(PermissionDenied):
+            cancel_booking(employee, self.booking.reference, True, partner_reason='Forged')
+        foreign = Shop.objects.exclude(owner=self.partner).first().owner
+        self.client.force_login(foreign)
+        self.assertEqual(self.client.get(self.url).status_code, 404)
+        self.assertEqual(self.client.post(self.url, {'reason': 'Forged', 'confirm_cancellation': 'on'}).status_code, 404)
+        with self.assertRaises(Http404):
+            cancel_booking(foreign, self.booking.reference, True, partner_reason='Forged')
+        self.assertFalse(Refund.objects.exists())
 
     def test_pages_require_employee_and_csrf(self):
         # direct urls and a forged browser submission still need the trusted role and csrf token
@@ -119,7 +139,7 @@ class EmployeeCancellationTests(CatalogueTestCase):
         self.assertEqual(self.client.get(self.url).status_code, 403)
         self.assertEqual(self.client.post(self.url, {}).status_code, 403)
         client = Client(enforce_csrf_checks=True)
-        client.force_login(self.employee)
+        client.force_login(self.partner)
         self.assertEqual(client.post(self.url, {'reason': 'No-show', 'confirm_cancellation': 'on'}).status_code, 403)
         self.assertFalse(Refund.objects.exists())
 
@@ -127,7 +147,7 @@ class EmployeeCancellationTests(CatalogueTestCase):
         # resolving support changes no money; cancellation does not silently close another case
         from uuid import uuid4
         case = open_case(self.customer, self.booking.reference, {'request_key': uuid4(), 'subject': 'Pickup issue', 'description': 'Please help.'})
-        resolve_case(self.employee, case.pk, 'Collection instructions explained.')
+        resolve_case(self.booking.shop.owner, case.pk, 'Collection instructions explained.')
         self.booking.refresh_from_db()
         self.assertEqual(self.booking.status, 'Confirmed')
         self.assertFalse(Refund.objects.exists())
@@ -135,8 +155,9 @@ class EmployeeCancellationTests(CatalogueTestCase):
         self.cancel()
         second.refresh_from_db()
         self.assertEqual(second.status, 'Open')
-        detail = self.client.get(reverse('employee_support_detail', args=[second.pk]))
-        self.assertContains(detail, 'The booking is cancelled.')
+        self.client.force_login(self.booking.shop.owner)
+        detail = self.client.get(reverse('inventory:partner_support_detail', args=[second.pk]))
+        self.assertContains(detail, 'No collection', status_code=200)
         self.assertNotContains(detail, 'Collected or completed rentals receive')
         self.client.force_login(self.customer)
         response = self.client.get(reverse('support_detail', args=[self.booking.reference, case.pk]))
@@ -148,20 +169,19 @@ class EmployeeCancellationTests(CatalogueTestCase):
         self.booking.refresh_from_db()
         payment = self.booking.payments.get()
         with self.assertRaises(ValidationError):
-            Refund.objects.create(payment=payment, amount=payment.amount, performed_by=self.employee)
+            Refund.objects.create(payment=payment, amount=payment.amount, performed_by=self.partner)
         with self.assertRaises(ValidationError):
-            Refund.objects.create(payment=payment, amount=Decimal('1.00'), performed_by=self.employee, reason='No-show')
+            Refund.objects.create(payment=payment, amount=Decimal('1.00'), performed_by=self.partner, reason='No-show')
         self.assertFalse(Refund.objects.exists())
 
 
-class EmployeeCancellationRaceTests(TransactionTestCase):
+class PartnerCancellationRaceTests(TransactionTestCase):
     def run_race(self, collection=False):
         # separate connections compete for the same confirmed booking under sqlite immediate locking
         load_demo_catalogue()
         package = Package.objects.get(title='Movie Night Kit')
         customer = get_user_model().objects.create_user('employee-race-customer')
-        employee = get_user_model().objects.create_user('employee-race-actor')
-        employee.groups.add(Group.objects.get_or_create(name=PLATFORM_EMPLOYEES)[0])
+        employee = package.shop.owner
         with patch('django.utils.timezone.localdate', return_value=date(2026, 10, 26)):
             booking = confirm_booking(customer, package.pk,
                 prepare_review(customer, package.pk, '2026-11-05', '2026-11-07', [])['review_token'], accept_terms=True)
@@ -174,7 +194,7 @@ class EmployeeCancellationRaceTests(TransactionTestCase):
                 if collection and index == 1:
                     collect_booking(package.shop.owner, booking.reference, confirmed=True)
                 else:
-                    cancel_booking(employee, booking.reference, True, employee_reason='Fulfilment issue')
+                    cancel_booking(employee, booking.reference, True, partner_reason='Fulfilment issue')
                 return True
             except BookingError:
                 return False

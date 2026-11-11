@@ -43,7 +43,7 @@ def complete_rental(user, reference, confirmed=False):
                 partner_amount=gross - commission,
             )
             BookingEvent.objects.create(booking=booking, performed_by=user, action="Completed",
-                                         note="Whole kit inspected; one simulated earning recorded. No bank payout made.")
+                                         note="Whole kit inspected; one earning recorded.")
             return earning
     except OperationalError as error:
         if "locked" in str(error).lower() or "busy" in str(error).lower():
