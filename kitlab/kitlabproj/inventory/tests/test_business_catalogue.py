@@ -20,10 +20,10 @@ from ..services import check_availability
 
 @override_settings(PASSWORD_HASHERS=["django.contrib.auth.hashers.MD5PasswordHasher"])
 class BusinessCatalogueTests(TestCase):
-    def load_catalogue(self):
+    def load_catalogue(self, **options):
         # run the same command a teammate uses, without printing its summary in every test
         output = io.StringIO()
-        call_command("load_business_catalogue", stdout=output)
+        call_command("load_business_catalogue", stdout=output, **options)
         return output.getvalue()
 
     def test_import_is_bookable_and_retry_preserves_edited_records_and_history(self):
@@ -59,6 +59,25 @@ class BusinessCatalogueTests(TestCase):
         self.assertIn("0 created, 30 retained", self.load_catalogue())
         for model in [get_user_model(), Shop, EquipmentType, EquipmentUnit, Package, PackageComponent, AddOn, PackageAddOn, Booking, Payment]:
             self.assertEqual(before[model.__name__], list(model.objects.order_by("pk").values()))
+        # refresh an older catalogue without rewriting accepted names, prices or reserved units
+        old_title = "Presentation Essentials Kit" if package.category == "Presentation" else importer.KIT_NAMES[package.category]
+        package.title = "Lantern Grove " + old_title
+        package.save(update_fields=["title"])
+        shop = owner.shop
+        shop.name = "Fictional Kit Rental 01"
+        shop.collection_address = "1 Demo Street, Queenstown, Singapore (fictional)"
+        shop.save()
+        accepted = list(Booking.objects.values())
+        reserved = list(booking.allocations.values())
+        self.load_catalogue(refresh_names=True)
+        shop.refresh_from_db()
+        package.refresh_from_db()
+        self.assertEqual(shop.name, "Lantern Grove Rentals")
+        self.assertIn("Lantern Grove Walk", shop.collection_address)
+        self.assertEqual(package.title, importer.KIT_NAMES[package.category])
+        self.assertEqual(package.price, Decimal("999.00"))
+        self.assertEqual(accepted, list(Booking.objects.values()))
+        self.assertEqual(reserved, list(booking.allocations.values()))
 
     def test_existing_username_collision_rolls_back_all_new_businesses(self):
         # business one is created first, but a collision at business two rolls it back too

@@ -18,6 +18,12 @@ from inventory.models import AddOn, EquipmentType, EquipmentUnit, Package, Packa
 
 DATA_DIR = Path(__file__).resolve().parents[5] / "data/raw/ml01-v1"
 TABLES = ["businesses", "equipment_types", "packages", "package_components", "addons", "package_addons"]
+NAMES_FILE = DATA_DIR.parents[1] / "demo/business_names.csv"
+KIT_NAMES = {
+    "Outdoor": "Outdoor Gathering Kit", "Movie night": "Backyard Cinema Kit",
+    "Birthday": "Birthday Celebration Kit", "Presentation": "Presentation Essential Kit",
+    "Karaoke": "Sing Along Party Kit", "Workshop": "Workshop Starter Kit",
+}
 
 
 def read_catalogue():
@@ -42,27 +48,39 @@ def read_catalogue():
 class Command(BaseCommand):
     help = "Import 30 fictional businesses, 120 kits, 300 extras and physical stock; retain existing businesses on retry."
 
+    def add_arguments(self, parser):
+        # changing display labels on an existing catalogue requires an explicit request
+        parser.add_argument("--refresh-names", action="store_true", help="Update imported shop names, addresses and known kit titles; preserve accepted booking snapshots.")
+
     def handle(self, *args, **options):
         # all new shops succeed together; a bad row or name collision leaves no partial import
         try:
             tables = read_catalogue()
+            with NAMES_FILE.open() as stream:
+                names = {row["business_id"]: row for row in csv.DictReader(stream)}
+            if set(names) != {row["business_id"] for row in tables["businesses"]}:
+                raise ValueError("Display names must cover the 30 source businesses exactly.")
             with transaction.atomic():
-                counts = self.import_catalogue(tables)
+                counts = self.import_catalogue(tables, names, options.get("refresh_names", False))
         except (OSError, ValueError, KeyError, ValidationError) as error:
             raise CommandError(str(error)) from error
         self.stdout.write(self.style.SUCCESS(
             f"Business catalogue ready: {counts['created']} created, {counts['retained']} retained; "
             f"{counts['kits']} kits, {counts['extras']} extras and {counts['units']} units added."))
         self.stdout.write("New owners: business_demo01 to business_demo30; password: password.")
-        self.stdout.write("Existing imported shops are skipped, preserving edits, passwords, stock states and bookings.")
+        if options.get("refresh_names"):
+            self.stdout.write("Requested display-name refresh completed; accepted booking names and addresses retained.")
+        else:
+            self.stdout.write("Existing imported shops are skipped, preserving edits, passwords, stock states and bookings.")
         self.stdout.write("Training customers/bookings/payments were not imported. No model training occurred.")
 
-    def import_catalogue(self, tables):
+    def import_catalogue(self, tables, names, refresh_names=False):
         # source ids stay in local dictionaries; django assigns its own database primary keys
         users = get_user_model()
         counts = {"created": 0, "retained": 0, "kits": 0, "extras": 0, "units": 0}
         for business in tables["businesses"]:
             business_id = business["business_id"]
+            display = names[business_id]
             number = int(business_id.removeprefix("B"))
             if not 1 <= number <= 30 or business_id != f"B{number:03}":
                 raise ValueError("Unexpected business identity: " + business_id)
@@ -75,11 +93,13 @@ class Command(BaseCommand):
                         or owner.groups.exists() or not Shop.objects.filter(owner=owner).exists()):
                     raise ValueError(f"{username} already exists outside this imported catalogue. No records changed.")
                 counts["retained"] += 1
+                if refresh_names:
+                    self.refresh_names(owner.shop, business_id, display, tables)
                 continue
             owner = users.objects.create(username=username, email=email, password=make_password(DEMO_PASSWORD))
-            shop = Shop(owner=owner, name=business["name"], contact=email,
+            shop = Shop(owner=owner, name=display["name"], contact=email,
                 description="Fictional equipment rental business for coursework demonstrations.",
-                collection_address=f"{number} Demo Street, {business['collection_area']}, Singapore (fictional)",
+                collection_address=display["collection_address"],
                 collection_area=business["collection_area"], approval_status=business["approval_status"])
             shop.full_clean()
             shop.save()
@@ -101,7 +121,7 @@ class Command(BaseCommand):
             packages = {}
             for row in tables["packages"]:
                 if row["business_id"] == business_id:
-                    packages[row["package_id"]] = Package.objects.create(shop=shop, title=row["title"],
+                    packages[row["package_id"]] = Package.objects.create(shop=shop, title=KIT_NAMES[row["category"]],
                         category=row["category"], price=Decimal(row["daily_price"]),
                         description="A fictional ready-made equipment kit with optional same-shop extras.")
             for row in tables["package_components"]:
@@ -128,3 +148,21 @@ class Command(BaseCommand):
             counts["kits"] += len(packages)
             counts["extras"] += len(extras)
         return counts
+
+    def refresh_names(self, shop, business_id, display, tables):
+        # update live display fields only; accepted booking snapshots and all linked ids remain intact
+        shop.name = display["name"]
+        shop.collection_address = display["collection_address"]
+        shop.full_clean()
+        shop.save(update_fields=["name", "collection_address"])
+        for row in tables["packages"]:
+            if row["business_id"] != business_id:
+                continue
+            title = KIT_NAMES[row["category"]]
+            previous = "Presentation Essentials Kit" if row["category"] == "Presentation" else title
+            matches = shop.packages.filter(title__in=[row["title"], title,
+                f"{display['brand']} {title}", f"{display['brand']} {previous}"])
+            if matches.count() > 1:
+                raise ValueError(f"Ambiguous kit titles in {shop.name}; no names changed.")
+            # custom titles are left alone because there is no reliable source-id mapping for them
+            matches.update(title=title)
