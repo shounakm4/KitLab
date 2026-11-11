@@ -8,11 +8,11 @@
   <h2>Your reported issue</h2>
   {{ case.description|linebreaks }}
   {% if case.status == "Resolved" %}
-    <h2>Platform response</h2>
+    <h2>Partner response</h2>
     {{ case.response|linebreaks }}
     <p>Resolved {{ case.resolved_at|date:"j M Y, H:i" }} Singapore time</p>
   {% else %}
-    <p role="status">Your request is open and awaiting a platform response.</p>
+    <p role="status">Your request is open and awaiting a response from {{ booking.shop_name }}.</p>
   {% endif %}
   <small>Support requests and replies do not change your rental or payments.</small>
 </section>

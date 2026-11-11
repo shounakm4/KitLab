@@ -1,16 +1,34 @@
-# share customer and reasoned employee cancellation with one full simulated refund
+# share customer and reasoned partner cancellation with one full refund
 from django.core.exceptions import ValidationError
 from django.db import IntegrityError, OperationalError, connection, transaction
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
 
-from accounts.access import require_employee
+from .support_service import require_support_partner
 from .booking_service import BookingError, require_customer
 from .models import Booking, BookingEvent, Refund
 from .payments import record_full_refund
 
 
-def cancellation_options(booking, now=None, *, employee=False):
+def request_refund(user, reference):
+    """Queue the customer's cancellation request for their shop partner."""
+    from uuid import NAMESPACE_URL, uuid5
+    from .support_service import open_case
+    with transaction.atomic():
+        booking = get_object_or_404(Booking, reference=reference, customer=require_customer(user),
+            confirmation_key__isnull=False)
+        options = cancellation_options(booking)
+        if not options["allowed"]:
+            raise BookingError(options["reason"])
+        return open_case(user, reference, {
+            "request_key": uuid5(NAMESPACE_URL, "kitlab.refund-request/" + reference),
+            "subject": "Cancellation and full refund request",
+            "description": "Please cancel this booking and approve the full refund of "
+                f"SGD ${booking.total}. I understand the shop partner must approve this request.",
+        })
+
+
+def cancellation_options(booking, now=None, *, partner=False):
     # the page and the write service use the same policy, but the service checks again
     now = timezone.now() if now is None else now
     payments = list(booking.payments.select_related("refund").all())
@@ -21,7 +39,7 @@ def cancellation_options(booking, now=None, *, employee=False):
         options["reason"] = "This booking has already been cancelled."
     elif booking.status != "Confirmed":
         options["reason"] = "Only a confirmed booking can be cancelled before collection."
-    elif not employee and now >= options["cutoff"]:
+    elif not partner and now >= options["cutoff"]:
         options["reason"] = "Cancellation is closed from 09:00 on the rental start day, Singapore time."
     elif not booking.confirmation_key or not payment or payment.kind != "Initial" or payment.amount != booking.total:
         options["reason"] = "This booking's payment record needs checking before it can be cancelled."
@@ -33,7 +51,7 @@ def cancellation_options(booking, now=None, *, employee=False):
 
 
 # recheck ownership, state and cutoff before saving the cancellation, refund and event
-def cancel_booking(user, reference, confirm_cancellation=False, *, employee_reason=None):
+def cancel_booking(user, reference, confirm_cancellation=False, *, partner_reason=None):
     if confirm_cancellation is not True:
         raise BookingError("Confirm that you want to cancel this booking.")
     try:
@@ -41,16 +59,12 @@ def cancel_booking(user, reference, confirm_cancellation=False, *, employee_reas
         with transaction.atomic():
             if connection.vendor != "sqlite" or connection.transaction_mode != "IMMEDIATE":
                 raise RuntimeError("Cancellation requires SQLite immediate transactions.")
-            # only the separate employee action can use the reasoned cancellation policy
-            employee = employee_reason is not None
-            bookings = Booking.objects.select_related("package", "shop").filter(confirmation_key__isnull=False)
-            if employee:
-                require_employee(user)
-                if not isinstance(employee_reason, str) or not employee_reason.strip() or len(employee_reason.strip()) > 200:
-                    raise BookingError("Enter a cancellation reason of up to 200 characters.")
-                employee_reason = employee_reason.strip()
-            else:
-                bookings = bookings.filter(customer=require_customer(user))
+            require_support_partner(user)
+            bookings = Booking.objects.select_related("package", "shop").filter(
+                confirmation_key__isnull=False, shop__owner=user)
+            if not isinstance(partner_reason, str) or not partner_reason.strip() or len(partner_reason.strip()) > 200:
+                raise BookingError("Enter a cancellation reason of up to 200 characters.")
+            partner_reason = partner_reason.strip()
             booking = get_object_or_404(bookings, reference=reference)
             if booking.status == "Cancelled":
                 refund = Refund.objects.filter(payment__booking=booking, payment__kind="Initial").first()
@@ -60,7 +74,7 @@ def cancel_booking(user, reference, confirm_cancellation=False, *, employee_reas
                 raise BookingError("The cancelled booking's refund record needs checking.")
 
             now = timezone.now()
-            options = cancellation_options(booking, now=now, employee=employee)
+            options = cancellation_options(booking, now=now, partner=True)
             if not options["allowed"]:
                 raise BookingError(options["reason"])
             payment = booking.payments.get(pk=options["payment_id"])
@@ -69,13 +83,8 @@ def cancel_booking(user, reference, confirm_cancellation=False, *, employee_reas
             booking.save(update_fields=["status", "cancelled_at"])
             # allocations stay as history, availability ignores the cancelled status
             payment.booking = booking
-            if employee:
-                refund = record_full_refund(payment, user, reason=employee_reason)
-            else:
-                refund = record_full_refund(payment, user)
-            note = f"Full simulated refund {refund.reference} recorded for ${refund.amount}. Equipment reservations released."
-            if employee:
-                note = "Employee cancellation; reason recorded on refund. " + note
+            refund = record_full_refund(payment, user, reason=partner_reason)
+            note = f"Partner approved cancellation; full refund {refund.reference} recorded for ${refund.amount}. Equipment reservations released."
             BookingEvent.objects.create(booking=booking, performed_by=user, action="Cancelled", note=note)
             return booking
     except OperationalError as error:

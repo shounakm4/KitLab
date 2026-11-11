@@ -39,6 +39,11 @@ class PartnerWorkflowTests(CatalogueTestCase):
             response = self.client.post(reverse("booking_cancel", args=[self.booking.reference]),
                 {"confirm_cancellation": "on"})
             self.assertEqual(response.status_code, 302)
+            self.assertEqual(Refund.objects.count(), 0)
+            self.client.force_login(self.owner)
+            approval = self.client.post(reverse("inventory:partner_booking_cancel", args=[self.booking.reference]),
+                {"confirm_cancellation": "on", "reason": "Customer requested cancellation"})
+            self.assertEqual(approval.status_code, 302)
             replacement = self.purchase()
         self.assertEqual(list(replacement.allocations.order_by("unit_id").values_list("unit_id", flat=True)), original)
         self.assertEqual(list(self.booking.allocations.order_by("unit_id").values_list("unit_id", flat=True)), original)

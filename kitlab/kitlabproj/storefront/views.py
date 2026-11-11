@@ -196,8 +196,9 @@ def booking_cancel(request, reference):
     error = ""
     if request.method == "POST" and form.is_valid():
         try:
-            cancelled = cancel_booking(request.user, reference, confirm_cancellation=form.cleaned_data["confirm_cancellation"])
-            return redirect("booking_detail", reference=cancelled.reference)
+            from .cancellation_service import request_refund
+            case = request_refund(request.user, reference)
+            return redirect("support_detail", reference=booking.reference, case_id=case.pk)
         except BookingError as problem:
             error = str(problem)
             # status may have changed while the customer was reading the review page

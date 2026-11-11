@@ -317,7 +317,7 @@ def partner_bookings(request):
     if shop is None:
         return _no_shop(request)
     form = PartnerBookingFilterForm(request.GET or None)
-    bookings = Booking.objects.filter(shop=shop, confirmation_key__isnull=False).order_by("start_date", "pk")
+    bookings = Booking.objects.filter(shop=shop, confirmation_key__isnull=False).select_related("customer").order_by("start_date", "pk")
     if form.is_bound:
         if form.is_valid():
             data = form.cleaned_data

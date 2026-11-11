@@ -2,7 +2,8 @@
 
 KitLab is a B2B2C event equipment rental marketplace for the IS2108 project.
 Customers book kits and optional extras; partner shops manage equipment and rentals;
-platform employees manage approvals, support and financial oversight.
+platform employees manage approvals, listing moderation and financial oversight.
+Each shop partner handles support and refund approvals for its own bookings.
 
 Built with Python 3.14.7, Django 5.2, SQLite, server-rendered HTML and plain CSS.
 Team: Shounak, Danial and Poorvek. Payments and earnings are simulated.
@@ -73,10 +74,24 @@ After signing in:
 | Role | Starting page | Main tasks |
 | --- | --- | --- |
 | Customer | `/` and `/accounts/` | Browse kits, review quotes, book and manage own rentals |
-| Partner | `/partner/` | Manage own catalogue, packing, collection, returns, maintenance and earnings |
-| Platform employee | `/employee/` | Review partners/listings, oversee bookings, respond to support and inspect money records |
+| Partner | `/partner/` | Manage own catalogue, packing, collection, returns, support, refunds, maintenance and earnings |
+| Platform employee | `/employee/` | Review partners/listings, oversee bookings and inspect money records |
 
 ## 3. Rehearse with disposable data
+
+For one connected three-person demonstration, run:
+
+```bash
+kitlab/venv/bin/python scripts/team_demo.py
+```
+
+Ports 8012, 8015 and 8018 share a new disposable database and use separate login
+cookies. Refresh after another role saves a change. The default clock is actual
+Singapore time. See the [demo guide](docs/demo-guide.md) for rehearsal clock
+configuration and the [recording script](docs/team-presentation-script.md).
+Customer refund requests wait for the owning shop partner's confirmation; employees
+have financial oversight but cannot resolve support or approve refunds.
+
 
 Use one entry point for the three scenarios. Run each in a separate terminal:
 

@@ -151,4 +151,4 @@ class ExtensionConfirmationForm(forms.Form):
 
 class CompletionForm(forms.Form):
     # recording completion needs an explicit confirmation, not a page visit
-    confirm_completion = forms.BooleanField(label="All returned units are inspected; record completion and simulated earnings.")
+    confirm_completion = forms.BooleanField(label="All returned units are inspected; record completion and earnings.")

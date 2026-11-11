@@ -10,7 +10,7 @@
   <div class="booking-detail-grid">
     <section class="card">
       <h2>Tell us what happened</h2>
-      <p>Support is available for current and past bookings. Submitting a request does not cancel your booking or issue a refund.</p>
+      <p>Your request goes directly to {{ booking.shop_name }}. Support is available for current and past bookings. Submitting a request does not cancel your booking or issue a refund.</p>
       <form method="post" class="inventory-form">
         {% csrf_token %}
         {{ form.request_key }}

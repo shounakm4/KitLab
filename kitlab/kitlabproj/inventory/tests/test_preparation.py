@@ -115,7 +115,7 @@ class PreparationTests(CatalogueTestCase):
 
     def test_cancelled_history_has_no_active_packing_warning(self):
         with patch("django.utils.timezone.now", return_value=datetime.fromisoformat("2026-11-04T12:00:00+08:00")):
-            cancel_booking(self.booking.customer, self.booking.reference, confirm_cancellation=True)
+            cancel_booking(self.booking.shop.owner, self.booking.reference, confirm_cancellation=True, partner_reason="Customer requested refund")
         response = self.client.get(self.detail_url)
         self.assertContains(response, "no longer reserved")
         self.assertNotContains(response, "Needs attention")

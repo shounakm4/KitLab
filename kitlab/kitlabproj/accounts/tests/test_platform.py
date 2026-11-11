@@ -103,7 +103,7 @@ class PlatformTests(TestCase):
         self.hide()
         self.client.force_login(self.customer)
         self.assertContains(self.client.get(reverse("booking_detail", args=[booking.reference])), booking.reference)
-        cancelled = cancel_booking(self.customer, booking.reference, confirm_cancellation=True)
+        cancelled = cancel_booking(booking.shop.owner, booking.reference, confirm_cancellation=True, partner_reason="Customer requested refund")
         self.assertEqual(cancelled.status, "Cancelled")
         self.assertEqual((booking.lines.count(), booking.allocations.count()), before)
         self.assertEqual(Refund.objects.get().amount, Decimal("150.00"))
@@ -284,8 +284,8 @@ class PlatformTests(TestCase):
         response = self.client.get(url)
         self.assertEqual(response.context["summary"], {"paid": Decimal("150.00"), "refunded": Decimal("0.00"),
                                                       "net": Decimal("150.00"), "needs_attention": 0})
-        cancel_booking(self.customer, booking.reference, confirm_cancellation=True)
-        cancel_booking(self.customer, booking.reference, confirm_cancellation=True)
+        cancel_booking(booking.shop.owner, booking.reference, confirm_cancellation=True, partner_reason="Customer requested refund")
+        cancel_booking(booking.shop.owner, booking.reference, confirm_cancellation=True, partner_reason="Customer requested refund")
         response = self.client.get(url)
         self.assertEqual(response.context["summary"], {"paid": Decimal("150.00"), "refunded": Decimal("150.00"),
                                                       "net": Decimal("0.00"), "needs_attention": 0})
