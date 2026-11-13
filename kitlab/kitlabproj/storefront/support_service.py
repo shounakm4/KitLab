@@ -1,10 +1,10 @@
-# save private booking issues and final employee replies without changing money or stock
-from django.core.exceptions import ValidationError
+# save private booking issues and final partner replies without changing money or stock
+from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import OperationalError, transaction
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
 
-from accounts.access import require_employee
+from inventory.models import Shop
 from .booking_service import BookingError
 from .extension_service import owned_rental
 from .forms import SupportForm
@@ -30,12 +30,18 @@ def open_case(user, reference, data):
         raise BookingError("Support is busy. Please retry your request.") from error
 
 
+def require_support_partner(user):
+    if not user.is_authenticated or not user.is_active or not Shop.objects.filter(owner=user).exists():
+        raise PermissionDenied("Shop partner access is required to handle booking support.")
+
+
 def resolve_case(user, case_id, response):
-    # save one final response, employee and time together; retries cannot overwrite it
+    # save one final response, partner and time together; retries cannot overwrite it
     try:
         with transaction.atomic():
-            require_employee(user)
-            case = get_object_or_404(SupportCase.objects.select_for_update(), pk=case_id)
+            require_support_partner(user)
+            case = get_object_or_404(SupportCase.objects.select_for_update(), pk=case_id,
+                booking__shop__owner=user)
             if not isinstance(response, str) or not response.strip() or len(response.strip()) > 4000:
                 raise ValidationError("Enter a response of up to 4000 characters.")
             response = response.strip()

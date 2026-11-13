@@ -6,7 +6,7 @@
 <h1>Cancel uncollected booking</h1>
 <section class="card"><h2>{{ booking.package_title }}</h2>
 <p>{{ booking.reference }} · {{ booking.customer.username }} · {{ booking.status }}</p>
-<p>Full simulated refund: SGD ${{ cancellation.amount|floatformat:2 }}. No commission is earned.</p>
+<p>Full refund: SGD ${{ cancellation.amount|floatformat:2 }}. No commission is earned.</p>
 <p>This action releases reservations and records the employee, reason and time. It does not resolve a support case.</p>
 {% if cancellation.allowed %}
 <form method="post" class="inventory-form">{% csrf_token %}{{ form.as_p }}

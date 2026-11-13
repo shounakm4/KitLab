@@ -3,7 +3,7 @@
 {% block content %}
 <h1>{{ shop.name }} — completed earnings</h1>
 <p><a href="{% url 'inventory:dashboard' %}">Back to partner workspace</a></p>
-<p>These are simulated completed-rental earnings, not bank payouts. Accepted extras and extension charges are included.</p>
+<p>Completed-rental earnings include accepted extras and extension charges.</p>
 <div class="inventory-table-wrap" role="region" tabindex="0" aria-label="Partner earnings"><table class="inventory-table">
 <thead><tr><th>Booking</th><th>Gross</th><th>Commission rate</th><th>Commission</th><th>Your share</th></tr></thead><tbody>
 {% for earning in earnings %}<tr><td><a href="{% url 'inventory:partner_packing' earning.booking.reference %}">{{ earning.booking.reference }}</a></td>

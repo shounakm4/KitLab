@@ -17,7 +17,7 @@ def payment_reference():
 
 
 def refund_reference():
-    # give the simulated refund its own reference without replacing the original payment
+    # give the refund its own reference without replacing the original payment
     return "REF-" + uuid4().hex[:16].upper()
 
 
@@ -206,7 +206,7 @@ class Payment(CheckedModel):
                 models.Q(kind="Extension", extension__isnull=False), name="storefront_payment_source"),
         ]
 
-    # match the simulated charge and retry key to its original purchase or extension
+    # match the charge and retry key to its original purchase or extension
     def clean(self):
         if self.booking_id and self.kind == "Initial":
             if self.amount != self.booking.initial_total or self.request_key != self.booking.confirmation_key:
@@ -242,20 +242,19 @@ class Refund(CheckedModel):
     class Meta:
         constraints = [models.CheckConstraint(condition=models.Q(amount__gt=0), name="storefront_refund_positive_amount")]
 
-    # validate one full refund by the owning customer or a reasoned employee action
+    # validate one full refund approved by the booking shop partner
     def clean(self):
         if self.payment_id:
             booking = self.payment.booking
             if self.payment.kind != "Initial" or self.amount != self.payment.amount or self.amount != booking.total:
-                raise ValidationError("Cancellation must refund the full original simulated payment.")
+                raise ValidationError("Cancellation must refund the full original payment.")
             if booking.status != "Cancelled":
                 raise ValidationError("A cancellation refund needs a cancelled booking.")
-            if self.performed_by_id != booking.customer_id:
-                # an employee refund needs an active trusted actor and a recorded business reason
-                actor = self.performed_by
-                if (not actor.is_active or not actor.groups.filter(name="Platform employees").exists()
-                        or not self.reason.strip() or self.reason == "Customer cancellation before collection cutoff"):
-                    raise ValidationError("Only the owning customer or a reasoned employee cancellation can refund.")
+            actor = self.performed_by
+            if (not actor.is_active or actor.pk != booking.shop.owner_id
+                    or not self.reason.strip() or self.reason == "Customer cancellation before collection cutoff"):
+                raise ValidationError("Only the booking shop partner with a recorded reason can approve a refund.")
+
 
 
 class RentalExtension(CheckedModel):

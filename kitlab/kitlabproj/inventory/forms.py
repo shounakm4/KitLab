@@ -239,3 +239,10 @@ class UnitConditionForm(forms.Form):
         label="Reason or repair work completed")
     expected_state = forms.ChoiceField(choices=EquipmentUnit.STATES, widget=forms.HiddenInput)
     request_key = forms.UUIDField(widget=forms.HiddenInput)
+
+
+class PartnerCancellationForm(forms.Form):
+    # the partner supplies a reason and consent, never a refund amount or customer id
+    reason = forms.CharField(max_length=200, widget=forms.Textarea(attrs={"rows": 3}),
+        help_text="Explain the no-show or fulfilment issue. The reason is retained in refund history.")
+    confirm_cancellation = forms.BooleanField(label="Cancel this uncollected booking and record a full refund.")

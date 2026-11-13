@@ -2,12 +2,15 @@
 from django.contrib.auth.views import LoginView, LogoutView
 from django.urls import path
 
-from . import views
+from . import views, support_views
 
 app_name = "inventory"
 
 # connect partner page addresses to their view functions
 urlpatterns = [
+    path("bookings/<str:reference>/cancel/", support_views.booking_cancel, name="partner_booking_cancel"),
+    path("support/", support_views.support_list, name="partner_support_list"),
+    path("support/<int:case_id>/", support_views.support_detail, name="partner_support_detail"),
     path("earnings/", views.partner_earnings, name="partner_earnings"),
     path("bookings/<str:reference>/complete/", views.partner_complete, name="partner_complete"),
     path("bookings/<str:reference>/collect/", views.partner_collect, name="partner_collect"),

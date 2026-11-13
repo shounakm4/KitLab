@@ -1,54 +1,16 @@
-# let trusted employees find support cases and save a final reply
-from django import forms
+# Retired employee support URLs deny access; cases belong to shop partners.
 from django.contrib.auth.decorators import login_required
-from django.core.paginator import Paginator
-from django.shortcuts import get_object_or_404, redirect, render
+from django.core.exceptions import PermissionDenied
 from django.views.decorators.http import require_GET, require_http_methods
 
-from storefront.booking_service import BookingError
-from storefront.models import SupportCase
-from storefront.support_service import resolve_case
-from .access import require_employee
 
-
-# allow only the supported support-case status filters
-class SupportFilterForm(forms.Form):
-    status = forms.ChoiceField(required=False, choices=[("", "All cases"), ("Open", "Open"), ("Resolved", "Resolved")])
-
-
-# require a short final response that the customer can read
-class SupportResponseForm(forms.Form):
-    response = forms.CharField(max_length=4000, widget=forms.Textarea(attrs={"rows": 6}),
-        label="Response and resolution", help_text="Explain the outcome. This reply will be visible to the customer.")
-
-
-# show employees a filtered and paginated support queue
 @login_required
 @require_GET
 def support_list(request):
-    require_employee(request.user)
-    form = SupportFilterForm(request.GET if request.GET else {"status": "Open"})
-    cases = SupportCase.objects.select_related("booking")
-    if not form.is_valid():
-        cases = cases.none()
-    elif form.cleaned_data["status"]:
-        cases = cases.filter(status=form.cleaned_data["status"])
-    page = Paginator(cases, 20).get_page(request.GET.get("page"))
-    return render(request, "accounts/support_list.html", {"form": form, "page": page})
+    raise PermissionDenied("Booking support is handled by the booking shop partner.")
 
 
-# show one case and accept a checked final employee reply
 @login_required
 @require_http_methods(["GET", "POST"])
 def support_detail(request, case_id):
-    require_employee(request.user)
-    case = get_object_or_404(SupportCase.objects.select_related("booking"), pk=case_id)
-    form = SupportResponseForm(request.POST if request.method == "POST" else None)
-    if request.method == "POST" and form.is_valid():
-        try:
-            resolve_case(request.user, case.pk, form.cleaned_data["response"])
-            return redirect("employee_support_detail", case_id=case.pk)
-        except BookingError as error:
-            form.add_error(None, str(error))
-            case.refresh_from_db()
-    return render(request, "accounts/support_detail.html", {"booking": case.booking, "case": case, "form": form})
+    raise PermissionDenied("Booking support is handled by the booking shop partner.")

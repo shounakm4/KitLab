@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% load booking_copy %}
 {# show an employee the accepted rental, money checks and attention reasons #}
 {% block title %}Inspect {{ booking.reference }} | KitLab{% endblock %}
 {% block content %}
@@ -9,7 +10,7 @@
 <p>{{ booking.customer.username }} · {{ booking.shop_name|default:booking.shop.name }} · <strong>{{ booking.status }}</strong></p>
 <p>{{ booking.start_date }} to {{ booking.end_date }} ({{ booking.rental_days }} day{{ booking.rental_days|pluralize }})</p>
 {% if booking.confirmation_key %}<p>Accepted daily charge: SGD ${{ booking.daily_charge }} · Accepted total: SGD ${{ booking.total }}</p>
-<p>{{ booking.collection_address }} · {{ booking.collection_area }}</p><p>{{ booking.rental_terms }}</p>
+<p>{{ booking.collection_address }} · {{ booking.collection_area }}</p><p>{{ booking.rental_terms|current_booking_copy }}</p>
 {% else %}<p>Stock-only demo reservation. No customer payment is represented.</p>{% endif %}
 {% for reason in flags.reasons %}<p class="inventory-note">{{ reason }}</p>{% endfor %}</section>
 <section class="card"><h2>Accepted equipment</h2><ul>
@@ -19,15 +20,12 @@
 <section class="card"><h2>Allocated physical units</h2><ul>
 {% for allocation in booking.allocations.all %}<li>{{ allocation.unit.code }} · {{ allocation.unit.equipment_type.name }} · {{ allocation.unit.state }}</li>
 {% empty %}<li>No allocated units.</li>{% endfor %}</ul></section>
-<section class="card"><h2>Simulated money</h2>
+<section class="card"><h2>Financial records</h2>
 <p>Payments: SGD ${{ money.paid|floatformat:2 }} · Refunds: SGD ${{ money.refunded|floatformat:2 }} · Net receipts: SGD ${{ money.net|floatformat:2 }}</p>
 <ul>{% for payment in money.payments %}<li>{{ payment.reference }} · {{ payment.kind }} · SGD ${{ payment.amount }}</li>{% endfor %}</ul>
 <ul>{% for refund in money.refunds %}<li>{{ refund.reference }} · SGD ${{ refund.amount }} · {{ refund.performed_by.username }} · {{ refund.reason }}</li>{% endfor %}</ul>
 <p>Net receipts are not completed earnings. Financial actions require a separate confirmed operation.</p></section>
-{% if employee_cancellation.allowed %}<section class="card"><h2>Employee cancellation</h2>
-<p>An uncollected Confirmed booking can be cancelled for a recorded no-show or fulfilment reason, including after the customer cutoff.</p>
-<a class="button" href="{% url 'employee_booking_cancel' booking.reference %}">Review cancellation and full refund</a></section>{% endif %}
 <section class="card"><h2>Booking history</h2><ol class="decision-list">
 {% for event in booking.events.all %}<li><strong>{{ event.action }}</strong> · {{ event.timestamp|date:"d M Y, H:i" }}
-<p>{{ event.performed_by.username }} · {{ event.note }}</p></li>{% empty %}<li>No recorded events.</li>{% endfor %}</ol></section>
+<p>{{ event.performed_by.username }} · {{ event.note|current_booking_copy }}</p></li>{% empty %}<li>No recorded events.</li>{% endfor %}</ol></section>
 </div>{% endblock %}

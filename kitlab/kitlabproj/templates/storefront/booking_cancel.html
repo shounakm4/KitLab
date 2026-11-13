@@ -5,27 +5,27 @@
   <a class="back-link" href="{% url 'booking_detail' booking.reference %}">&larr; Back to booking</a>
   <section class="card cancellation-review">
     <p class="eyebrow">{{ booking.reference }}</p>
-    <h1>Cancel your booking?</h1>
+    <h1>Request cancellation and refund?</h1>
     <h2>{{ booking.package_title }}</h2>
     <p>{{ booking.shop_name }} &middot; {{ booking.start_date|date:"j M Y" }} to {{ booking.end_date|date:"j M Y" }}</p>
     {% if cancellation_error %}<p class="confirmation-error" role="alert">{{ cancellation_error }}</p>{% endif %}
     {% if cancellation.allowed %}
       <dl class="detail-list">
-        <div><dt>Full simulated refund</dt><dd><strong>${{ cancellation.amount }}</strong></dd></div>
-        <div><dt>Cancellation closes</dt><dd>{% timezone "Asia/Singapore" %}{{ cancellation.cutoff|date:"j M Y, H:i" }}{% endtimezone %} Singapore time</dd></div>
+        <div><dt>Full refund</dt><dd><strong>${{ cancellation.amount }}</strong></dd></div>
+        <div><dt>Request deadline</dt><dd>{% timezone "Asia/Singapore" %}{{ cancellation.cutoff|date:"j M Y, H:i" }}{% endtimezone %} Singapore time</dd></div>
       </dl>
-      <p>Your kit and selected extras will be cancelled together. Reserved equipment will become available for other customers.</p>
-      <p>This is a simulated refund. No real money will move.</p>
+      <p>Your request will be sent to the shop partner for approval. Your booking and reserved equipment stay unchanged until the partner approves.</p>
+      <p>After approval, the full refund is recorded against your original booking.</p>
       {# the server decides the refund amount, the form sends only explicit consent #}
       <form method="post" class="confirmation-form">
         {% csrf_token %}
         <label class="terms-check" for="{{ form.confirm_cancellation.id_for_label }}">
           {{ form.confirm_cancellation }}
-          <span>I want to cancel this booking and receive the full simulated refund.</span>
+          <span>I want to request cancellation and a full refund from the shop partner.</span>
         </label>
         {{ form.confirm_cancellation.errors }}
         <div class="quote-actions">
-          <button class="button button-danger full-width" type="submit">Cancel booking &amp; refund ${{ cancellation.amount }}</button>
+          <button class="button button-danger full-width" type="submit">Request refund of ${{ cancellation.amount }}</button>
           <a class="button button-secondary full-width" href="{% url 'booking_detail' booking.reference %}">Keep my booking</a>
         </div>
       </form>

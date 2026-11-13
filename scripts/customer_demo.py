@@ -79,7 +79,7 @@ def build_demo(password=None):
 
     case = open_case(customer, confirmed.reference, {"request_key": str(uuid4()),
         "subject": "Collection instructions", "description": "Where should we collect our kit?"})
-    resolve_case(employee, case.pk, "Collect from the shop address on your booking, from 09:00 on the start day.")
+    resolve_case(owners[0], case.pk, "Collect from the shop address on your booking, from 09:00 on the start day.")
     assert not booking_money(confirmed)["issues"]
     collected.refresh_from_db()
     assert not booking_money(collected)["issues"]
@@ -168,6 +168,12 @@ def verify_demo(manifest):
             assert browser.get(cancel_url).context["cancellation"]["allowed"]
             assert post(browser, cancel_url, {"confirm_cancellation": "on"}).status_code == 302
             assert post(browser, cancel_url, {"confirm_cancellation": "on"}).status_code == 302
+            assert Refund.objects.count() == 0
+            refund_owner = Client(enforce_csrf_checks=True)
+            refund_owner.force_login(Booking.objects.get(reference=manifest["confirmed_reference"]).shop.owner)
+            refund_url = reverse("inventory:partner_booking_cancel", args=[manifest["confirmed_reference"]])
+            assert refund_owner.get(refund_url).status_code == 200
+            assert post(refund_owner, refund_url, {"confirm_cancellation": "on", "reason": "Customer requested full refund"}).status_code == 302
             assert Refund.objects.count() == 1
             assert browser.get(routes["kit"], manifest["conflict_dates"]).context["quote"]["available"]
             checks.append("cancellation, exactly one full refund and released stock")
@@ -203,8 +209,8 @@ def verify_demo(manifest):
                 "description": "Please confirm the collection instructions."}).status_code == 302
             case = SupportCase.objects.get(booking=purchase)
             staff = Client(enforce_csrf_checks=True)
-            staff.force_login(employee)
-            response_url = reverse("employee_support_detail", args=[case.pk])
+            staff.force_login(purchase.shop.owner)
+            response_url = reverse("inventory:partner_support_detail", args=[case.pk])
             assert staff.get(response_url).status_code == 200
             assert post(staff, response_url, {"response": "Your collection instructions are on the booking."}).status_code == 302
             reply = browser.get(reverse("support_detail", args=[purchase.reference, case.pk]))
@@ -212,7 +218,7 @@ def verify_demo(manifest):
             other = users.objects.create_user("rehearsal-other-customer")
             browser.force_login(other)
             assert browser.get(routes["confirmed"]).status_code == 404
-            checks.append("private support submission, employee reply and customer ownership")
+            checks.append("private support submission, partner reply and customer ownership")
             transaction.set_rollback(True)
     finally:
         teardown_test_environment()

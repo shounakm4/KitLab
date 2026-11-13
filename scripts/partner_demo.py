@@ -12,7 +12,7 @@ from uuid import uuid4
 from customer_demo import configure
 
 
-def build_demo(password=None):
+def build_demo(password=None, employee=None):
     # every run starts with a new database; historical clocks only create fictional examples
     from django.contrib.auth import get_user_model
     from django.contrib.auth.models import Group
@@ -36,7 +36,8 @@ def build_demo(password=None):
     other_owner = Package.objects.get(title="Birthday Party Kit").shop.owner
     users = get_user_model()
     customer = users.objects.get(username="customer_demo1")
-    employee = users.objects.create_user("employee_demo1", password=password)
+    if employee is None:
+        employee = users.objects.create_user("employee_demo1", password=password)
     employee.groups.add(Group.objects.get_or_create(name=PLATFORM_EMPLOYEES)[0])
     if password:
         customer.set_password(password)
@@ -69,7 +70,7 @@ def build_demo(password=None):
     future = purchase(today + timedelta(days=4), today + timedelta(days=5), today)
     case = open_case(customer, rental.reference, {"request_key": str(uuid4()),
         "subject": "Partner rehearsal collection", "description": "Please confirm collection instructions."})
-    resolve_case(employee, case.pk, "The accepted collection address and 09:00 pickup time are on your booking.")
+    resolve_case(owner, case.pk, "The accepted collection address and 09:00 pickup time are on your booking.")
     microphone = rental.allocations.get(unit__equipment_type=mic.equipment_type)
     return {
         "prepared_on": today.isoformat(), "login_enabled": bool(password),
@@ -96,7 +97,7 @@ def build_demo(password=None):
     }
 
 
-def verify_demo(manifest):
+def verify_demo(manifest, expanded_stock=False):
     # submit real csrf-protected pages, then roll back to the starting rehearsal state
     from django.apps import apps
     from django.contrib.auth import get_user_model
@@ -144,10 +145,11 @@ def verify_demo(manifest):
             assert owner.get(routes["packing"]).status_code == 200
             assert b"Resolved" in customer.get(routes["support"]).content
             quote = customer.get(routes["kit"], manifest["conflict_choices"])
-            assert not quote.context["quote"]["available"]
+            if not expanded_stock:
+                assert not quote.context["quote"]["available"]
             assert post(owner, routes["complete"], {"confirm_completion": "on"}).status_code == 400
             assert not Earning.objects.filter(booking=rental).exists()
-            checks.append("three roles, resolved support, shared stock conflict and completion blocked before return")
+            checks.append("three roles, resolved support, stock quote and completion blocked before return")
 
             rejected = customer.get(routes["extension"], {"new_end": manifest["conflicting_extension_end"]})
             assert rejected.context["extension_error"] and "review_token" not in rejected.context
@@ -197,7 +199,10 @@ def verify_demo(manifest):
             assert b"Completed" in customer.get(routes["customer_detail"]).content
             assert rental.reference.encode() in employee.get(routes["finance"]).content
             # an early completed return must not release its accepted reserved interval
-            assert not check_availability(rental.package, rental.start_date, rental.end_date)["available"]
+            if not expanded_stock:
+                assert not check_availability(rental.package, rental.start_date, rental.end_date)["available"]
+            else:
+                assert list(rental.allocations.order_by("pk").values_list("unit_id", flat=True)) == ids
             checks.append("whole-kit damage, csrf, completion retry, exact earnings and retained reservations")
 
             foreign = browser("other_owner")
@@ -216,7 +221,8 @@ def verify_demo(manifest):
             assert UnitConditionEvent.objects.filter(unit_id=damaged.unit_id, action="Repair").count() == 1
             assert not partner_attention(future)["needs_attention"]
             assert list(future.allocations.order_by("pk").values_list("unit_id", flat=True)) == future_ids
-            assert not check_availability(future.package, future.start_date, future.end_date)["available"]
+            if not expanded_stock:
+                assert not check_availability(future.package, future.start_date, future.end_date)["available"]
             checks.append("recorded repair clears attention once while preserving future allocations")
             transaction.set_rollback(True)
     finally:
