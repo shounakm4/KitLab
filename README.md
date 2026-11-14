@@ -10,8 +10,9 @@ Team: Shounak, Danial and Poorvek. Payments and earnings are simulated.
 
 ## 1. Install and start locally
 
-Use **Python 3.14.7**. The supplied recommendation model checks the exact Python
-and package versions. Run every command below from the repository root: the
+Use **Python 3.12 or newer** (developed on 3.14.7). The app checks that the saved
+model reproduces its training scores rather than requiring exact versions; keep the
+scikit-learn pin. Run every command below from the repository root: the
 folder containing this README, `kitlab/`, `ml/`, `data/` and `scripts/`.
 
 ```bash
@@ -32,10 +33,11 @@ environment's `Scripts/python.exe` equivalent.
 It retains existing demo records and does not create usable login passwords.
 Migrations prepare the local database; run them again after pulling new migrations.
 
-Keep `ml/` beside `kitlab/`: the application requirements include `ml/requirements.txt`
-and the application loads the supplied trusted model from `ml/artifacts/ml01-v1/`.
-Installation does not train a model. Keep `data/raw/ml01-v1/` for the reproducible
-offline dataset. The CSV files are not automatically imported into Django.
+The saved model lives inside the Django project at `kitlab/kitlabproj/ml_artifacts/ml01-v1/`,
+and `kitlab/requirements.txt` lists every dependency, so `kitlab/` runs on its own
+(this is the folder submitted as source). Installation does not train a model.
+`data/raw/ml01-v1/` keeps the reproducible offline dataset for the `ml/` scripts;
+the optional catalogue loader reads its reviewed copy in `kitlabproj/demo_data/catalogue/`.
 
 To add the full fictional CSV catalogue to the website:
 
@@ -124,7 +126,7 @@ kitlab/venv/bin/python kitlab/kitlabproj/manage.py check
 kitlab/venv/bin/python kitlab/kitlabproj/manage.py makemigrations --check --dry-run
 kitlab/venv/bin/python kitlab/kitlabproj/manage.py migrate --check
 kitlab/venv/bin/python kitlab/kitlabproj/manage.py test inventory storefront accounts --settings=kitlabproj.test_settings --noinput
-kitlab/venv/bin/python ml/verify_artifact.py
+kitlab/venv/bin/python ml/verify_artifact.py  # strict check: needs the exact training Python 3.14.7
 ```
 
 Tests now live in each app's `tests/` folder. See the [testing guide](docs/testing.md)

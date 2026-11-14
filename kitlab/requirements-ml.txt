@@ -1,2 +1,0 @@
-# use the canonical model dependency pins
--r ../ml/requirements.txt

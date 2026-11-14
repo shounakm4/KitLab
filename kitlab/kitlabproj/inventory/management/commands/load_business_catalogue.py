@@ -16,9 +16,10 @@ from accounts.demo_accounts import DEMO_PASSWORD
 from inventory.models import AddOn, EquipmentType, EquipmentUnit, Package, PackageAddOn, PackageComponent, Shop
 
 
-DATA_DIR = Path(__file__).resolve().parents[5] / "data/raw/ml01-v1"
+# reviewed copy of the fictional catalogue tables, kept inside the Django project
+DATA_DIR = Path(__file__).resolve().parents[3] / "demo_data" / "catalogue"
 TABLES = ["businesses", "equipment_types", "packages", "package_components", "addons", "package_addons"]
-NAMES_FILE = DATA_DIR.parents[1] / "demo/business_names.csv"
+NAMES_FILE = DATA_DIR / "business_names.csv"
 KIT_NAMES = {
     "Outdoor": "Outdoor Gathering Kit", "Movie night": "Backyard Cinema Kit",
     "Birthday": "Birthday Celebration Kit", "Presentation": "Presentation Essential Kit",

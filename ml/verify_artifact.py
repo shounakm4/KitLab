@@ -57,7 +57,7 @@ def verify(folder):
 def main():
     # a separate invocation proves that predictions do not depend on the trainer's memory
     parser = argparse.ArgumentParser(description="Reload a trusted local ML01 artifact and verify its predictions.")
-    parser.add_argument("--artifact-dir", type=Path, default=WORKSPACE / "ml/artifacts/ml01-v1")
+    parser.add_argument("--artifact-dir", type=Path, default=WORKSPACE / "kitlab/kitlabproj/ml_artifacts/ml01-v1")
     parser.add_argument("--report", type=Path)
     args = parser.parse_args()
     report = verify(args.artifact_dir)

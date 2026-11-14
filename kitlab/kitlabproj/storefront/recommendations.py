@@ -59,7 +59,7 @@ def recommend_addons(package, start, end, selected, user=None, limit=3):
                 source = "ranker"
         except Exception as error:
             # a missing artifact or broken ranking must not stop the customer getting a quote
-            logger.warning("Add-on ranking unavailable (%s), using fallback", type(error).__name__)
+            logger.warning("Add-on ranking unavailable (%s: %s), using fallback", type(error).__name__, error)
 
     combined = []
     for addon in ordered:

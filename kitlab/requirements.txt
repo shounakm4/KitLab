@@ -1,4 +1,14 @@
+# Python 3.12 or newer (tested on 3.14.7)
+# web application
 asgiref==3.13.0
 Django==5.2.18
 sqlparse==0.6.0
--r ../ml/requirements.txt
+
+# saved add-on recommendation model; scikit-learn must match the training version
+cloudpickle==3.1.2
+joblib==1.6.0
+narwhals==2.28.0
+numpy==2.5.4
+scikit-learn==1.9.1
+scipy==1.18.1
+threadpoolctl==3.7.0

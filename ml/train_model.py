@@ -151,7 +151,7 @@ def main():
     # fit preprocessing only on training rows, then score the untouched later bookings once
     parser = argparse.ArgumentParser(description="Train one offline ML01 binary classifier and compare popularity.")
     parser.add_argument("--features", type=Path, default=WORKSPACE / "data/derived/ml01-v1")
-    parser.add_argument("--output", type=Path, default=WORKSPACE / "ml/artifacts/ml01-v1")
+    parser.add_argument("--output", type=Path, default=WORKSPACE / "kitlab/kitlabproj/ml_artifacts/ml01-v1")
     args = parser.parse_args()
     rows, manifest = load_rows(args.features)
     train = [row for row in rows if row["split"] == "train"]

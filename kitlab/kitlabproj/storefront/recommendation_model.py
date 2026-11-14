@@ -1,10 +1,8 @@
 from functools import lru_cache
 import hashlib
-from importlib.metadata import version
 import json
 import math
 from pathlib import Path
-import platform
 
 from django.conf import settings
 
@@ -21,20 +19,25 @@ def load_pipeline(folder, expected_digest):
     metadata = json.loads((folder / "metadata.json").read_text())
     if metadata["features"] != FEATURES or metadata["schema_version"] != "ml01-features-v1":
         raise ValueError("Unsupported recommendation inputs")
-    if platform.python_version() != metadata["python"]:
-        raise ValueError("Recommendation Python version differs from training")
-    for package, expected in metadata["dependencies"].items():
-        if version(package) != expected:
-            raise ValueError("Recommendation dependency differs from training")
     path = folder / "addon_classifier.joblib"
     digest = hashlib.sha256(path.read_bytes()).hexdigest()
     if digest != expected_digest or digest != metadata["model_sha256"]:
         raise ValueError("Recommendation artifact changed")
+    probe_path = folder / "reload_examples.json"
+    if hashlib.sha256(probe_path.read_bytes()).hexdigest() != metadata["reload_examples_sha256"]:
+        raise ValueError("Recommendation reload examples changed")
     # keep the optional imports here so a missing model environment cannot break booking
     import joblib
     pipeline = joblib.load(path)
     if list(pipeline.classes_) != [0, 1]:
         raise ValueError("Unsupported recommendation classes")
+    # check behaviour instead of exact versions: the loaded model must reproduce
+    # the scores saved at training time, so a different patch release still works
+    examples = json.loads(probe_path.read_text())
+    scores = pipeline.predict_proba([row["inputs"] for row in examples])[:, 1]
+    for score, row in zip(scores, examples, strict=True):
+        if abs(float(score) - row["expected_score"]) > 1e-6:
+            raise ValueError("Recommendation model does not reproduce its training scores")
     return pipeline
 
 

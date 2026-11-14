@@ -15,7 +15,6 @@ Including another URLconf
     1. Import the include() function: from django.urls import include, path
     2. Add a URL to urlpatterns:  path('blog/', include('blog.urls'))
 """
-from django.contrib import admin
 from django.urls import include, path
 from accounts import views as account_views
 from accounts import partner_views, platform_views, support_views
@@ -33,7 +32,6 @@ urlpatterns = [
     path("employee/partners/<int:shop_id>/", partner_views.review_detail, name="partner_review_detail"),
     path("accounts/", include("accounts.urls")),
     path("employee/", account_views.employee, name="employee_workspace"),
-    path('admin/', admin.site.urls),
     path('partner/', include('inventory.urls')),
     path('', include('storefront.urls')),
 ]

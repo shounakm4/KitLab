@@ -7,11 +7,10 @@ DEMONSTRATION VIDEO
 https://youtu.be/sKMeRmr9YQs
 
 CONTENTS
-  1. Group details                     6. Walkthrough and machine learning
-  2. Project overview                  7. Optional shared demonstration
-  3. Before you start                  8. Checks and troubleshooting
-  4. Install and run                   9. File guide and submission notes
-  5. Demo accounts and navigation
+  1. Group details                     5. Demo accounts and navigation
+  2. Project overview                  6. Walkthrough and machine learning
+  3. Before you start                  7. Checks and troubleshooting
+  4. Install and run                   8. File guide
 
 -------------------------------------------------------------------------------
 1. GROUP DETAILS
@@ -53,24 +52,23 @@ A saved machine-learning classifier ranks optional add-ons for eligible returnin
 customers. New customers and unavailable-model cases use fallback suggestions.
 All payments, refunds, earnings and prepared rental histories are simulated.
 
-Technology: Python 3.14.7, Django 5.2, SQLite, Django templates and plain CSS,
-with limited JavaScript. No separate database server or payment account is needed.
+Technology: Python 3.12 or newer (tested on 3.14.7), Django 5.2, SQLite, Django
+templates and plain CSS, with limited JavaScript. No separate database server or
+payment account is needed.
 
 -------------------------------------------------------------------------------
 3. BEFORE YOU START
 -------------------------------------------------------------------------------
 
-Install Python 3.14.7 and extract the project before running commands. The supplied
-ML artifact checks the exact Python and dependency versions recorded with it.
+Install Python 3.12 or newer (developed and tested on 3.14.7; also tested on 3.13).
 Internet access is needed to install the packages in requirements.txt.
 
-All commands below start from the PROJECT ROOT: the folder containing README.md
-and kitlab/, ml/, data/ and scripts/. This readme.txt is inside kitlab/, one level
-below that root. Open your terminal at the project root.
+All commands below run from THIS folder: the one containing readme.txt,
+requirements.txt and kitlabproj/. Open your terminal here before starting.
 
-Keep these folders together. kitlab/requirements.txt includes ../ml/requirements.txt,
-and Django loads the supplied model from the adjacent ml/ folder. Copying only
-kitlab/ leaves the ML dependencies and artifact missing.
+The trained model is bundled inside kitlabproj/ml_artifacts/, so nothing outside
+this folder is needed. requirements.txt pins scikit-learn to the version used for
+training; keep that pin, because an older scikit-learn cannot read the saved model.
 
 -------------------------------------------------------------------------------
 4. INSTALL AND RUN
@@ -79,46 +77,47 @@ kitlab/ leaves the ML dependencies and artifact missing.
 A. Create and activate a virtual environment.
 
    macOS / Linux:
-     python3.14 --version
-     python3.14 -m venv kitlab/venv
-     source kitlab/venv/bin/activate
+     python3 --version
+     python3 -m venv venv
+     source venv/bin/activate
 
    Windows PowerShell:
-     py -3.14 --version
-     py -3.14 -m venv kitlab/venv
-     .\kitlab\venv\Scripts\Activate.ps1
+     py --version
+     py -m venv venv
+     .\venv\Scripts\Activate.ps1
 
-   Confirm the displayed version is 3.14.7. With the environment active, the
-   following commands work on both systems. Stay in the project root.
+   Confirm the displayed version is 3.12 or newer. With the environment active,
+   the following commands work on both systems.
 
 B. Install dependencies and initialise the local database.
 
-     python -m pip install -r kitlab/requirements.txt
-     python kitlab/kitlabproj/manage.py check
-     python kitlab/kitlabproj/manage.py migrate
+     python -m pip install -r requirements.txt
+     python kitlabproj/manage.py check
+     python kitlabproj/manage.py migrate
 
 C. Prepare the fictional catalogue, logins and ML demonstration histories.
 
-     python kitlab/kitlabproj/manage.py load_demo_data
-     python kitlab/kitlabproj/manage.py setup_demo_accounts
-     python kitlab/kitlabproj/manage.py load_recommendation_demo
+     python kitlabproj/manage.py load_demo_data
+     python kitlabproj/manage.py setup_demo_accounts
+     python kitlabproj/manage.py load_recommendation_demo
 
    Run these in order. The catalogue loader alone does not set login passwords.
-   The recommendation loader creates fictional Completed rentals and verifies
-   actual saved-model ranking. It does not retrain the model. Existing demo
-   records are checked or retained; the named demo accounts receive the demo
-   password in section 5.
+   The recommendation loader creates fictional Completed rentals and checks that
+   the saved model ranks them (it prints source=ranker with example kit URLs).
+   It does not retrain the model.
+
+   Optional: python kitlabproj/manage.py load_business_catalogue
+   adds 30 further fictional shops and their kits to the catalogue.
 
 D. Start the website.
 
-     python kitlab/kitlabproj/manage.py runserver
+     python kitlabproj/manage.py runserver
 
    Open http://127.0.0.1:8000/ in your browser. Keep the terminal open while using
    the website. Press Ctrl-C in that terminal to stop the server.
 
 For later sessions, activate the environment and run Step D again. The SQLite
-database retains your changes. Run migrate again after pulling new migrations.
-Run deactivate when you want to leave the virtual environment.
+database retains your changes. Run deactivate to leave the virtual environment.
 
 -------------------------------------------------------------------------------
 5. DEMO ACCOUNTS AND NAVIGATION
@@ -178,55 +177,32 @@ profiles to keep roles signed in independently.
 Rental timing uses Singapore time. New bookings start tomorrow or later.
 Collection opens at 09:00 on the start date; return is due at 18:00 on the end date.
 Extensions must be requested strictly before 17:00 on the current end date.
-Future bookings cannot be collected immediately; section 7 provides prepared
-examples for demonstrating the full rental lifecycle.
+Future bookings cannot be collected immediately, so a booking made today can only
+be collected from its start date onwards.
 
 A cancellation request alone leaves the booking and stock reservation unchanged.
 The owning partner must approve the eligible full refund, then resolve the support
 case with its outcome. A support reply alone does not move stock or money.
 
-The trusted joblib model is supplied in ml/artifacts/ml01-v1/. Training CSVs in
-data/raw/ml01-v1/ stay offline and are not automatically imported into the website.
-Setup does not require training a replacement model.
+The trained joblib model is supplied in kitlabproj/ml_artifacts/ml01-v1/ and is
+loaded by Django; setup does not retrain it. On first use the app checks the file's
+hash and confirms the model reproduces the scores saved at training time. If that
+check fails, the site keeps working with popularity-based suggestions and the
+server terminal prints the reason.
 
 -------------------------------------------------------------------------------
-7. OPTIONAL SHARED DEMONSTRATION
+7. CHECKS AND TROUBLESHOOTING
 -------------------------------------------------------------------------------
 
-For prepared examples across all three roles using a shared disposable database,
-run from the project root with the virtual environment active:
-
-  python scripts/team_demo.py
-
-  Customer: http://127.0.0.1:8012/           (customer_demo1)
-  Partner:  http://127.0.0.1:8015/partner/   (partner_demo1 or partner_demo3)
-  Employee: http://127.0.0.1:8018/employee/  (employee_demo1)
-
-All passwords are password. These servers share the prepared database and use
-separate login cookies, so all roles can stay signed in in the same browser.
-Refresh after another role changes a record. The terminal prints current dates,
-booking references, routes and the temporary database location. These localhost
-URLs work on the computer running the servers.
-
-The launcher leaves the normal working database untouched. Stop all three servers
-with Ctrl-C; rerun for fresh examples. Follow docs/demo-guide.md and
-docs/team-presentation-script.md for the prepared run order and optional staged
-clock. This is an alternative to the normal server, not a required setup step.
-
--------------------------------------------------------------------------------
-8. CHECKS AND TROUBLESHOOTING
--------------------------------------------------------------------------------
-
-Run from the project root with the virtual environment active:
+Run from this folder with the virtual environment active:
 
   python -m pip check
-  python kitlab/kitlabproj/manage.py check
-  python kitlab/kitlabproj/manage.py migrate --check
-  python ml/verify_artifact.py
+  python kitlabproj/manage.py check
+  python kitlabproj/manage.py migrate --check
 
 To run the automated application tests:
 
-  python kitlab/kitlabproj/manage.py test accounts inventory storefront --settings=kitlabproj.test_settings --noinput
+  python kitlabproj/manage.py test accounts inventory storefront --settings=kitlabproj.test_settings --noinput
 
 Common issues:
 
@@ -234,7 +210,7 @@ Common issues:
     Activate the environment, then repeat the dependency installation.
 
   Cannot find manage.py or requirements.txt
-    Start commands at the root containing kitlab/, ml/, data/ and scripts/.
+    Open the terminal in the folder containing readme.txt and kitlabproj/.
 
   "no such table" or unapplied migrations
     Stop the server, run migrate as shown in section 4, then restart it.
@@ -243,42 +219,31 @@ Common issues:
     Run load_demo_data, then setup_demo_accounts. For trained recommendation
     examples, also run load_recommendation_demo. Check the username and role.
 
-  Recommendation loader reports fallback / model verification fails
-    Confirm Python 3.14.7, install pinned requirements and keep ml/ beside kitlab/.
-    Run ml/verify_artifact.py and inspect the output before retrying. Website
-    fallback suggestions do not verify that the trained model loaded successfully.
+  Recommendations show "popular" suggestions only / loader reports fallback
+    Check that Python is 3.12 or newer and that requirements.txt installed without
+    errors (scikit-learn 1.9.1). The server terminal prints why the model could
+    not be used.
 
   Port 8000 is already in use
     Stop the other server, or run:
-      python kitlab/kitlabproj/manage.py runserver 8001
-    Then open http://127.0.0.1:8001/. The shared demo needs ports 8012, 8015 and
-    8018 available.
+      python kitlabproj/manage.py runserver 8001
+    Then open http://127.0.0.1:8001/.
 
   PowerShell blocks environment activation
     Activation is optional. Replace python in subsequent commands with
-    .\kitlab\venv\Scripts\python.exe to use the environment directly.
+    .\venv\Scripts\python.exe to use the environment directly.
 
 -------------------------------------------------------------------------------
-9. FILE GUIDE AND SUBMISSION NOTES
+8. FILE GUIDE
 -------------------------------------------------------------------------------
 
-  README.md                      Repository overview and development guide
-  kitlab/readme.txt               This setup and demonstration guide
-  kitlab/requirements.txt         Application dependencies, including ML pins
-  kitlab/kitlabproj/manage.py     Django management entry point
-  kitlab/kitlabproj/accounts/     Authentication and employee workflows
-  kitlab/kitlabproj/inventory/    Partner catalogue, stock and rental operations
-  kitlab/kitlabproj/storefront/   Customer bookings, support and recommendations
-  ml/                            Model scripts, dependency pins and saved artifact
-  data/                          Fictional catalogue and offline ML data
-  scripts/team_demo.py           Shared disposable demonstration launcher
-  docs/demo-guide.md             Detailed demonstration instructions
-  docs/testing.md                Additional verification commands
-  docs/code-guide.md             Code navigation and workflow traces
-
-Section 1 contains personal details for the private coursework submission. Keep
-these out of public Git history. Include this guide and requirements with the source;
-retain relative paths between kitlab/, ml/, data/ and scripts/. Exclude .git,
-virtual environments, caches and local working databases. After arranging the
-final docs/source submission archive, extract it and follow section 4 again to
-confirm it runs independently of your development folder.
+  readme.txt                          This setup and demonstration guide
+  requirements.txt                    Application and model dependencies
+  kitlabproj/manage.py                Django management entry point
+  kitlabproj/kitlabproj/              Project settings and URL routing
+  kitlabproj/accounts/                Registration, sign-in and employee workflows
+  kitlabproj/inventory/               Partner catalogue, stock and rental operations
+  kitlabproj/storefront/              Customer bookings, support and recommendations
+  kitlabproj/templates/, static/      Page templates, CSS and minimal JavaScript
+  kitlabproj/ml_artifacts/ml01-v1/    Saved joblib model, metadata and evaluation
+  kitlabproj/demo_data/catalogue/     Fictional catalogue tables for the optional loader
