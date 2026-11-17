@@ -25,3 +25,8 @@ staticfiles/
 # Rebuildable ML working data and local database backups.
 /data/derived/
 /data/backups/
+
+# Personal review notes and generated presentation exports
+/CODE_REVIEW.md
+/deliverables/
+/output/

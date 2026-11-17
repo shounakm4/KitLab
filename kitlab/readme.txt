@@ -9,8 +9,8 @@ https://youtu.be/sKMeRmr9YQs
 CONTENTS
   1. Group details                     5. Demo accounts and navigation
   2. Project overview                  6. Walkthrough and machine learning
-  3. Before you start                  7. Checks and troubleshooting
-  4. Install and run                   8. File guide
+  3. Before you start                  7. File guide
+  4. Install and run                   
 
 -------------------------------------------------------------------------------
 1. GROUP DETAILS
@@ -52,23 +52,21 @@ A saved machine-learning classifier ranks optional add-ons for eligible returnin
 customers. New customers and unavailable-model cases use fallback suggestions.
 All payments, refunds, earnings and prepared rental histories are simulated.
 
-Technology: Python 3.12 or newer (tested on 3.14.7), Django 5.2, SQLite, Django
-templates and plain CSS, with limited JavaScript. No separate database server or
-payment account is needed.
+Technology: Python 3.12 or newer, Django 5.2, SQLite, Django
+templates and plain CSS.
 
 -------------------------------------------------------------------------------
 3. BEFORE YOU START
 -------------------------------------------------------------------------------
 
-Install Python 3.12 or newer (developed and tested on 3.14.7; also tested on 3.13).
-Internet access is needed to install the packages in requirements.txt.
+Install Python 3.12 or newer.
 
 All commands below run from THIS folder: the one containing readme.txt,
 requirements.txt and kitlabproj/. Open your terminal here before starting.
 
 The trained model is bundled inside kitlabproj/ml_artifacts/, so nothing outside
 this folder is needed. requirements.txt pins scikit-learn to the version used for
-training; keep that pin, because an older scikit-learn cannot read the saved model.
+training.
 
 -------------------------------------------------------------------------------
 4. INSTALL AND RUN
@@ -113,11 +111,7 @@ D. Start the website.
 
      python kitlabproj/manage.py runserver
 
-   Open http://127.0.0.1:8000/ in your browser. Keep the terminal open while using
-   the website. Press Ctrl-C in that terminal to stop the server.
-
-For later sessions, activate the environment and run Step D again. The SQLite
-database retains your changes. Run deactivate to leave the virtual environment.
+   Open http://127.0.0.1:8000/ in your browser.
 
 -------------------------------------------------------------------------------
 5. DEMO ACCOUNTS AND NAVIGATION
@@ -191,50 +185,7 @@ check fails, the site keeps working with popularity-based suggestions and the
 server terminal prints the reason.
 
 -------------------------------------------------------------------------------
-7. CHECKS AND TROUBLESHOOTING
--------------------------------------------------------------------------------
-
-Run from this folder with the virtual environment active:
-
-  python -m pip check
-  python kitlabproj/manage.py check
-  python kitlabproj/manage.py migrate --check
-
-To run the automated application tests:
-
-  python kitlabproj/manage.py test accounts inventory storefront --settings=kitlabproj.test_settings --noinput
-
-Common issues:
-
-  Missing Django / missing package
-    Activate the environment, then repeat the dependency installation.
-
-  Cannot find manage.py or requirements.txt
-    Open the terminal in the folder containing readme.txt and kitlabproj/.
-
-  "no such table" or unapplied migrations
-    Stop the server, run migrate as shown in section 4, then restart it.
-
-  Empty catalogue or demo sign-in fails
-    Run load_demo_data, then setup_demo_accounts. For trained recommendation
-    examples, also run load_recommendation_demo. Check the username and role.
-
-  Recommendations show "popular" suggestions only / loader reports fallback
-    Check that Python is 3.12 or newer and that requirements.txt installed without
-    errors (scikit-learn 1.9.1). The server terminal prints why the model could
-    not be used.
-
-  Port 8000 is already in use
-    Stop the other server, or run:
-      python kitlabproj/manage.py runserver 8001
-    Then open http://127.0.0.1:8001/.
-
-  PowerShell blocks environment activation
-    Activation is optional. Replace python in subsequent commands with
-    .\venv\Scripts\python.exe to use the environment directly.
-
--------------------------------------------------------------------------------
-8. FILE GUIDE
+7. FILE GUIDE
 -------------------------------------------------------------------------------
 
   readme.txt                          This setup and demonstration guide
